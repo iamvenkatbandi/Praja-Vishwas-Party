@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { requireAdmin, roleLabels, can, inScope } from "@/lib/auth";
 import { read } from "@/lib/db";
+import { unreadTotal } from "@/lib/chat";
 import { logoutAction } from "../actions";
 import NavLink from "./NavLink";
 
@@ -13,13 +14,14 @@ export default async function Panel({ children }: LayoutProps<"/admin">) {
     msgs: db.messages.filter((m) => m.status === "new").length,
     grv: db.grievances.filter((g) => g.status === "new" && inScope(u, g)).length,
   }));
+  const chatUnread = await unreadTotal(u);
   const items = [
     { href: "/admin", label: "Dashboard", show: true },
     { href: "/admin/members", label: "Members", show: can.seeMembers(u) },
     { href: "/admin/verification", label: "Verification desk", show: can.verify(u), badge: counts.pending },
     { href: "/admin/founders", label: "Founding members", show: can.verify(u) },
     { href: "/admin/applicants", label: "Core team hiring", show: can.seeApplicants(u), badge: counts.apps },
-    { href: "/admin/team-room", label: "Team room", show: can.teamRoom() },
+    { href: "/admin/team-room", label: "Team room", show: can.teamRoom(), badge: chatUnread },
     { href: "/admin/organisation", label: "Organisation", show: can.seeOrg(u) },
     { href: "/admin/events", label: "Events", show: can.manageEvents(u) },
     { href: "/admin/volunteers", label: "Volunteers", show: can.manageVolunteers(u) },

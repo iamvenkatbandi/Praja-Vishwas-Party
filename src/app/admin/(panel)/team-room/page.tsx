@@ -1,14 +1,23 @@
-import { read } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { roomsFor } from "@/lib/rooms";
+import { staffOf, team } from "@/lib/chat";
 import TeamRoom from "./TeamRoom";
 
 export const metadata = { title: "Team room" };
 
-export default async function TeamRoomPage() {
+export default async function TeamRoomPage({ searchParams }: PageProps<"/admin/team-room">) {
   const u = await requireAdmin();
-  const team = await read((db) => db.admins.filter((a) => a.active));
-  const rooms = roomsFor(u, team);
+  const sp = await searchParams;
+  const staff = staffOf(await team());
   const callsReady = !!(process.env.LIVEKIT_URL && process.env.LIVEKIT_API_KEY && process.env.LIVEKIT_API_SECRET);
-  return <TeamRoom me={{ id: u.id, name: u.name }} rooms={rooms} callsReady={callsReady} />;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  return (
+    <TeamRoom
+      me={u.id}
+      staff={staff}
+      callsReady={callsReady}
+      canModerate={u.role === "founder"}
+      initialChannel={one(sp.c)}
+      initialMessage={one(sp.m)}
+    />
+  );
 }

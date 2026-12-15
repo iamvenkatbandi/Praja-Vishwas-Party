@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AccessToken } from "livekit-server-sdk";
-import { read } from "@/lib/db";
 import { currentAdmin } from "@/lib/auth";
-import { canJoin } from "@/lib/rooms";
+import { canUseChannel, team } from "@/lib/chat";
 
 export const dynamic = "force-dynamic";
 
@@ -11,8 +10,7 @@ export async function GET(req: NextRequest) {
   const u = await currentAdmin();
   if (!u) return NextResponse.json({ error: "signed_out" }, { status: 401 });
   const room = req.nextUrl.searchParams.get("room");
-  const team = await read((db) => db.admins);
-  if (!room || !canJoin(u, room, team)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (!room || !(await canUseChannel(u, await team(), room))) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
   if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) return NextResponse.json({ error: "calls_not_configured" }, { status: 503 });
   const at = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, { identity: u.id, name: u.name, ttl: "2h" });
