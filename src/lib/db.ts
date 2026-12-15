@@ -293,7 +293,7 @@ function pgStore(url: string): Store {
   let client: Promise<Sql> | null = null;
   const sql = () =>
     (client ??= import("postgres").then(({ default: postgres }) =>
-      postgres(url, { prepare: false, max: 3, idle_timeout: 20, ssl: url.includes("localhost") || url.includes("127.0.0.1") ? false : "require" }),
+      postgres(url, { prepare: false, max: 3, idle_timeout: 20, connect_timeout: 10, ssl: url.includes("localhost") || url.includes("127.0.0.1") ? false : "require" }),
     ));
   const toDb = (rows: { collection: string; data: unknown }[]) => {
     const db = empty() as unknown as Record<string, unknown>;
@@ -331,10 +331,19 @@ export function sqlClient(): Promise<import("postgres").Sql> | null {
   const url = process.env.DATABASE_URL;
   if (!url) return null;
   return (g.__pvpSql ??= import("postgres").then(({ default: postgres }) =>
-    postgres(url, { prepare: false, max: 3, idle_timeout: 20, ssl: url.includes("localhost") || url.includes("127.0.0.1") ? false : "require" }),
+    postgres(url, { prepare: false, max: 3, idle_timeout: 20, connect_timeout: 10, ssl: url.includes("localhost") || url.includes("127.0.0.1") ? false : "require" }),
   ));
 }
+// While Vercel builds the site, pages are rendered with empty data and filled in
+// at run time (they revalidate every minute), so a build never waits on the database.
+const building = () => process.env.NEXT_PHASE === "phase-production-build";
+const buildStore: Store = {
+  tx: () => Promise.reject(new Error("No database writes during build")),
+  read: async (fn) => fn(empty()),
+};
+
 function store(): Store {
+  if (building()) return buildStore;
   if (g.__pvpStore) return g.__pvpStore;
   const url = process.env.DATABASE_URL;
   if (!url && process.env.VERCEL && !process.env.PVP_DATA_DIR)
