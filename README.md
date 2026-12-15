@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Praja Vishwas Party (proposed) : website and admin control room
 
-## Getting Started
+Public website in Telugu and English, plus a private control room for the party team.
+Built with Next.js 16, React 19, Tailwind CSS 4 and TypeScript.
 
-First, run the development server:
+> The party is **proposed** until the Election Commission of India registers it.
+> The site says so everywhere and takes **no money of any kind**.
+
+## What is inside
+
+**Public website** (`/te/...` and `/en/...`, Telugu is the default)
+
+- Home, About, Our ideas, News, Events, Transparency, Contact
+- Join (free membership), Founding members (the first 100 needed for ECI registration), Volunteer
+- Core team: 11 roles, each with its own page and application form
+- Privacy notice and Terms (drafts, to be checked by a lawyer)
+- Every sign-up checks the mobile number with a one-time SMS code
+
+**Admin control room** (`/admin`)
+
+| Screen | What it does |
+| --- | --- |
+| Dashboard | Members today and this week, growth chart, by state and district, work waiting, founding-member progress |
+| Members | Search and filter everyone; open a member to add notes and change status |
+| Verification desk | Check each voter ID on the ECI electoral search, then verify, ask for info or reject |
+| Founding members | Board that tracks each founder from sign-up to notarised affidavit |
+| Core team hiring | Board by stage, scorecards (1 to 5) from each panel member, notes; only the founder makes final decisions |
+| Messages | Contact form inbox |
+| Team and roles | Add staff with a role and an area (state or district) |
+| Audit log | Every sign-in and change, who and when |
+| Export | CSV download, founder only, watermarked with who exported it |
+
+Roles: Founder, State coordinator, District coordinator, Verification officer, Recruitment panel.
+Each person only sees their own state or district. Verification officers see masked phone and voter ID numbers.
+
+## Run it on your computer
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local     # then fill in the values
+npm run dev                    # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+For a quick local test without SMS, leave `MSG91_AUTH_KEY` empty: the code shows on screen.
+For admin login on plain `http://localhost` in production mode, set `PVP_INSECURE_COOKIES=1`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build && npm start     # production mode
+npm run lint
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Data
 
-## Learn More
+- **With `DATABASE_URL` set** (production, e.g. Vercel): data lives in Supabase Postgres in Mumbai,
+  table `pvp_store` from `supabase/migrations/001_pvp_store.sql`. Writes run in locked database
+  transactions, so many servers can write at once safely. The public API keys cannot read it.
+- **Without it** (your own computer): one local file, `.data/db.json` (never commit it).
 
-To learn more about Next.js, take a look at the following resources:
+This launch-phase design suits tens of thousands of records. When membership grows beyond that,
+move to the normalised tables in `supabase/future-normalised-schema.sql`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Before going live (checklist)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- [ ] Domain bought and pointed to the host
+- [ ] `SESSION_SECRET`, `OTP_PEPPER`, strong `ADMIN_PASSWORD` set
+- [ ] MSG91 account with a DLT-registered SMS template (demo mode off)
+- [ ] Supabase (Mumbai) set up with `supabase/migrations/001_pvp_store.sql` and `DATABASE_URL` set
+- [ ] Telugu text checked by a native editor
+- [ ] Privacy notice and Terms checked by a lawyer (DPDP Act 2023)
+- [ ] Founder photo, founder message and real office address added
+- [ ] Founder approval to publish
 
-## Deploy on Vercel
+## Folder map
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+src/app/[lang]/        public pages
+src/app/admin/         control room
+src/app/actions.ts     form handlers (server)
+src/components/        header, footer, forms
+src/content/           all words on the site: en.ts, te.ts, legal.ts
+src/lib/               data, OTP, validation, admin auth and roles
+supabase/schema.sql    production database
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+To change any wording, edit `src/content/en.ts` and `src/content/te.ts`.
