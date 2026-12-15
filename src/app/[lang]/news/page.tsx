@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { pageSetup } from "@/lib/page";
+import { allPosts } from "@/lib/content";
+
+export const revalidate = 60;
 import { Container, Icon, PageHero } from "@/components/site/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/news">): Promise<Metadata> {
@@ -10,12 +13,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/news">): P
 
 export default async function News({ params }: PageProps<"/[lang]/news">) {
   const { lang, t } = await pageSetup(params);
+  const posts = await allPosts(lang, t.posts);
   return (
     <>
       <PageHero kicker={t.news.kicker} title={t.news.title} lead={t.news.lead} />
       <Container className="py-20 grid lg:grid-cols-[1.4fr_0.6fr] gap-10 items-start">
         <div className="space-y-5">
-          {t.posts.map((p) => (
+          {posts.map((p) => (
             <Link key={p.slug} href={`/${lang}/news/${p.slug}`} className="group block rounded-3xl bg-white ring-1 ring-line p-8 hover:ring-teal-600/40 hover:shadow-lg transition">
               <div className="flex items-center gap-3 text-[13px]">
                 <span className="rounded-full bg-gold-100 text-gold-600 px-3 py-1 font-semibold">{p.tag}</span>

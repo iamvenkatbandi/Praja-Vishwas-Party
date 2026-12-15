@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/locales";
 import { getDict } from "@/lib/dict";
 import { publicStats } from "@/lib/stats";
+import { allPosts, getSettings } from "@/lib/content";
 import { ButtonLink, Container, Icon, Kicker } from "@/components/site/ui";
 
 export const revalidate = 60;
@@ -15,6 +16,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   if (!isLocale(lang)) notFound();
   const t = getDict(lang);
   const stats = await publicStats();
+  const posts = (await allPosts(lang, t.posts)).slice(0, 2);
+  const settings = await getSettings();
+  const founderQuote = (lang === "te" ? settings.founderQuoteTe : settings.founderQuoteEn) || t.home.founderQuote;
   const openRoles = t.roles.filter((r) => !("held" in r && r.held)).length;
   const fmt = new Intl.NumberFormat(lang === "te" ? "te-IN" : "en-IN");
 
@@ -182,7 +186,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             <Kicker>{t.home.founderKicker}</Kicker>
             <blockquote className="font-display mt-6 text-3xl md:text-[40px] leading-[1.25] font-medium tracking-tight text-balance">
               <span className="text-gold-500">“</span>
-              {t.home.founderQuote}
+              {founderQuote}
               <span className="text-gold-500">”</span>
             </blockquote>
             <p className="mt-8 font-semibold text-lg">{t.home.founderName}</p>
@@ -217,7 +221,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             </Link>
           </div>
           <div className="mt-10 grid md:grid-cols-2 gap-6">
-            {t.posts.map((p) => (
+            {posts.map((p) => (
               <Link key={p.slug} href={`/${lang}/news/${p.slug}`} className="group rounded-3xl bg-white ring-1 ring-line p-8 hover:ring-teal-600/40 hover:shadow-lg transition">
                 <div className="flex items-center gap-3 text-[13px]">
                   <span className="rounded-full bg-gold-100 text-gold-600 px-3 py-1 font-semibold">{p.tag}</span>

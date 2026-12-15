@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { GrievanceStatus } from "@/lib/db";
 
 export function PageHead({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
   return (
@@ -42,3 +43,5 @@ export function fmtDate(iso?: string) {
   if (!iso) return "";
   return new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
 }
+
+export const grvBadge: Record<GrievanceStatus, string> = { new: "new", in_review: "pending", forwarded: "needs_info", resolved: "verified", closed: "closed" };

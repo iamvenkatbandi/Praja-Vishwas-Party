@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 export default function NavLink({ href, children, badge }: { href: string; children: ReactNode; badge?: number }) {
   const path = usePathname();
-  const active = href === "/admin" ? path === "/admin" : path.startsWith(href);
+  const active = href === "/admin" ? path === "/admin" : path === href || path.startsWith(`${href}/`);
   return (
     <Link
       href={href}

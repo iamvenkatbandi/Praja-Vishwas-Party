@@ -5,22 +5,25 @@ import { pageSetup } from "@/lib/page";
 import { Container, Kicker } from "@/components/site/ui";
 import en from "@/content/en";
 import { locales } from "@/lib/locales";
+import { allPosts } from "@/lib/content";
+
+export const revalidate = 60;
 
 export function generateStaticParams() {
   return locales.flatMap((lang) => en.posts.map((p) => ({ lang, slug: p.slug })));
 }
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/news/[slug]">): Promise<Metadata> {
-  const { t } = await pageSetup(params);
+  const { lang, t } = await pageSetup(params);
   const { slug } = await params;
-  const p = t.posts.find((x) => x.slug === slug);
+  const p = (await allPosts(lang, t.posts)).find((x) => x.slug === slug);
   return p ? { title: p.title, description: p.excerpt } : {};
 }
 
 export default async function Post({ params }: PageProps<"/[lang]/news/[slug]">) {
   const { lang, t } = await pageSetup(params);
   const { slug } = await params;
-  const p = t.posts.find((x) => x.slug === slug);
+  const p = (await allPosts(lang, t.posts)).find((x) => x.slug === slug);
   if (!p) notFound();
   return (
     <article className="py-20">

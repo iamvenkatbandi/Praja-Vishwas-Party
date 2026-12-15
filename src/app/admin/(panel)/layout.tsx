@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { requireAdmin, roleLabels, can } from "@/lib/auth";
+import { requireAdmin, roleLabels, can, inScope } from "@/lib/auth";
 import { read } from "@/lib/db";
 import { logoutAction } from "../actions";
 import NavLink from "./NavLink";
@@ -11,6 +11,7 @@ export default async function Panel({ children }: LayoutProps<"/admin">) {
     pending: db.members.filter((m) => m.status === "pending").length,
     apps: db.applications.filter((a) => a.stage === "applied").length,
     msgs: db.messages.filter((m) => m.status === "new").length,
+    grv: db.grievances.filter((g) => g.status === "new" && inScope(u, g)).length,
   }));
   const items = [
     { href: "/admin", label: "Dashboard", show: true },
@@ -18,6 +19,12 @@ export default async function Panel({ children }: LayoutProps<"/admin">) {
     { href: "/admin/verification", label: "Verification desk", show: can.verify(u), badge: counts.pending },
     { href: "/admin/founders", label: "Founding members", show: can.verify(u) },
     { href: "/admin/applicants", label: "Core team hiring", show: can.seeApplicants(u), badge: counts.apps },
+    { href: "/admin/team-room", label: "Team room", show: can.teamRoom() },
+    { href: "/admin/organisation", label: "Organisation", show: can.seeOrg(u) },
+    { href: "/admin/events", label: "Events", show: can.manageEvents(u) },
+    { href: "/admin/volunteers", label: "Volunteers", show: can.manageVolunteers(u) },
+    { href: "/admin/grievances", label: "Grievance desk", show: can.grievances(u), badge: counts.grv },
+    { href: "/admin/content", label: "News and content", show: can.editContent(u) },
     { href: "/admin/messages", label: "Messages", show: can.seeMessages(u), badge: counts.msgs },
     { href: "/admin/team", label: "Team and roles", show: can.manageTeam(u) },
     { href: "/admin/audit", label: "Audit log", show: can.seeAudit(u) },
@@ -33,7 +40,7 @@ export default async function Panel({ children }: LayoutProps<"/admin">) {
             <p className="text-[12px] text-teal-100/60">Proposed party</p>
           </div>
         </div>
-        <nav aria-label="Control room" className="flex lg:flex-col gap-1 p-3 overflow-x-auto">
+        <nav aria-label="Control room" className="flex lg:flex-col gap-1 p-3 overflow-x-auto lg:overflow-y-auto">
           {items.map((i) => (
             <NavLink key={i.href} href={i.href} badge={i.badge}>
               {i.label}

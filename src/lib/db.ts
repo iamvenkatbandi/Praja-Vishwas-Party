@@ -40,6 +40,7 @@ export interface Member {
   verifiedBy?: string;
   verifiedAt?: string;
   founderStage?: FounderStage;
+  unitId?: string; // booth or other organisation unit the member works in
   tags: string[];
   notes: { at: string; by: string; text: string }[];
   source?: string;
@@ -110,6 +111,115 @@ export interface AdminUser {
   active: boolean;
 }
 
+/* ---------- Phase 2 ---------- */
+export type UnitType = "state" | "district" | "constituency" | "mandal" | "village" | "booth";
+export const unitTypes: UnitType[] = ["state", "district", "constituency", "mandal", "village", "booth"];
+
+/** One node of the party organisation: state > district > constituency > mandal/ward > village > booth. */
+export interface OrgUnit {
+  id: string;
+  type: UnitType;
+  name: string;
+  parentId: string | null;
+  state: string;
+  district?: string;
+  code?: string; // booth number, constituency number, etc.
+  inchargeMemberId?: string;
+  inchargeName?: string;
+  inchargeMobile?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type Bilingual = { te: string; en: string };
+
+export interface PartyEvent {
+  id: string;
+  title: Bilingual;
+  body: Bilingual;
+  startsAt: string; // ISO
+  venue: string;
+  state: string;
+  district?: string;
+  unitId?: string;
+  volunteersNeeded: number;
+  status: "draft" | "published" | "cancelled";
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VolunteerTask {
+  id: string;
+  title: string;
+  eventId?: string;
+  memberId: string;
+  memberName: string;
+  memberMobile: string;
+  state: string;
+  district: string;
+  due?: string;
+  status: "assigned" | "accepted" | "done" | "dropped";
+  note?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type GrievanceStatus = "new" | "in_review" | "forwarded" | "resolved" | "closed";
+export interface Grievance {
+  id: string;
+  ticketNo: string; // GRV-000001
+  name: string;
+  mobile: string;
+  state: string;
+  district: string;
+  mandal?: string;
+  village?: string;
+  category: string;
+  description: string;
+  language: string;
+  status: GrievanceStatus;
+  publicUpdate?: string;
+  assignedTo?: string;
+  notes: { at: string; by: string; text: string }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Post {
+  id: string;
+  slug: string;
+  tag: Bilingual;
+  title: Bilingual;
+  excerpt: Bilingual;
+  body: Bilingual; // paragraphs separated by blank lines
+  date: string; // YYYY-MM-DD
+  status: "draft" | "published";
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Site text the founder can change without a developer. Empty = use the built-in text. */
+export interface SiteSettings {
+  noticeTe?: string;
+  noticeEn?: string;
+  founderQuoteTe?: string;
+  founderQuoteEn?: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  room: string;
+  by: string;
+  byName: string;
+  byRole: string;
+  body: string;
+  at: string;
+}
+
 interface DB {
   members: Member[];
   applications: Application[];
@@ -117,10 +227,21 @@ interface DB {
   otps: Otp[];
   audit: AuditEntry[];
   admins: AdminUser[];
-  counters: { member: number; application: number };
+  counters: { member: number; application: number; grievance?: number };
+  units: OrgUnit[];
+  events: PartyEvent[];
+  tasks: VolunteerTask[];
+  grievances: Grievance[];
+  posts: Post[];
+  settings: SiteSettings;
+  chat: ChatMessage[]; // local file store only; Postgres uses table pvp.chat
 }
 
-const empty = (): DB => ({ members: [], applications: [], messages: [], otps: [], audit: [], admins: [], counters: { member: 0, application: 0 } });
+const empty = (): DB => ({
+  members: [], applications: [], messages: [], otps: [], audit: [], admins: [],
+  counters: { member: 0, application: 0, grievance: 0 },
+  units: [], events: [], tasks: [], grievances: [], posts: [], settings: {}, chat: [],
+});
 const collections = Object.keys(empty()) as (keyof DB)[];
 
 interface Store {
@@ -203,7 +324,16 @@ function pgStore(url: string): Store {
   };
 }
 
-const g = globalThis as unknown as { __pvpStore?: Store };
+const g = globalThis as unknown as { __pvpStore?: Store; __pvpSql?: Promise<import("postgres").Sql> };
+
+/** Direct SQL client for high-volume tables (team chat). Null when using the local file store. */
+export function sqlClient(): Promise<import("postgres").Sql> | null {
+  const url = process.env.DATABASE_URL;
+  if (!url) return null;
+  return (g.__pvpSql ??= import("postgres").then(({ default: postgres }) =>
+    postgres(url, { prepare: false, max: 3, idle_timeout: 20, ssl: url.includes("localhost") || url.includes("127.0.0.1") ? false : "require" }),
+  ));
+}
 function store(): Store {
   if (g.__pvpStore) return g.__pvpStore;
   const url = process.env.DATABASE_URL;

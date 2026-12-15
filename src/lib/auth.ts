@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { read, tx, newId, audit, type AdminUser, type Member, type Application } from "./db";
+import { read, tx, newId, audit, type AdminUser } from "./db";
 
 const COOKIE = "pvp_admin";
 const TTL_S = 12 * 60 * 60;
@@ -97,9 +97,17 @@ export const can = {
   seeAudit: (u: AdminUser) => u.role === "founder",
   seeMessages: (u: AdminUser) => ["founder", "state_coordinator"].includes(u.role),
   fullContact: (u: AdminUser) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  // Phase 2
+  seeOrg: (u: AdminUser) => u.role !== "recruitment_panel",
+  editOrg: (u: AdminUser) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  manageEvents: (u: AdminUser) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  manageVolunteers: (u: AdminUser) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  grievances: (u: AdminUser) => ["founder", "state_coordinator", "district_coordinator", "verification_officer"].includes(u.role),
+  editContent: (u: AdminUser) => ["founder", "state_coordinator"].includes(u.role),
+  teamRoom: () => true,
 };
 
-export function inScope(u: AdminUser, rec: Pick<Member | Application, "state" | "district">) {
+export function inScope(u: AdminUser, rec: { state: string; district?: string }) {
   if (u.role === "founder" || u.role === "recruitment_panel") return true;
   if (u.scopeState && rec.state !== u.scopeState) return false;
   if (u.scopeDistrict && rec.district !== u.scopeDistrict) return false;

@@ -4,6 +4,8 @@ import { requireAdmin, inScope, mask, can } from "@/lib/auth";
 import { read, tx, audit } from "@/lib/db";
 import { states } from "@/lib/places";
 import { setMemberStatus, addMemberNote, setFounderStage } from "../../../actions";
+import { assignMemberUnit } from "../../../org-actions";
+import { pathOf, unitLabels } from "@/lib/org";
 import { Badge, Card, PageHead, btn, input, fmtDate } from "../../../ui";
 
 export const metadata = { title: "Member" };
@@ -23,6 +25,13 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
   if (!m || !inScope(u, m) || !can.seeMembers(u)) notFound();
   await tx((db) => audit(db, { actor: u.email, action: "member.view", target: m.memberNo }));
   const referred = await read((db) => db.members.filter((x) => x.referredBy === m.referralCode).length);
+  const { unitPath, unitChoices } = await read((db) => ({
+    unitPath: pathOf(db.units, m.unitId).map((x) => x.name).join(" / "),
+    unitChoices: db.units
+      .filter((x) => x.state === m.state && x.district === m.district && ["constituency", "mandal", "village", "booth"].includes(x.type))
+      .map((x) => ({ id: x.id, label: `${unitLabels[x.type]}: ${pathOf(db.units, x.id).slice(2).map((p) => (p.code ? `${p.code}. ${p.name}` : p.name)).join(" / ")}` }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+  }));
   const row = (k: string, v?: string | number | null) => (
     <div className="grid grid-cols-[150px_1fr] gap-3 py-2 border-b border-line last:border-0">
       <dt className="text-muted">{k}</dt>
@@ -96,6 +105,19 @@ export default async function MemberPage({ params }: PageProps<"/admin/members/[
               </form>
             </Card>
           )}
+          <Card title="Committee / booth">
+            <p className="text-sm mb-3">{unitPath || "Not placed in a committee or booth yet."}</p>
+            {can.editOrg(u) && (unitChoices.length ? (
+              <form action={assignMemberUnit} className="flex flex-wrap gap-2">
+                <input type="hidden" name="memberId" value={m.id} />
+                <select name="unitId" defaultValue={m.unitId || ""} className={`${input} flex-1 min-w-0`}>
+                  <option value="">Not placed</option>
+                  {unitChoices.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
+                <button className={`${btn} bg-ink text-white`}>Save</button>
+              </form>
+            ) : <p className="text-[13px] text-muted">Add constituencies, mandals and booths for {m.district} under Organisation first.</p>)}
+          </Card>
           <Card title="Notes and tags">
             <form action={addMemberNote} className="space-y-3">
               <input type="hidden" name="id" value={m.id} />

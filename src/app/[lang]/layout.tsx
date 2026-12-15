@@ -6,6 +6,10 @@ import { isLocale, locales, type Locale } from "@/lib/locales";
 import { getDict } from "@/lib/dict";
 import Header from "@/components/site/Header";
 import Footer from "@/components/site/Footer";
+import { getSettings } from "@/lib/content";
+
+// Site text edited in the control room shows within a minute (or at once after saving).
+export const revalidate = 60;
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
@@ -28,13 +32,14 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = getDict(lang as Locale);
+  const settings = await getSettings();
   return (
     <html lang={lang} className={fontVars}>
       <body className="min-h-screen flex flex-col">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 bg-white px-4 py-2 rounded-lg shadow">
           Skip to content
         </a>
-        <Header lang={lang as Locale} t={t} />
+        <Header lang={lang as Locale} t={t} notice={(lang === "te" ? settings.noticeTe : settings.noticeEn) || undefined} />
         <main id="main" className="flex-1">{children}</main>
         <Footer lang={lang as Locale} t={t} />
       </body>

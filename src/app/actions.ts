@@ -1,15 +1,16 @@
 "use server";
 
 import { headers } from "next/headers";
-import { mobileSchema, memberSchema, applicationSchema, messageSchema } from "@/lib/validation";
+import { mobileSchema, memberSchema, applicationSchema, messageSchema, grievanceSchema } from "@/lib/validation";
 import { sendOtp, verifyOtp, consumeVerifiedToken } from "@/lib/otp";
-import { tx, now, newId, referralCode, audit, type MemberKind } from "@/lib/db";
+import { tx, read, now, newId, referralCode, audit, type MemberKind, type GrievanceStatus } from "@/lib/db";
 
 export type ErrorKey =
   | "generic" | "name" | "mobile" | "otp" | "otpFirst" | "age" | "state" | "district"
-  | "epic" | "consent" | "duplicate" | "rate" | "statement" | "decl" | "message";
+  | "epic" | "consent" | "duplicate" | "rate" | "statement" | "decl" | "message"
+  | "grievance" | "category" | "notFound";
 
-const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "statement", "decl", "message"];
+const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "statement", "decl", "message", "grievance", "category", "notFound"];
 
 function firstError(issues: { message: string; path: PropertyKey[] }[]): { error: ErrorKey; field?: string } {
   const i = issues[0];
@@ -172,3 +173,38 @@ export async function submitMessageAction(_: FormResult | null, fd: FormData): P
     return { ok: true, ref: id.slice(0, 8).toUpperCase() };
   });
 }
+
+export async function submitGrievanceAction(_: FormResult | null, fd: FormData): Promise<FormResult> {
+  if (await limited("grievance", 10, 60 * 60 * 1000)) return { ok: false, error: "rate" };
+  const parsed = grievanceSchema.safeParse(formToObject(fd));
+  if (!parsed.success) return { ok: false, ...firstError(parsed.error.issues) };
+  const v = parsed.data;
+  if (!(await consumeVerifiedToken(v.mobile, v.token))) return { ok: false, error: "otpFirst", field: "mobile" };
+  return tx((db) => {
+    db.counters.grievance = (db.counters.grievance ?? 0) + 1;
+    const ticketNo = `GRV-${String(db.counters.grievance).padStart(6, "0")}`;
+    const t = now();
+    db.grievances.push({
+      id: newId(), ticketNo, name: v.name, mobile: v.mobile, state: v.state, district: v.district,
+      mandal: v.mandal || undefined, village: v.village || undefined, category: v.category, description: v.description,
+      language: v.language, status: "new", notes: [], createdAt: t, updatedAt: t,
+    });
+    audit(db, { actor: "public", action: "grievance.create", target: ticketNo, detail: v.category });
+    return { ok: true, ref: ticketNo };
+  });
+}
+
+export type GrievanceLookup =
+  | { ok: true; ticketNo: string; status: GrievanceStatus; category: string; district: string; publicUpdate?: string; createdAt: string; updatedAt: string }
+  | { ok: false; error: ErrorKey };
+
+export async function lookupGrievanceAction(_: GrievanceLookup | null, fd: FormData): Promise<GrievanceLookup> {
+  if (await limited("grvlookup", 30, 15 * 60 * 1000)) return { ok: false, error: "rate" };
+  const ticket = String(fd.get("ticket") || "").trim().toUpperCase().replace(/^(GRV)?-?/, "GRV-");
+  const m = mobileSchema.safeParse(String(fd.get("mobile") || ""));
+  if (!m.success) return { ok: false, error: "mobile" };
+  const g = await read((db) => db.grievances.find((x) => x.ticketNo === ticket && x.mobile === m.data));
+  if (!g) return { ok: false, error: "notFound" };
+  return { ok: true, ticketNo: g.ticketNo, status: g.status, category: g.category, district: g.district, publicUpdate: g.publicUpdate, createdAt: g.createdAt, updatedAt: g.updatedAt };
+}
+

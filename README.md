@@ -13,6 +13,7 @@ Built with Next.js 16, React 19, Tailwind CSS 4 and TypeScript.
 - Home, About, Our ideas, News, Events, Transparency, Contact
 - Join (free membership), Founding members (the first 100 needed for ECI registration), Volunteer
 - Core team: 11 roles, each with its own page and application form
+- Report a problem: public grievance form with a ticket number and a status check
 - Privacy notice and Terms (drafts, to be checked by a lawyer)
 - Every sign-up checks the mobile number with a one-time SMS code
 
@@ -29,6 +30,12 @@ Built with Next.js 16, React 19, Tailwind CSS 4 and TypeScript.
 | Team and roles | Add staff with a role and an area (state or district) |
 | Audit log | Every sign-in and change, who and when |
 | Export | CSV download, founder only, watermarked with who exported it |
+| Team room | Chat rooms that follow the committees (whole team, leadership, each state, each district) with voice and video calls |
+| Organisation | State → district → constituency → mandal/ward → village → booth, with an in-charge for each unit and booth coverage |
+| Events | Create events in Telugu and English, publish them on the website, staff them with volunteers |
+| Volunteers | Filter volunteers by skill and district, give tasks, track them to done |
+| Grievance desk | Public complaints with ticket numbers; status, public updates the person can see, internal notes |
+| News and content | Write news posts and change the notice bar and founder's message without a developer |
 
 Roles: Founder, State coordinator, District coordinator, Verification officer, Recruitment panel.
 Each person only sees their own state or district. Verification officers see masked phone and voter ID numbers.
@@ -52,7 +59,7 @@ npm run lint
 ## Data
 
 - **With `DATABASE_URL` set** (production, e.g. Vercel): data lives in Supabase Postgres in Mumbai,
-  table `pvp_store` from `supabase/migrations/001_pvp_store.sql`. Writes run in locked database
+  table `pvp.store` from `supabase/migrations/001_pvp_store.sql` (team chat in `pvp.chat`, `002_pvp_chat.sql`). Writes run in locked database
   transactions, so many servers can write at once safely. The public API keys cannot read it.
 - **Without it** (your own computer): one local file, `.data/db.json` (never commit it).
 

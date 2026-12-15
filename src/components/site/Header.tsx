@@ -5,13 +5,14 @@ import type { Locale } from "@/lib/locales";
 import LanguageSwitch from "./LanguageSwitch";
 import MobileMenu from "./MobileMenu";
 
-export default function Header({ lang, t }: { lang: Locale; t: Dict }) {
+export default function Header({ lang, t, notice }: { lang: Locale; t: Dict; notice?: string }) {
   const links = [
     { href: `/${lang}/about`, label: t.nav.about },
     { href: `/${lang}/ideas`, label: t.nav.ideas },
     { href: `/${lang}/core-team`, label: t.nav.coreTeam },
     { href: `/${lang}/news`, label: t.nav.news },
-    { href: `/${lang}/transparency`, label: t.nav.transparency },
+    { href: `/${lang}/events`, label: t.nav.events },
+    { href: `/${lang}/grievance`, label: t.nav.grievance },
   ];
   return (
     <>
@@ -19,7 +20,7 @@ export default function Header({ lang, t }: { lang: Locale; t: Dict }) {
         <div className="mx-auto max-w-7xl px-5 py-2 flex items-center justify-between gap-4">
           <p className="flex items-center gap-2 text-[12px] sm:text-[13px] leading-snug">
             <span aria-hidden className="inline-block size-1.5 rounded-full bg-gold-400" />
-            {t.brand.notice}
+            {notice || t.brand.notice}
           </p>
           <LanguageSwitch lang={lang} label={t.nav.language} />
         </div>
@@ -50,7 +51,7 @@ export default function Header({ lang, t }: { lang: Locale; t: Dict }) {
           </div>
           <MobileMenu
             lang={lang}
-            links={[...links, { href: `/${lang}/events`, label: t.nav.events }, { href: `/${lang}/contact`, label: t.nav.contact }]}
+            links={[...links, { href: `/${lang}/transparency`, label: t.nav.transparency }, { href: `/${lang}/contact`, label: t.nav.contact }]}
             labels={{ menu: t.nav.menu, close: t.nav.close, join: t.nav.join, volunteer: t.nav.volunteer }}
           />
         </div>

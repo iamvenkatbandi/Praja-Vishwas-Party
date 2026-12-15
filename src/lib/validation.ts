@@ -86,3 +86,22 @@ export const messageSchema = z.object({
   body: text(4000).refine((s) => s.length >= 5, "message"),
   website: z.string().max(0).optional(),
 });
+
+export const grievanceCategories = ["water", "roads", "power", "pension", "ration", "health", "education", "land", "jobs", "police", "corruption", "other"] as const;
+
+export const grievanceSchema = z
+  .object({
+    name: text(120).refine((s) => s.length >= 2, "name"),
+    mobile: mobileSchema,
+    token: z.string().min(10, "otpFirst"),
+    state: z.string().min(1, "state"),
+    district: z.string(),
+    mandal: text(120).optional(),
+    village: text(120).optional(),
+    category: z.enum(grievanceCategories, { message: "category" }),
+    description: text(4000).refine((s) => s.length >= 30, "grievance"),
+    language: z.enum(["te", "en", "hi"]).default("te"),
+    consentMember: z.literal("on", { message: "consent" }),
+    website: z.string().max(0).optional(),
+  })
+  .and(placeSchema);

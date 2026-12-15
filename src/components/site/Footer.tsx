@@ -38,6 +38,7 @@ export default function Footer({ lang, t }: { lang: Locale; t: Dict }) {
           { href: `/${lang}/ideas`, label: t.nav.ideas },
           { href: `/${lang}/news`, label: t.nav.news },
           { href: `/${lang}/events`, label: t.nav.events },
+          { href: `/${lang}/grievance`, label: t.nav.grievance },
         ])}
         {col(t.footer.getInvolved, [
           { href: `/${lang}/join`, label: t.nav.join },
