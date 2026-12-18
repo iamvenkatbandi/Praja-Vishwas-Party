@@ -28,6 +28,8 @@ export const can = {
   // Phase 2
   seeOrg: (u: U) => u.role !== "recruitment_panel",
   editOrg: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  /** Party-wide committees in the chart (leadership, independent bodies, departments, wings). */
+  editChart: (u: U) => u.role === "founder",
   manageEvents: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
   manageVolunteers: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
   grievances: (u: U) => ["founder", "state_coordinator", "district_coordinator", "verification_officer"].includes(u.role),

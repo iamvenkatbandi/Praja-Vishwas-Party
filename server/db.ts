@@ -9,7 +9,7 @@ import crypto from "node:crypto";
  * All callers go through this module, so the swap touches one file.
  */
 
-import type { Member, Application, Message, Otp, AuditEntry, AdminUser, OrgUnit, PartyEvent, VolunteerTask, Grievance, Post, SiteSettings, ChatMessage } from "@/lib/types";
+import type { Member, Application, Message, Otp, AuditEntry, AdminUser, OrgUnit, PartyEvent, VolunteerTask, Grievance, Post, SiteSettings, ChatMessage, Committee } from "@/lib/types";
 
 export * from "@/lib/types";
 
@@ -22,6 +22,7 @@ interface DB {
   admins: AdminUser[];
   counters: { member: number; application: number; grievance?: number };
   units: OrgUnit[];
+  committees: Committee[];
   events: PartyEvent[];
   tasks: VolunteerTask[];
   grievances: Grievance[];
@@ -33,7 +34,7 @@ interface DB {
 const empty = (): DB => ({
   members: [], applications: [], messages: [], otps: [], audit: [], admins: [],
   counters: { member: 0, application: 0, grievance: 0 },
-  units: [], events: [], tasks: [], grievances: [], posts: [], settings: {}, chat: [],
+  units: [], committees: [], events: [], tasks: [], grievances: [], posts: [], settings: {}, chat: [],
 });
 const collections = Object.keys(empty()) as (keyof DB)[];
 

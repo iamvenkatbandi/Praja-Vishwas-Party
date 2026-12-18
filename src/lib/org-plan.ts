@@ -1,0 +1,163 @@
+import type { CommitteeKind, CommitteeStatus, UnitType } from "./types";
+
+/*
+ * The party's organisational chart, from the plan agreed with the Founder (December 2026).
+ * The control room seeds these committees once; after that they are edited in the chart.
+ * A seat written "Member x3" becomes three seats called "Member".
+ */
+
+export interface CommitteeTemplate {
+  key: string;
+  kind: Exclude<CommitteeKind, "area">;
+  name: string;
+  purpose: string;
+  group?: "Functional" | "Community";
+  status: CommitteeStatus;
+  phase?: string;
+  lead?: string;
+  seats: string[];
+}
+
+export const kindLabels: Record<CommitteeKind, string> = {
+  leadership: "Leadership",
+  independent: "Independent bodies",
+  department: "Departments",
+  wing: "Frontal wings",
+  area: "Area committees",
+};
+
+export const statusLabels: Record<CommitteeStatus, string> = {
+  active: "Forming now",
+  planned: "Later phase",
+  suggested: "Suggested",
+};
+
+const wingSeats = ["President", "Vice-President", "General Secretary", "Member x2"];
+const deptSeats = ["Head", "Deputy head", "Member x2"];
+
+export const partyCommittees: CommitteeTemplate[] = [
+  // Leadership
+  {
+    key: "founding-committee", kind: "leadership", name: "Founding Committee", status: "active", phase: "Now",
+    purpose: "The Founder and the 10 core-team leaders. Runs the party until the first internal elections, then becomes the National Executive.",
+    seats: [
+      "President", "General Secretary", "Treasurer", "Vice-President (second state)", "Organisation Coordinator, Andhra Pradesh",
+      "Organisation Coordinator, Telangana", "Media Head and Spokesperson", "Social Media and Technology Lead", "Youth and Students Lead",
+      "Women's Wing Lead", "Farmers and Policy Lead",
+    ],
+  },
+  {
+    key: "political-affairs", kind: "leadership", name: "Political Affairs Committee", status: "active", phase: "Now",
+    purpose: "Seven senior leaders who decide strategy, alliances and big political calls.",
+    seats: ["President", "Vice-President", "General Secretary", "Treasurer", "Member x3"],
+  },
+  // Independent bodies: answer to the General Body, not the President
+  {
+    key: "ethics", kind: "independent", name: "Ethics and Discipline Committee", status: "active",
+    purpose: "Hears complaints against any member or leader, including the President. Can suspend or expel.",
+    seats: ["Chair (retired judge or senior lawyer)", "Member x2", "Outside citizen x2"],
+  },
+  {
+    key: "internal-election", kind: "independent", name: "Internal Election Authority", status: "active",
+    purpose: "Runs elections inside the party at every level on a fixed calendar and publishes the results.",
+    seats: ["Chief Election Officer", "Member x2"],
+  },
+  {
+    key: "party-election-commission", kind: "independent", name: "Party Election Commission", status: "active",
+    purpose: "The party's side of public elections: nominations, Forms A and B for candidates, expense accounts, filings and complaints to the Election Commission of India.",
+    seats: ["Chair", "Legal member", "Member x2"],
+  },
+  {
+    key: "finance-audit", kind: "independent", name: "Finance and Audit Committee", status: "active",
+    purpose: "Checks the Treasurer's accounts every quarter and publishes the yearly audited statement.",
+    seats: ["Chair (chartered accountant)", "Member x2"],
+  },
+  {
+    key: "candidate-screening", kind: "independent", name: "Candidate Screening Committee", status: "planned", phase: "Before each election",
+    purpose: "Checks criminal record, assets and party work before any ticket, and makes a shortlist.",
+    seats: ["Chair", "Member x4"],
+  },
+  {
+    key: "appeals-tribunal", kind: "independent", name: "Appeals Tribunal", status: "suggested",
+    purpose: "Hears appeals against the Ethics Committee and both election bodies.",
+    seats: ["Presiding member", "Member x2"],
+  },
+  {
+    key: "promise-tracker", kind: "independent", name: "Promise Tracker Commission", status: "suggested",
+    purpose: "Tracks the party's promises and its elected representatives, and publishes a yearly report card.",
+    seats: ["Chair", "Member x2"],
+  },
+  {
+    key: "integrity-officer", kind: "independent", name: "Integrity Officer", status: "suggested",
+    purpose: "A confidential channel to report corruption or misuse of party funds, with identity protected.",
+    seats: ["Integrity Officer"],
+  },
+  // Departments
+  { key: "central-office", kind: "department", name: "Central Office", status: "active", lead: "General Secretary", purpose: "Meetings, records, Election Commission paperwork, party constitution.", seats: deptSeats },
+  { key: "finance", kind: "department", name: "Finance", status: "active", lead: "Treasurer", purpose: "Bank account, receipts, donor records, contribution reports.", seats: deptSeats },
+  { key: "organisation", kind: "department", name: "Organisation and Membership", status: "active", lead: "Organisation Coordinators", purpose: "Builds committees at every level, enrols and verifies members.", seats: ["Head, Andhra Pradesh", "Head, Telangana", "Member x2"] },
+  { key: "election-management", kind: "department", name: "Election Management", status: "active", lead: "General Secretary", purpose: "Voter lists, booth mapping, polling agents, war room in election season.", seats: deptSeats },
+  { key: "it-team", kind: "department", name: "Social Media and Technology (IT) Team", status: "active", lead: "Social Media and Technology Lead", purpose: "Website, membership system, member data and the party's pages.", seats: deptSeats },
+  { key: "research", kind: "department", name: "Research Team", status: "active", lead: "Farmers and Policy Lead", purpose: "Issue research, data on the top three issues, manifesto drafts.", seats: deptSeats },
+  { key: "training", kind: "department", name: "Training Team", status: "active", lead: "Vice-President", purpose: "Party school: courses for new members, booth workers, spokespeople and wings.", seats: deptSeats },
+  // Frontal wings: functional
+  { key: "wing-media", kind: "wing", group: "Functional", name: "Media and Communications Wing", status: "active", lead: "Media Head and Spokesperson", purpose: "Spokesperson panel, press statements, TV debates.", seats: ["President", "Chief Spokesperson", "Spokesperson x3"] },
+  { key: "wing-social", kind: "wing", group: "Functional", name: "Social Media Wing", status: "active", lead: "Social Media and Technology Lead", purpose: "Volunteers who post, share and answer fake news in every district.", seats: wingSeats },
+  { key: "wing-it", kind: "wing", group: "Functional", name: "IT Wing", status: "planned", phase: "Phase 2", lead: "Social Media and Technology Lead", purpose: "IT professionals who volunteer on apps, data and cyber safety.", seats: wingSeats },
+  { key: "wing-legal", kind: "wing", group: "Functional", name: "Legal Wing", status: "active", purpose: "Lawyers for registration, notices, court cases and free legal help for members.", seats: ["President", "Senior advocate", "Advocate x3"] },
+  { key: "wing-grievance", kind: "wing", group: "Functional", name: "Public Grievance Wing", status: "active", lead: "Vice-President", purpose: "Runs the grievance portal and follows up on citizen complaints in the field.", seats: wingSeats },
+  // Frontal wings: community
+  { key: "wing-youth", kind: "wing", group: "Community", name: "Youth Wing", status: "active", lead: "Youth and Students Lead", purpose: "Ages 18 to 35; jobs and skills campaign.", seats: wingSeats },
+  { key: "wing-students", kind: "wing", group: "Community", name: "Students Wing", status: "active", lead: "Youth and Students Lead", purpose: "College and university campuses.", seats: wingSeats },
+  { key: "wing-women", kind: "wing", group: "Community", name: "Women's Wing", status: "active", lead: "Women's Wing Lead", purpose: "Women members, self-help groups, safety and dignity.", seats: wingSeats },
+  { key: "wing-farmers", kind: "wing", group: "Community", name: "Farmers' Wing (Rythu)", status: "active", lead: "Farmers and Policy Lead", purpose: "Farmers, farm workers, water users.", seats: wingSeats },
+  { key: "wing-workers", kind: "wing", group: "Community", name: "Workers' Wing", status: "planned", phase: "Phase 2", purpose: "Daily wage, gig and unorganised workers.", seats: wingSeats },
+  { key: "wing-social-justice", kind: "wing", group: "Community", name: "Social Justice Wing", status: "planned", phase: "Phase 2", purpose: "SC, ST, BC and minority communities.", seats: wingSeats },
+  { key: "wing-professionals", kind: "wing", group: "Community", name: "Professionals and NRI Wing", status: "planned", phase: "Phase 2", purpose: "Doctors, engineers, teachers, Telugu people abroad.", seats: wingSeats },
+  { key: "wing-seniors", kind: "wing", group: "Community", name: "Senior Citizens' Wing", status: "planned", phase: "Phase 3", purpose: "Pensioners and elders.", seats: wingSeats },
+  { key: "wing-fishermen", kind: "wing", group: "Community", name: "Fishermen's Wing", status: "suggested", purpose: "Fishing families along the coast and lakes.", seats: wingSeats },
+  { key: "wing-weavers", kind: "wing", group: "Community", name: "Weavers and Artisans Wing", status: "suggested", purpose: "Handloom weavers, potters and craft workers.", seats: wingSeats },
+  { key: "wing-traders", kind: "wing", group: "Community", name: "Traders and Small Business Wing", status: "suggested", purpose: "Shopkeepers, small traders, MSME owners.", seats: wingSeats },
+  { key: "wing-ex-servicemen", kind: "wing", group: "Community", name: "Ex-Servicemen's Wing", status: "suggested", purpose: "Retired soldiers and police.", seats: wingSeats },
+  { key: "wing-divyang", kind: "wing", group: "Community", name: "Divyang Wing", status: "suggested", purpose: "People with disabilities and their families.", seats: wingSeats },
+  { key: "wing-culture", kind: "wing", group: "Community", name: "Culture and Sports Wing", status: "suggested", purpose: "Artists, folk performers, sports clubs and youth groups.", seats: wingSeats },
+];
+
+/** The committee every area unit gets, by level. */
+export const areaSeats: Record<UnitType, string[]> = {
+  state: [
+    "State President", "Vice-President x2", "General Secretary x2", "Treasurer", "Organisation Secretary", "Media Secretary",
+    "IT and Social Media Secretary", "Research and Training Secretary", "Youth Wing President", "Women's Wing President",
+    "Farmers' Wing President", "Legal Wing President", "Grievance Wing President", "Executive member x4",
+  ],
+  district: [
+    "District President", "Vice-President", "General Secretary", "Treasurer", "Organisation Secretary", "Media Secretary",
+    "IT and Social Media Secretary", "Youth Wing President", "Women's Wing President", "Farmers' Wing President", "Executive member x4",
+  ],
+  constituency: [
+    "Constituency In-charge", "General Secretary", "Treasurer", "Media and Social Media", "Youth Wing", "Women's Wing", "Farmers' Wing", "Member x4",
+  ],
+  mandal: ["Mandal President", "General Secretary", "Treasurer", "Youth Wing", "Women's Wing", "Member x4"],
+  village: ["Village President", "Secretary", "Member x3"],
+  booth: ["Booth President", "Booth volunteer x5"],
+};
+
+export const areaCommitteeName: Record<UnitType, string> = {
+  state: "State Committee",
+  district: "District Committee",
+  constituency: "Constituency Committee",
+  mandal: "Mandal Committee",
+  village: "Village Committee",
+  booth: "Booth Committee",
+};
+
+/** Wings that can also be formed under a state, district or constituency. */
+export const localWingKeys = ["wing-youth", "wing-students", "wing-women", "wing-farmers", "wing-social", "wing-legal", "wing-grievance", "wing-media"];
+
+/** "Member x3" → ["Member", "Member", "Member"]. */
+export function expandSeats(seats: string[]): string[] {
+  return seats.flatMap((s) => {
+    const m = s.match(/^(.*) x(\d+)$/);
+    return m ? Array.from({ length: Number(m[2]) }, () => m[1]) : [s];
+  });
+}
