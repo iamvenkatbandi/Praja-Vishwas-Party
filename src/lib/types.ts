@@ -123,7 +123,7 @@ export interface OrgUnit {
 }
 
 /** A committee in the party chart: a body at the top of the party, or the committee of one area unit. */
-export type CommitteeKind = "leadership" | "independent" | "department" | "wing" | "area";
+export type CommitteeKind = "general" | "leadership" | "independent" | "department" | "wing" | "area";
 /** active = formed or being formed now; planned = a later phase; suggested = proposed, not yet agreed. */
 export type CommitteeStatus = "active" | "planned" | "suggested";
 
@@ -230,6 +230,8 @@ export interface SiteSettings {
   noticeEn?: string;
   founderQuoteTe?: string;
   founderQuoteEn?: string;
+  /** Party chart committees already added from src/lib/org-plan.ts, so a removed one is not added back. */
+  chartKeys?: string[];
 }
 
 export interface ChatMessage {

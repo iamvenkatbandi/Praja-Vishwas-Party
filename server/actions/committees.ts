@@ -9,7 +9,7 @@ import { areaCommitteeName, areaSeats, expandSeats, partyCommittees } from "@/li
  */
 
 const clean = (v: FormDataEntryValue | null, max = 160) => String(v || "").trim().slice(0, max);
-const kinds: CommitteeKind[] = ["leadership", "independent", "department", "wing", "area"];
+const kinds: CommitteeKind[] = ["general", "leadership", "independent", "department", "wing", "area"];
 const statuses: CommitteeStatus[] = ["active", "planned", "suggested"];
 
 /** May this person change this committee? */

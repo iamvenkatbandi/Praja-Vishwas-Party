@@ -4,7 +4,7 @@ import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import type { ViewData } from "@server/views";
-import { statusLabels } from "@/lib/org-plan";
+import { generalBodyMembers, statusLabels } from "@/lib/org-plan";
 import { unitLabels } from "@/lib/org-labels";
 import { addCommittee } from "@/actions";
 import OrgTabs from "./OrgTabs";
@@ -76,6 +76,7 @@ function AddCommittee({ onDone }: { onDone: () => void }) {
         <label className="text-sm">
           <span className="mb-1 block font-medium text-ink">Where it sits</span>
           <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)} className={cx(input, "w-full")}>
+            <option value="general">General Body</option>
             <option value="leadership">Leadership</option>
             <option value="independent">Independent body</option>
             <option value="department">Department</option>
@@ -125,6 +126,7 @@ export default function OrgChart() {
   const data = useView("admin.orgchart");
   const [adding, setAdding] = useState(false);
   const by = (k: Item["kind"]) => data.committees.filter((c) => c.kind === k);
+  const general = by("general");
   const leadership = by("leadership");
   const independent = by("independent");
   const departments = by("department");
@@ -158,10 +160,27 @@ export default function OrgChart() {
         <StatCard label="Suggestions to decide" value={suggested} hint="open one to accept or remove it" icon={<Flag className="size-4" />} />
       </div>
 
-      <div className="mx-auto max-w-md rounded-lg border border-teal-900 bg-teal-900 px-5 py-4 text-center text-white">
-        <p className="font-display text-lg font-semibold">General Body</p>
-        <p className="text-sm text-white/70">All members, through elected delegates. Elects the leadership and approves the constitution and accounts.</p>
-      </div>
+      <section className="rounded-lg border border-teal-900 bg-teal-900 p-4 text-white sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 max-w-xl">
+            <h2 className="font-display text-lg font-semibold">General Body</h2>
+            <p className="text-sm text-white/70">
+              The party&rsquo;s highest body. Meets once a year, elects the leadership, approves the constitution, accounts and manifesto, and can remove any leader.
+            </p>
+          </div>
+          <details className="w-full text-sm sm:w-auto sm:max-w-md">
+            <summary className="cursor-pointer font-semibold text-gold-400">Who sits in it</summary>
+            <ul className="mt-2 space-y-1.5 text-white/80">
+              {generalBodyMembers.map((m) => (
+                <li key={m.who}><span className="font-semibold text-white">{m.who}:</span> {m.detail}</li>
+              ))}
+            </ul>
+          </details>
+        </div>
+        {general.length > 0 && (
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">{general.map((c) => <CommitteeTile key={c.id} c={c} />)}</div>
+        )}
+      </section>
       <Stem />
 
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
