@@ -5,8 +5,10 @@ import { useView } from "@/lib/api";
 import { can } from "@/lib/roles";
 import { unitLabels } from "@/lib/org-labels";
 import { states } from "@/lib/places";
-import { addUnits, deleteUnit, renameUnit, setIncharge } from "@/actions";
-import { Card, PageHead, StatCard, btn, input } from "./ui";
+import { addUnits, deleteUnit, formCommittee, renameUnit, setIncharge } from "@/actions";
+import OrgTabs from "./OrgTabs";
+import { CommitteeTile } from "./OrgChart";
+import { Card, PageHead, StatCard, btn, cx, input, primary, secondary } from "./ui";
 
 function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
@@ -24,6 +26,7 @@ export default function Organisation() {
       <div className="pb-8">
         <AdminTitle title="Organisation" />
         <PageHead title="Organisation" sub="State, district, constituency, mandal, village and booth. Click a district to build its committees." />
+        <OrgTabs />
         <div className="space-y-8">
           {data.states.map(({ code: s, districts, booths }) => {
             return (
@@ -53,13 +56,16 @@ export default function Organisation() {
     );
   }
 
-  const { unit, path, children, booths, boothsCovered, memberCount, nextTypes, editable } = data;
+  const { unit, path, children, booths, boothsCovered, memberCount, nextTypes, editable, committees, committeeName, wingOptions } = data;
+  const area = committees.find((c) => c.kind === "area");
+  const wings = committees.filter((c) => c.kind === "wing");
+  const openWings = wingOptions.filter((w) => !wings.some((c) => c.key === w.key));
 
   return (
     <div className="pb-8">
       <AdminTitle title={unit.name} />
       <nav aria-label="Breadcrumb" className="pt-6 text-sm text-muted flex flex-wrap gap-1.5">
-        <Link href="/admin/organisation" className="hover:text-teal-700">All</Link>
+        <Link href="/admin/organisation" className="hover:text-teal-700">Area units</Link>
         {path.map((p) => (
           <span key={p.id} className="flex gap-1.5">
             <span aria-hidden>/</span>
@@ -68,6 +74,7 @@ export default function Organisation() {
         ))}
       </nav>
       <PageHead title={`${unit.code ? `${unit.code}. ` : ""}${unit.name}`} sub={unitLabels[unit.type]} />
+      <OrgTabs />
       <div className="grid xl:grid-cols-[1fr_360px] gap-6 items-start">
         <div className="space-y-6">
           <div className="grid sm:grid-cols-3 gap-3">
@@ -75,6 +82,35 @@ export default function Organisation() {
             <Stat label="Booths" value={booths} sub={`${boothsCovered} with an in-charge`} />
             <Stat label="Booth coverage" value={`${booths ? Math.round((boothsCovered / booths) * 100) : 0}%`} />
           </div>
+
+          <Card title="Committee" actions={area && <Link href={`/admin/organisation/committees/${area.id}`} className="text-sm font-semibold text-teal-700 hover:text-teal-900">Open and fill seats</Link>}>
+            {area ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <CommitteeTile c={area} />
+                {wings.map((w) => <CommitteeTile key={w.id} c={w} />)}
+              </div>
+            ) : editable ? (
+              <form action={formCommittee} className="flex flex-wrap items-center justify-between gap-3">
+                <input type="hidden" name="unitId" value={unit.id} />
+                <p className="text-sm text-muted">No {committeeName.toLowerCase()} yet. Forming it adds the standard seats for this level; you then fill them with members.</p>
+                <button className={cx(btn, primary)}>Form {committeeName.toLowerCase()}</button>
+              </form>
+            ) : (
+              <p className="text-sm text-muted">No committee formed here yet.</p>
+            )}
+            {!area && wings.length > 0 && (
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">{wings.map((w) => <CommitteeTile key={w.id} c={w} />)}</div>
+            )}
+            {editable && openWings.length > 0 && (
+              <form action={formCommittee} className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                <input type="hidden" name="unitId" value={unit.id} />
+                <select name="wingKey" aria-label="Wing" className={cx(input, "min-w-[220px] flex-1")}>
+                  {openWings.map((w) => <option key={w.key} value={w.key}>{w.name}</option>)}
+                </select>
+                <button className={cx(btn, secondary)}>Form wing here</button>
+              </form>
+            )}
+          </Card>
 
           <Card title={nextTypes.length ? `${nextTypes.map((t) => unitLabels[t]).join(" or ")} units (${children.length})` : "Booth"}>
             {children.length ? (

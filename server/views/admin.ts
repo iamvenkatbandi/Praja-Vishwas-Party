@@ -1,5 +1,8 @@
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
-import { read, tx, audit, type AdminUser, type Member, type VolunteerTask, type OrgUnit } from "../db";
+import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee } from "../db";
+import { areaCommitteeName, expandSeats, localWingKeys, partyCommittees } from "@/lib/org-plan";
+import { states as places } from "@/lib/places";
+import { mayEdit } from "../actions/committees";
 import { unreadTotal, staffOf, team } from "../chat";
 import { pathOf, seedBaseUnits, subtreeIds, unitLabels, childTypes } from "../org";
 import { notFound, redirect } from "../http";
@@ -18,6 +21,15 @@ const taskOut = (u: AdminUser) => (t: VolunteerTask) => ({ ...t, memberMobile: c
 
 function memberRow(u: AdminUser, m: Member) {
   return { id: m.id, memberNo: m.memberNo, name: m.name, mobile: mask(m.mobile, u), state: m.state, district: m.district, kind: m.kind, status: m.status, createdAt: m.createdAt };
+}
+
+/** What a chart card shows about one committee. */
+function committeeCard(c: Committee) {
+  return {
+    id: c.id, kind: c.kind, key: c.key, name: c.name, group: c.group, status: c.status, phase: c.phase, lead: c.lead,
+    purpose: c.purpose, unitId: c.unitId, seats: c.seats.length, filled: c.seats.filter((x) => x.name).length,
+    head: c.seats[0]?.name ? { title: c.seats[0].title, name: c.seats[0].name } : null,
+  };
 }
 
 export const adminViews = {
@@ -320,6 +332,72 @@ export const adminViews = {
       memberCount,
       nextTypes: childTypes[unit.type],
       editable: can.editOrg(u) && inScope(u, unit),
+      committees: await read((db) => db.committees.filter((c) => c.unitId === unit.id).map(committeeCard)),
+      committeeName: areaCommitteeName[unit.type],
+      wingOptions: ["state", "district", "constituency"].includes(unit.type)
+        ? partyCommittees.filter((t) => localWingKeys.includes(t.key)).map((t) => ({ key: t.key, name: t.name }))
+        : [],
+    };
+  },
+
+  /** The party chart: every party-wide committee, and how far area committees have got at each level. */
+  "admin.orgchart": async () => {
+    const u = await requireAdmin();
+    if (!can.seeOrg(u)) redirect("/admin");
+    let all = await read((db) => ({ committees: db.committees, units: db.units }));
+    if (!all.committees.some((c) => !c.unitId && c.key) || !all.units.some((x) => x.type === "district")) {
+      all = await tx((db) => {
+        if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
+        if (!db.committees.some((c) => !c.unitId && c.key)) {
+          const t = now();
+          partyCommittees.forEach((p, i) =>
+            db.committees.push({
+              id: newId(), kind: p.kind, key: p.key, name: p.name, purpose: p.purpose, group: p.group, status: p.status,
+              phase: p.phase, lead: p.lead, seats: expandSeats(p.seats).map((title) => ({ id: newId(), title })), order: i, createdAt: t, updatedAt: t,
+            }),
+          );
+          audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${partyCommittees.length} committees` });
+        }
+        return { committees: db.committees, units: db.units };
+      });
+    }
+    const { committees, units } = all;
+    const visibleStates = (["AP", "TG"] as const).filter((s) => !u.scopeState || u.scopeState === s);
+    return {
+      committees: committees.filter((c) => !c.unitId).sort((a, b) => a.order - b.order).map(committeeCard),
+      states: visibleStates.map((s) => {
+        const st = units.find((x) => x.type === "state" && x.state === s);
+        return {
+          code: s,
+          name: places[s].en,
+          unitId: st?.id,
+          levels: (["state", "district", "constituency", "mandal", "village", "booth"] as const).map((type) => {
+            const ids = new Set(units.filter((x) => x.state === s && x.type === type).map((x) => x.id));
+            const formed = committees.filter((c) => c.kind === "area" && c.unitId && ids.has(c.unitId));
+            return { type, units: ids.size, formed: formed.length, complete: formed.filter((c) => c.seats.every((x) => x.name)).length };
+          }),
+        };
+      }),
+      canEdit: can.editChart(u),
+    };
+  },
+
+  "admin.committee": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.seeOrg(u)) redirect("/admin");
+    const found = await read((db) => {
+      const c = db.committees.find((x) => x.id === q.get("id"));
+      if (!c) return null;
+      const unit = c.unitId ? db.units.find((x) => x.id === c.unitId) : undefined;
+      return { c, unit, path: unit ? pathOf(db.units, unit.id).map((p) => ({ id: p.id, name: p.name })) : [] };
+    });
+    if (!found) notFound();
+    const { c, unit, path } = found!;
+    if (unit && !inScope(u, unit)) redirect("/admin/organisation");
+    return {
+      committee: { ...committeeCard(c), purpose: c.purpose, seatList: c.seats, unitName: unit?.name, unitType: unit?.type },
+      path,
+      canEdit: mayEdit(u, c),
     };
   },
 

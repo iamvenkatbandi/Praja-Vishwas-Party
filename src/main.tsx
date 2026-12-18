@@ -85,6 +85,8 @@ const router = createBrowserRouter(
           <Route path="events/:id" lazy={admin("EventDetail")} />
           <Route path="volunteers" lazy={admin("Volunteers")} />
           <Route path="organisation" lazy={admin("Organisation")} />
+          <Route path="organisation/chart" lazy={admin("OrgChart")} />
+          <Route path="organisation/committees/:id" lazy={admin("Committee")} />
           <Route path="content" lazy={admin("Content")} />
           <Route path="content/posts/:id" lazy={admin("EditPost")} />
           <Route path="*" lazy={admin("AdminNotFound")} />

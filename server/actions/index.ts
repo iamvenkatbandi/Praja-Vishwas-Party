@@ -3,6 +3,7 @@ import * as admin from "./admin";
 import * as content from "./content";
 import * as events from "./events";
 import * as org from "./org";
+import * as committees from "./committees";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
 export const actions = {
@@ -17,6 +18,13 @@ export const actions = {
   ...content,
   ...events,
   ...org,
+  formCommittee: committees.formCommittee,
+  addCommittee: committees.addCommittee,
+  updateCommittee: committees.updateCommittee,
+  deleteCommittee: committees.deleteCommittee,
+  assignSeat: committees.assignSeat,
+  addSeat: committees.addSeat,
+  removeSeat: committees.removeSeat,
 };
 
 export type Actions = typeof actions;

@@ -122,6 +122,38 @@ export interface OrgUnit {
   updatedAt: string;
 }
 
+/** A committee in the party chart: a body at the top of the party, or the committee of one area unit. */
+export type CommitteeKind = "leadership" | "independent" | "department" | "wing" | "area";
+/** active = formed or being formed now; planned = a later phase; suggested = proposed, not yet agreed. */
+export type CommitteeStatus = "active" | "planned" | "suggested";
+
+export interface CommitteeSeat {
+  id: string;
+  title: string;
+  memberId?: string; // a registered member
+  memberNo?: string;
+  name?: string; // shown name (member's name, or a person who is not a member yet)
+}
+
+export interface Committee {
+  id: string;
+  kind: CommitteeKind;
+  key?: string; // template key from src/lib/org-plan.ts, so the chart is seeded only once
+  name: string;
+  purpose?: string;
+  group?: string; // wings: "Functional" or "Community"
+  unitId?: string; // area unit this committee belongs to; empty = party-wide
+  state?: string; // copied from the unit, for scope checks
+  district?: string;
+  status: CommitteeStatus;
+  phase?: string;
+  lead?: string; // core-team role that leads it
+  seats: CommitteeSeat[];
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type Bilingual = { te: string; en: string };
 
 export interface PartyEvent {
