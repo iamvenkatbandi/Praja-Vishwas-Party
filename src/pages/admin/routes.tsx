@@ -1,0 +1,65 @@
+import { Outlet } from "react-router";
+import Boundary, { Loading } from "@/components/Boundary";
+import { Suspense } from "react";
+import Panel from "./PanelLayout";
+import Login from "./Login";
+import Dashboard from "./Dashboard";
+import Members from "./Members";
+import Member from "./Member";
+import Verification from "./Verification";
+import Founders from "./Founders";
+import Applicants from "./Applicants";
+import Application from "./Application";
+import Audit from "./Audit";
+import Messages from "./Messages";
+import Team from "./Team";
+import TeamRoomPage from "./team-room/TeamRoomPage";
+import Grievances from "./Grievances";
+import GrievanceDetail from "./GrievanceDetail";
+import Events from "./Events";
+import EventDetail from "./EventDetail";
+import Volunteers from "./Volunteers";
+import Organisation from "./Organisation";
+import Content from "./Content";
+import EditPost from "./EditPost";
+import { PageHead } from "./ui";
+
+/** Frame for every control-room page. */
+export function AdminShell() {
+  return (
+    <div className="min-h-screen bg-[#f4f6f6]">
+      <meta name="robots" content="noindex, nofollow" />
+      <Suspense fallback={<Loading />}>
+        <Outlet />
+      </Suspense>
+    </div>
+  );
+}
+
+export function LoginPage() {
+  return (
+    <Boundary notFound={null}>
+      <Login />
+    </Boundary>
+  );
+}
+
+/** Side bar and page area for signed-in staff. */
+export function PanelPage() {
+  return (
+    <Boundary notFound={null} resetOnNavigate={false}>
+      <Panel />
+    </Boundary>
+  );
+}
+
+export function AdminNotFound() {
+  return <PageHead title="Not found" sub="There is no such page in the control room." />;
+}
+
+/** The pages, by name, for the router in src/main.tsx. This whole module loads only when someone opens /admin. */
+export const pages = {
+  Dashboard, Members, Member, Verification, Founders, Applicants, Application, Audit, Messages, Team,
+  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, Organisation, Content, EditPost,
+  AdminNotFound,
+};

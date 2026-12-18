@@ -1,7 +1,6 @@
-"use client";
 
 import { useActionState } from "react";
-import { submitApplicationAction, type FormResult } from "@/app/actions";
+import { submitApplicationAction, type FormResult } from "@/actions";
 import type { Dict } from "@/content/en";
 import { Check, Field, FormCard, Honeypot, inputCls, OtpField, PlaceFields, Submit, Success, useKeepValuesSubmit } from "./fields";
 

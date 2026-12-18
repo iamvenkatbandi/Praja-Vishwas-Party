@@ -1,8 +1,7 @@
-"use client";
 
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { requestOtpAction, verifyOtpAction, type ErrorKey } from "@/app/actions";
+import { requestOtpAction, verifyOtpAction, type ErrorKey } from "@/actions";
 import { states, stateCodes, type StateCode } from "@/lib/places";
 import type { Dict } from "@/content/en";
 

@@ -1,7 +1,6 @@
-"use client";
 
 import { useActionState } from "react";
-import { submitGrievanceAction, lookupGrievanceAction, type FormResult, type GrievanceLookup } from "@/app/actions";
+import { submitGrievanceAction, lookupGrievanceAction, type FormResult, type GrievanceLookup } from "@/actions";
 import type { Dict } from "@/content/en";
 import { Check, Field, FormCard, Honeypot, inputCls, OtpField, PlaceFields, Submit, Success, useKeepValuesSubmit } from "./fields";
 

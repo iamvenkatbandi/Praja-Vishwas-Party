@@ -1,0 +1,42 @@
+import type { Actions } from "@server/actions";
+import { action } from "@/lib/api";
+
+/* The browser side of every server action (see server/actions). Same names, same arguments. */
+
+export type { ErrorKey, FormResult, GrievanceLookup } from "@server/actions/public";
+
+const a = <K extends keyof Actions>(name: K) => action<Actions[K]>(name);
+
+// Public website
+export const requestOtpAction = a("requestOtpAction");
+export const verifyOtpAction = a("verifyOtpAction");
+export const submitMemberAction = a("submitMemberAction");
+export const submitApplicationAction = a("submitApplicationAction");
+export const submitMessageAction = a("submitMessageAction");
+export const submitGrievanceAction = a("submitGrievanceAction");
+export const lookupGrievanceAction = a("lookupGrievanceAction");
+
+// Control room
+export const loginAction = a("loginAction");
+export const logoutAction = a("logoutAction");
+export const setMemberStatus = a("setMemberStatus");
+export const setFounderStage = a("setFounderStage");
+export const addMemberNote = a("addMemberNote");
+export const moveApplication = a("moveApplication");
+export const scoreApplication = a("scoreApplication");
+export const addApplicationNote = a("addApplicationNote");
+export const setMessageStatus = a("setMessageStatus");
+export const addTeamMember = a("addTeamMember");
+export const toggleTeamMember = a("toggleTeamMember");
+export const updateGrievance = a("updateGrievance");
+export const savePost = a("savePost");
+export const deletePost = a("deletePost");
+export const saveSettings = a("saveSettings");
+export const saveEvent = a("saveEvent");
+export const assignTask = a("assignTask");
+export const setTaskStatus = a("setTaskStatus");
+export const addUnits = a("addUnits");
+export const setIncharge = a("setIncharge");
+export const renameUnit = a("renameUnit");
+export const deleteUnit = a("deleteUnit");
+export const assignMemberUnit = a("assignMemberUnit");

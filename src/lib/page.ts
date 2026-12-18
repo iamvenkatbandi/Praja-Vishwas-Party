@@ -1,10 +1,10 @@
-import "server-only";
-import { notFound } from "next/navigation";
+import { useParams } from "react-router";
 import { isLocale, type Locale } from "./locales";
 import { getDict } from "./dict";
 
-export async function pageSetup(params: Promise<{ lang: string }>) {
-  const { lang } = await params;
-  if (!isLocale(lang)) notFound();
-  return { lang: lang as Locale, t: getDict(lang as Locale) };
+/** Language and text for the current public page (the site layout has already checked the language). */
+export function usePage() {
+  const { lang } = useParams();
+  const l: Locale = lang && isLocale(lang) ? lang : "te";
+  return { lang: l, t: getDict(l) };
 }

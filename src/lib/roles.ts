@@ -1,0 +1,43 @@
+import type { AdminUser } from "./types";
+
+/** Who can do what in the control room. Shared so the browser hides what the server would refuse. */
+export type Role = AdminUser["role"];
+
+/** The parts of a staff account the browser may see. */
+export type Me = Pick<AdminUser, "id" | "name" | "email" | "role" | "scopeState" | "scopeDistrict">;
+type U = Pick<AdminUser, "role">;
+
+export const roleLabels: Record<Role, string> = {
+  founder: "Founder",
+  state_coordinator: "State coordinator",
+  district_coordinator: "District coordinator",
+  verification_officer: "Verification officer",
+  recruitment_panel: "Recruitment panel",
+};
+
+export const can = {
+  seeMembers: (u: U) => u.role !== "recruitment_panel",
+  verify: (u: U) => ["founder", "state_coordinator", "district_coordinator", "verification_officer"].includes(u.role),
+  seeApplicants: (u: U) => ["founder", "state_coordinator", "recruitment_panel"].includes(u.role),
+  decideApplicants: (u: U) => u.role === "founder",
+  export: (u: U) => u.role === "founder",
+  manageTeam: (u: U) => u.role === "founder",
+  seeAudit: (u: U) => u.role === "founder",
+  seeMessages: (u: U) => ["founder", "state_coordinator"].includes(u.role),
+  fullContact: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  // Phase 2
+  seeOrg: (u: U) => u.role !== "recruitment_panel",
+  editOrg: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  manageEvents: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  manageVolunteers: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  grievances: (u: U) => ["founder", "state_coordinator", "district_coordinator", "verification_officer"].includes(u.role),
+  editContent: (u: U) => ["founder", "state_coordinator"].includes(u.role),
+  teamRoom: () => true,
+};
+
+export function inScope(u: Pick<AdminUser, "role" | "scopeState" | "scopeDistrict">, rec: { state: string; district?: string }) {
+  if (u.role === "founder" || u.role === "recruitment_panel") return true;
+  if (u.scopeState && rec.state !== u.scopeState) return false;
+  if (u.scopeDistrict && rec.district !== u.scopeDistrict) return false;
+  return true;
+}
