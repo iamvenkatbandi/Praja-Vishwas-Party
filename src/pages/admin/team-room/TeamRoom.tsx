@@ -304,7 +304,7 @@ export default function TeamRoom({
   const title = channel ? (channel.kind === "channel" ? `${channel.isPrivate ? "🔒 " : "# "}${channel.name}` : channel.name) : "";
 
   return (
-    <div className="flex h-[100dvh] bg-paper">
+    <div className="flex h-[calc(100dvh-4rem)] bg-paper">
       {/* Sidebar */}
       <aside className={`${mobileList ? "flex" : "hidden"} w-full shrink-0 flex-col border-r border-line bg-white lg:flex lg:w-72`}>
         <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-5">

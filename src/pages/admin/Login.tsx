@@ -13,7 +13,7 @@ export default function Login() {
       <div className="relative hidden lg:flex flex-col justify-between bg-teal-900 text-white p-12 overflow-hidden">
         <div aria-hidden className="absolute inset-0 rays" />
         <div className="relative flex items-center gap-3">
-          <Image src="/brand/mark.png" alt="" width={48} height={48} className="rounded-xl" />
+          <Image src="/brand/mark.png" alt="" width={48} height={48} className="rounded-md" />
           <span className="font-display text-xl font-semibold">Praja Vishwas Party</span>
         </div>
         <div className="relative">

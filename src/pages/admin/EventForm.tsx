@@ -34,7 +34,7 @@ export default function EventForm({ u, e }: { u: Me; e?: PartyEvent }) {
           <option value="published">Published on the website</option>
           <option value="cancelled">Cancelled</option>
         </select>
-        <button className={`${btn} bg-teal-700 text-white hover:bg-teal-800`}>{e ? "Save changes" : "Create event"}</button>
+        <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>{e ? "Save changes" : "Create event"}</button>
       </div>
       <p className="text-[12px] text-muted">Write in one language and the other is copied until you translate it.</p>
     </form>

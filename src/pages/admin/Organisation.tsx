@@ -6,15 +6,11 @@ import { can } from "@/lib/roles";
 import { unitLabels } from "@/lib/org-labels";
 import { states } from "@/lib/places";
 import { addUnits, deleteUnit, renameUnit, setIncharge } from "@/actions";
-import { Card, PageHead, btn, input } from "./ui";
+import { Card, PageHead, StatCard, btn, input } from "./ui";
 
 function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
-    <div className="rounded-2xl bg-white ring-1 ring-line p-4">
-      <p className="text-[12px] uppercase tracking-[0.12em] text-muted font-semibold">{label}</p>
-      <p className="font-display text-3xl font-semibold text-teal-800 mt-1">{value}</p>
-      {sub && <p className="text-[13px] text-muted">{sub}</p>}
-    </div>
+    <StatCard label={label} value={value} hint={sub} />
   );
 }
 
@@ -25,10 +21,10 @@ export default function Organisation() {
 
   if (!data.unit) {
     return (
-      <div className="pb-16">
+      <div className="pb-8">
         <AdminTitle title="Organisation" />
         <PageHead title="Organisation" sub="State, district, constituency, mandal, village and booth. Click a district to build its committees." />
-        <div className="px-6 lg:px-10 space-y-8">
+        <div className="space-y-8">
           {data.states.map(({ code: s, districts, booths }) => {
             return (
               <Card key={s} title={`${states[s].en} · ${districts.length} districts · ${booths} booths`}>
@@ -38,7 +34,7 @@ export default function Organisation() {
                     const filled = d.covered;
                     const mem = d.members;
                     return (
-                      <Link key={d.id} href={`/admin/organisation?unit=${d.id}`} className="group rounded-xl ring-1 ring-line p-4 hover:ring-teal-600/50 hover:bg-teal-50/40 transition">
+                      <Link key={d.id} href={`/admin/organisation?unit=${d.id}`} className="group rounded-md border border-line p-4 hover:border-teal-600/50 hover:bg-teal-50/40 transition">
                         <div className="flex items-center justify-between gap-2">
                           <p className="font-semibold text-ink group-hover:text-teal-800">{d.name}</p>
                           <span className={`size-2.5 rounded-full ${d.inchargeMemberId ? "bg-teal-600" : "bg-gold-500"}`} title={d.inchargeMemberId ? "In-charge assigned" : "No in-charge yet"} />
@@ -60,9 +56,9 @@ export default function Organisation() {
   const { unit, path, children, booths, boothsCovered, memberCount, nextTypes, editable } = data;
 
   return (
-    <div className="pb-16">
+    <div className="pb-8">
       <AdminTitle title={unit.name} />
-      <nav aria-label="Breadcrumb" className="px-6 lg:px-10 pt-6 text-sm text-muted flex flex-wrap gap-1.5">
+      <nav aria-label="Breadcrumb" className="pt-6 text-sm text-muted flex flex-wrap gap-1.5">
         <Link href="/admin/organisation" className="hover:text-teal-700">All</Link>
         {path.map((p) => (
           <span key={p.id} className="flex gap-1.5">
@@ -72,7 +68,7 @@ export default function Organisation() {
         ))}
       </nav>
       <PageHead title={`${unit.code ? `${unit.code}. ` : ""}${unit.name}`} sub={unitLabels[unit.type]} />
-      <div className="px-6 lg:px-10 grid xl:grid-cols-[1fr_360px] gap-6 items-start">
+      <div className="grid xl:grid-cols-[1fr_360px] gap-6 items-start">
         <div className="space-y-6">
           <div className="grid sm:grid-cols-3 gap-3">
             <Stat label="Members" value={memberCount} sub={unit.type === "state" || unit.type === "district" ? "living in this area" : "assigned here"} />
@@ -111,7 +107,7 @@ export default function Organisation() {
                   {nextTypes.map((t) => <option key={t} value={t}>{unitLabels[t]}</option>)}
                 </select>
                 <textarea name="names" rows={5} required className={`${input} w-full font-mono`} placeholder={"One per line. For booths add the number first:\n101, ZP High School Room 1\n102, ZP High School Room 2"} />
-                <button className={`${btn} bg-teal-700 text-white hover:bg-teal-800`}>Add</button>
+                <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Add</button>
               </form>
             </Card>
           )}
@@ -132,7 +128,7 @@ export default function Organisation() {
               <form key={unit.id} action={setIncharge} className="space-y-2">
                 <input type="hidden" name="unitId" value={unit.id} />
                 <input name="member" className={`${input} w-full`} placeholder="Member number or mobile (blank clears)" />
-                <button className={`${btn} bg-ink text-white`}>Save in-charge</button>
+                <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Save in-charge</button>
                 <p className="text-[12px] text-muted">The person must be a registered member. They are also placed in this unit.</p>
               </form>
             )}
@@ -145,12 +141,12 @@ export default function Organisation() {
                 <input name="name" defaultValue={unit.name} className={`${input} w-full`} />
                 <input name="code" defaultValue={unit.code} placeholder="Number (optional)" className={`${input} w-full`} />
                 <textarea name="notes" defaultValue={unit.notes} rows={3} placeholder="Notes" className={`${input} w-full`} />
-                <button className={`${btn} bg-ink text-white`}>Save</button>
+                <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Save</button>
               </form>
               {children.length === 0 && (
                 <form action={deleteUnit} className="mt-4 pt-4 border-t border-line">
                   <input type="hidden" name="id" value={unit.id} />
-                  <button className={`${btn} bg-red-50 text-red-700 hover:bg-red-100`}>Remove this unit</button>
+                  <button className={`${btn} border border-red-200 bg-red-50 text-red-700 hover:bg-red-100`}>Remove this unit</button>
                 </form>
               )}
             </Card>

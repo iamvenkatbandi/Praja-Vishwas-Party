@@ -11,15 +11,15 @@ export default function Content() {
   const [sp] = useSearchParams();
   const { posts, settings } = useView("admin.content");
   return (
-    <div className="pb-16">
+    <div className="pb-8">
       <AdminTitle title="News and content" />
       <PageHead
         title="News and content"
         sub="Write news posts and change key website text. Changes appear on the website within a minute."
-        actions={<Link href="/admin/content/posts/new" className={`${btn} bg-teal-700 text-white hover:bg-teal-800`}>New post</Link>}
+        actions={<Link href="/admin/content/posts/new" className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>New post</Link>}
       />
-      {sp.get("saved") && <p className="mx-6 lg:mx-10 mb-4 rounded-xl bg-teal-50 text-teal-800 px-4 py-3 text-sm font-semibold">Saved. The website updates within a minute.</p>}
-      <div className="px-6 lg:px-10 grid xl:grid-cols-[1fr_460px] gap-6 items-start">
+      {sp.get("saved") && <p className="mb-4 rounded-md bg-teal-50 text-teal-800 px-4 py-3 text-sm font-semibold">Saved. The website updates within a minute.</p>}
+      <div className="grid xl:grid-cols-[1fr_460px] gap-6 items-start">
         <Card title={`News posts (${posts.length})`}>
           {posts.length ? (
             <ul className="divide-y divide-line">
@@ -42,7 +42,7 @@ export default function Content() {
             <label className="block text-sm font-semibold">Top notice bar (English)<input name="noticeEn" defaultValue={settings.noticeEn} placeholder={en.brand.notice} className={`${input} w-full mt-1 font-normal`} /></label>
             <label className="block text-sm font-semibold">Founder&apos;s message on the home page (Telugu)<textarea name="founderQuoteTe" rows={4} defaultValue={settings.founderQuoteTe} placeholder={te.home.founderQuote} className={`${input} w-full mt-1 font-normal`} /></label>
             <label className="block text-sm font-semibold">Founder&apos;s message on the home page (English)<textarea name="founderQuoteEn" rows={4} defaultValue={settings.founderQuoteEn} placeholder={en.home.founderQuote} className={`${input} w-full mt-1 font-normal`} /></label>
-            <button className={`${btn} bg-teal-700 text-white hover:bg-teal-800`}>Save website text</button>
+            <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Save website text</button>
           </form>
         </Card>
       </div>

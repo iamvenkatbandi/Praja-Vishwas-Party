@@ -1,66 +1,181 @@
-import { Outlet } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router";
+import {
+  Activity, Award, BadgeCheck, Briefcase, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ExternalLink,
+  HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, MessagesSquare, Network, Newspaper, Search, ShieldCheck, Users, X,
+  type LucideIcon,
+} from "lucide-react";
 import Image from "@/components/Image";
-import Link from "@/components/Link";
 import Boundary from "@/components/Boundary";
 import { useView } from "@/lib/api";
 import { can } from "@/lib/roles";
 import { logoutAction } from "@/actions";
 import NavLink from "./NavLink";
-import { PageHead } from "./ui";
+import { Avatar, PageHead, cx } from "./ui";
+
+type Item = { href: string; label: string; icon: LucideIcon; group: string; show: boolean; badge?: number };
 
 export default function Panel() {
   const { me: u, roleLabel, counts, chatUnread } = useView("admin.panel");
-  const items = [
-    { href: "/admin", label: "Dashboard", show: true },
-    { href: "/admin/members", label: "Members", show: can.seeMembers(u) },
-    { href: "/admin/verification", label: "Verification desk", show: can.verify(u), badge: counts.pending },
-    { href: "/admin/founders", label: "Founding members", show: can.verify(u) },
-    { href: "/admin/applicants", label: "Core team hiring", show: can.seeApplicants(u), badge: counts.apps },
-    { href: "/admin/team-room", label: "Team room", show: can.teamRoom(), badge: chatUnread },
-    { href: "/admin/organisation", label: "Organisation", show: can.seeOrg(u) },
-    { href: "/admin/events", label: "Events", show: can.manageEvents(u) },
-    { href: "/admin/volunteers", label: "Volunteers", show: can.manageVolunteers(u) },
-    { href: "/admin/grievances", label: "Grievance desk", show: can.grievances(u), badge: counts.grv },
-    { href: "/admin/content", label: "News and content", show: can.editContent(u) },
-    { href: "/admin/messages", label: "Messages", show: can.seeMessages(u), badge: counts.msgs },
-    { href: "/admin/team", label: "Team and roles", show: can.manageTeam(u) },
-    { href: "/admin/audit", label: "Audit log", show: can.seeAudit(u) },
-  ].filter((i) => i.show);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(() => typeof localStorage !== "undefined" && localStorage.getItem("pvp.admin.sidebar") === "collapsed");
+  // The mobile menu is open only on the page where it was opened, so it closes itself on navigation.
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const mobileOpen = menuPath === pathname;
+  const setMobileOpen = (open: boolean) => setMenuPath(open ? pathname : null);
+  const [q, setQ] = useState("");
+
+  useEffect(() => localStorage.setItem("pvp.admin.sidebar", collapsed ? "collapsed" : "open"), [collapsed]);
+
+  const items = ([
+    { href: "/admin", label: "Dashboard", icon: LayoutDashboard, group: "Overview", show: true },
+    { href: "/admin/team-room", label: "Team room", icon: MessagesSquare, group: "Overview", show: can.teamRoom(), badge: chatUnread },
+    { href: "/admin/members", label: "Members", icon: Users, group: "People", show: can.seeMembers(u) },
+    { href: "/admin/verification", label: "Verification desk", icon: BadgeCheck, group: "People", show: can.verify(u), badge: counts.pending },
+    { href: "/admin/founders", label: "Founding members", icon: Award, group: "People", show: can.verify(u) },
+    { href: "/admin/applicants", label: "Core team hiring", icon: Briefcase, group: "People", show: can.seeApplicants(u), badge: counts.apps },
+    { href: "/admin/volunteers", label: "Volunteers", icon: HandHeart, group: "People", show: can.manageVolunteers(u) },
+    { href: "/admin/organisation", label: "Organisation", icon: Network, group: "Party work", show: can.seeOrg(u) },
+    { href: "/admin/events", label: "Events", icon: CalendarDays, group: "Party work", show: can.manageEvents(u) },
+    { href: "/admin/grievances", label: "Grievance desk", icon: LifeBuoy, group: "Party work", show: can.grievances(u), badge: counts.grv },
+    { href: "/admin/content", label: "News and content", icon: Newspaper, group: "Outreach", show: can.editContent(u) },
+    { href: "/admin/messages", label: "Messages", icon: Mail, group: "Outreach", show: can.seeMessages(u), badge: counts.msgs },
+    { href: "/admin/team", label: "Team and roles", icon: ShieldCheck, group: "System", show: can.manageTeam(u) },
+    { href: "/admin/audit", label: "Audit log", icon: Activity, group: "System", show: can.seeAudit(u) },
+  ] satisfies Item[]).filter((i) => i.show) as Item[];
+  const groups = Array.from(new Set(items.map((i) => i.group)));
   const scope = u.scopeDistrict ? `${u.scopeDistrict}, ${u.scopeState}` : u.scopeState || "All areas";
-  return (
-    <div className="lg:grid lg:grid-cols-[260px_1fr] min-h-screen">
-      <aside className="bg-teal-950 text-teal-100 lg:sticky lg:top-0 lg:h-screen flex flex-col">
-        <div className="flex items-center gap-3 px-5 py-5 border-b border-white/10">
-          <Image src="/brand/mark.png" alt="" width={36} height={36} className="rounded-lg" />
-          <div className="leading-tight">
-            <p className="font-display text-white font-semibold">PVP Control room</p>
-            <p className="text-[12px] text-teal-100/60">Proposed party</p>
-          </div>
+  const fullBleed = pathname.startsWith("/admin/team-room");
+
+  const sidebar = (mobile: boolean) => {
+    const slim = collapsed && !mobile;
+    return (
+      <div className="flex h-full flex-col bg-teal-950 text-white">
+        <div className={cx("flex h-16 shrink-0 items-center gap-2.5 border-b border-white/10 px-4", slim && "justify-center px-2")}>
+          <Image src="/brand/mark.png" alt="" width={32} height={32} className="h-8 w-8 rounded-md bg-white p-0.5" />
+          {!slim && (
+            <div className="leading-tight">
+              <p className="font-display text-sm font-bold tracking-wide">PRAJA VISHWAS</p>
+              <p className="text-[10px] uppercase tracking-[0.22em] text-gold-400">Control room</p>
+            </div>
+          )}
+          {mobile && (
+            <button onClick={() => setMobileOpen(false)} className="ml-auto rounded-md p-1 text-white/70 hover:bg-white/10" aria-label="Close menu">
+              <X className="h-5 w-5" />
+            </button>
+          )}
         </div>
-        <nav aria-label="Control room" className="flex lg:flex-col gap-1 p-3 overflow-x-auto lg:overflow-y-auto">
-          {items.map((i) => (
-            <NavLink key={i.href} href={i.href} badge={i.badge}>
-              {i.label}
-            </NavLink>
+        <nav aria-label="Control room" className="flex-1 overflow-y-auto px-2 py-4">
+          {groups.map((g) => (
+            <div key={g} className="mb-4">
+              {!slim && <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">{g}</p>}
+              {items.filter((i) => i.group === g).map((i) => (
+                <NavLink key={i.href} href={i.href} icon={i.icon} badge={i.badge} slim={slim}>
+                  {i.label}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
-        <div className="mt-auto hidden lg:block p-5 border-t border-white/10 text-sm">
-          <p className="text-white font-semibold">{u.name}</p>
-          <p className="text-teal-100/70">{roleLabel}</p>
-          <p className="text-teal-100/50 text-[12px]">{scope}</p>
-          <div className="mt-4 flex gap-3">
-            <Link href="/" className="text-teal-100/80 hover:text-white">Website</Link>
+        {!mobile && (
+          <button onClick={() => setCollapsed((c) => !c)} className="flex items-center gap-2 border-t border-white/10 px-4 py-3 text-xs text-white/60 hover:text-white">
+            {collapsed ? <ChevronsRight className="mx-auto h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> Collapse</>}
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex min-h-screen bg-surface">
+      <aside className={cx("fixed inset-y-0 left-0 z-40 hidden transition-all lg:block", collapsed ? "w-[68px]" : "w-64")}>{sidebar(false)}</aside>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-teal-950/50" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-72">{sidebar(true)}</aside>
+        </div>
+      )}
+
+      <div className={cx("flex min-w-0 flex-1 flex-col transition-all", collapsed ? "lg:pl-[68px]" : "lg:pl-64")}>
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-white/95 px-4 backdrop-blur md:px-6">
+          <button onClick={() => setMobileOpen(true)} className="rounded-md p-2 text-ink hover:bg-teal-50 lg:hidden" aria-label="Open menu">
+            <Menu className="h-5 w-5" />
+          </button>
+          {can.seeMembers(u) && (
+            <form
+              role="search"
+              className="relative hidden max-w-md flex-1 sm:block"
+              onSubmit={(e) => {
+                e.preventDefault();
+                navigate(`/admin/members${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`);
+              }}
+            >
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                aria-label="Search members"
+                placeholder="Search members by name, mobile, member no…"
+                className="h-10 w-full rounded-md border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-muted/70 focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+              />
+            </form>
+          )}
+          <div className="ml-auto flex items-center gap-1">
+            <span className="mr-2 hidden rounded-full border border-gold-500/40 bg-gold-50 px-2.5 py-0.5 text-[11px] font-semibold text-gold-600 md:inline">Proposed party</span>
+            <UserMenu name={u.name} role={roleLabel} scope={scope} />
+          </div>
+        </header>
+        <main className={cx("flex-1", !fullBleed && "px-4 py-6 md:px-8 md:py-8")}>
+          <Boundary notFound={<PageHead title="Not found" sub="That record does not exist, or it is outside your area." />}>
+            <Outlet />
+          </Boundary>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function UserMenu({ name, role, scope }: { name: string; role: string; scope: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  const item = "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-ink hover:bg-teal-50";
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="flex items-center gap-2 rounded-md p-1 pr-2 hover:bg-teal-50">
+        <Avatar name={name} />
+        <span className="hidden text-left leading-tight md:block">
+          <span className="block max-w-[160px] truncate text-sm font-medium text-ink">{name}</span>
+          <span className="block text-[11px] text-muted">{role}</span>
+        </span>
+        <ChevronDown className="hidden h-4 w-4 text-muted md:block" />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 mt-2 w-60 rounded-lg border border-line bg-white p-1.5 shadow-lg">
+          <div className="border-b border-line px-3 pb-2.5 pt-1.5">
+            <p className="truncate text-sm font-semibold text-ink">{name}</p>
+            <p className="text-xs text-muted">{role} · {scope}</p>
+          </div>
+          <div className="pt-1.5">
+            <a href="/" target="_blank" rel="noopener" className={item} role="menuitem"><ExternalLink className="h-4 w-4 text-muted" /> View website</a>
             <form action={logoutAction}>
-              <button className="text-gold-400 hover:text-gold-500 font-semibold">Sign out</button>
+              <button className={`${item} text-red-700 hover:bg-red-50`} role="menuitem"><LogOut className="h-4 w-4" /> Sign out</button>
             </form>
           </div>
         </div>
-      </aside>
-      <div className="min-w-0">
-        <Boundary notFound={<PageHead title="Not found" sub="That record does not exist, or it is outside your area." />}>
-          <Outlet />
-        </Boundary>
-      </div>
+      )}
     </div>
   );
 }

@@ -5,15 +5,15 @@ import { PageHead, fmtDate } from "./ui";
 export default function Audit() {
   const { log } = useView("admin.audit");
   return (
-    <div className="pb-16">
+    <div className="pb-8">
       <AdminTitle title="Audit log" />
       <PageHead title="Audit log" sub="Every login, view, change and export. Kept for at least one year." />
-      <div className="mx-6 lg:mx-10 overflow-x-auto rounded-2xl bg-white ring-1 ring-line">
+      <div className="overflow-x-auto rounded-lg bg-white border border-line">
         <table className="w-full text-sm">
-          <thead className="bg-teal-50/60 text-left text-[12px] uppercase tracking-wider text-muted"><tr><th className="px-4 py-3">When</th><th className="px-4 py-3">Who</th><th className="px-4 py-3">Action</th><th className="px-4 py-3">Target</th><th className="px-4 py-3">Detail</th></tr></thead>
+          <thead className="border-b border-line bg-surface text-left text-xs font-semibold uppercase tracking-wide text-muted"><tr><th className="px-4 py-3">When</th><th className="px-4 py-3">Who</th><th className="px-4 py-3">Action</th><th className="px-4 py-3">Target</th><th className="px-4 py-3">Detail</th></tr></thead>
           <tbody className="divide-y divide-line">
             {log.map((a, i) => (
-              <tr key={i}><td className="px-4 py-2 whitespace-nowrap text-muted">{fmtDate(a.at)}</td><td className="px-4 py-2">{a.actor}</td><td className="px-4 py-2 font-medium">{a.action}</td><td className="px-4 py-2">{a.target}</td><td className="px-4 py-2 text-muted">{a.detail}</td></tr>
+              <tr key={i} className="hover:bg-teal-50/40"><td className="px-4 py-3 whitespace-nowrap text-muted">{fmtDate(a.at)}</td><td className="px-4 py-3">{a.actor}</td><td className="px-4 py-3 font-medium">{a.action}</td><td className="px-4 py-3">{a.target}</td><td className="px-4 py-3 text-muted">{a.detail}</td></tr>
             ))}
           </tbody>
         </table>

@@ -9,13 +9,13 @@ export default function Team() {
   const { me: u } = useView("admin.panel");
   const { admins } = useView("admin.team");
   return (
-    <div className="pb-16">
+    <div className="pb-8">
       <AdminTitle title="Team and roles" />
       <PageHead title="Team and roles" sub="Who can use the control room, what they can do, and which area they see." />
-      <div className="px-6 lg:px-10 grid xl:grid-cols-[1.4fr_1fr] gap-5">
+      <div className="grid xl:grid-cols-[1.4fr_1fr] gap-5">
         <Card title="People with access">
           <table className="w-full text-sm">
-            <thead className="text-left text-muted"><tr><th className="py-2">Name</th><th>Role</th><th>Area</th><th></th></tr></thead>
+            <thead className="text-left text-xs font-semibold uppercase tracking-wide text-muted"><tr><th className="pb-2">Name</th><th className="pb-2">Role</th><th className="pb-2">Area</th><th></th></tr></thead>
             <tbody className="divide-y divide-line">
               {admins.map((a) => (
                 <tr key={a.id} className={a.active ? "" : "opacity-50"}>
