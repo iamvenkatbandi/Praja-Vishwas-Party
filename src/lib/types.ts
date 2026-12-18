@@ -232,6 +232,8 @@ export interface SiteSettings {
   founderQuoteEn?: string;
   /** Party chart committees already added from src/lib/org-plan.ts, so a removed one is not added back. */
   chartKeys?: string[];
+  /** One-time changes already made to the live chart (see admin.orgchart). */
+  chartFixes?: string[];
 }
 
 export interface ChatMessage {

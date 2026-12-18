@@ -72,8 +72,8 @@ export const partyCommittees: CommitteeTemplate[] = [
   },
   {
     key: "political-affairs", kind: "leadership", name: "Political Affairs Committee", status: "active", phase: "Now",
-    purpose: "Seven senior leaders who decide strategy, alliances and big political calls.",
-    seats: ["President", "Vice-President", "General Secretary", "Treasurer", "Member x3"],
+    purpose: "Senior leaders who decide strategy, alliances and big political calls. The Founder keeps a permanent seat here, whoever is President.",
+    seats: ["Founder (permanent seat)", "President", "Vice-President", "General Secretary", "Treasurer", "Member x3"],
   },
   // Independent bodies: answer to the General Body, not the President
   {
