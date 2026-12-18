@@ -185,7 +185,7 @@ export default function OrgChart() {
 
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="flex min-w-0 flex-col">
-          <Group title="Leadership" icon={<Landmark className="size-4" />} note="The President is the Founder until the first internal elections">
+          <Group title="Leadership" icon={<Landmark className="size-4" />} note="The Founder is President until the first internal elections, then keeps a permanent seat and protected powers">
             <div className="grid gap-2 sm:grid-cols-2">{leadership.map((c) => <CommitteeTile key={c.id} c={c} />)}</div>
           </Group>
         </div>

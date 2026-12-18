@@ -23,6 +23,8 @@ function memberRow(u: AdminUser, m: Member) {
   return { id: m.id, memberNo: m.memberNo, name: m.name, mobile: mask(m.mobile, u), state: m.state, district: m.district, kind: m.kind, status: m.status, createdAt: m.createdAt };
 }
 
+const FOUNDER_SEAT = "pac-founder-seat";
+
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
   const have = new Set(committees.filter((c) => !c.unitId && c.key).map((c) => c.key));
@@ -352,8 +354,8 @@ export const adminViews = {
   "admin.orgchart": async () => {
     const u = await requireAdmin();
     if (!can.seeOrg(u)) redirect("/admin");
-    let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys) }));
-    if (all.toAdd.length || !all.units.some((x) => x.type === "district")) {
+    let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: !(db.settings.chartFixes || []).includes(FOUNDER_SEAT) }));
+    if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
       all = await tx((db) => {
         if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
         const toAdd = chartToAdd(db.committees, db.settings.chartKeys);
@@ -368,8 +370,19 @@ export const adminViews = {
             });
           audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${toAdd.length} committees` });
         }
+        // Founder decision, 18 Dec 2026: the Founder keeps a permanent seat on the Political Affairs Committee.
+        if (!(db.settings.chartFixes || []).includes(FOUNDER_SEAT)) {
+          const pac = db.committees.find((c) => !c.unitId && c.key === "political-affairs");
+          if (pac && !pac.seats.some((x) => x.title.startsWith("Founder"))) {
+            pac.seats.unshift({ id: newId(), title: "Founder (permanent seat)" });
+            if (pac.purpose === "Seven senior leaders who decide strategy, alliances and big political calls.")
+              pac.purpose = partyCommittees.find((p) => p.key === "political-affairs")?.purpose;
+            pac.updatedAt = now();
+          }
+          db.settings.chartFixes = [...(db.settings.chartFixes || []), FOUNDER_SEAT];
+        }
         db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
-        return { committees: db.committees, units: db.units, toAdd: [] };
+        return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
       });
     }
     const { committees, units } = all;
