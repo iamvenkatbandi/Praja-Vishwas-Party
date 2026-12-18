@@ -1,5 +1,5 @@
-import Link from "next/link";
-import Image from "next/image";
+import Link from "@/components/Link";
+import Image from "@/components/Image";
 import type { Dict } from "@/content/en";
 import type { Locale } from "@/lib/locales";
 import LanguageSwitch from "./LanguageSwitch";

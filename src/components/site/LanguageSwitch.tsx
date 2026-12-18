@@ -1,7 +1,6 @@
-"use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/Link";
+import { usePathname } from "@/lib/nav";
 import { localeNames, locales, type Locale } from "@/lib/locales";
 
 export default function LanguageSwitch({ lang, label }: { lang: Locale; label: string }) {

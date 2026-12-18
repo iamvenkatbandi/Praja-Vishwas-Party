@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@theme {
+  --color-teal-950: #052b2d;
+  --color-teal-900: #073c3f;
+  --color-teal-800: #0a5457;
+  --color-teal-700: #0c676b;
+  --color-teal-600: #0f7c80;
+  --color-teal-500: #2a9599;
+  --color-teal-100: #dcefef;
+  --color-teal-50: #f0f8f8;
+  --color-gold-600: #c98d12;
+  --color-gold-500: #e8a824;
+  --color-gold-400: #f0bd4f;
+  --color-gold-100: #fbefd2;
+  --color-gold-50: #fdf8ec;
+  --color-ink: #0f2324;
+  --color-muted: #4a5f60;
+  --color-line: #d9e5e5;
+  --color-paper: #fbfaf6;
+
+  --font-sans: var(--font-inter), var(--font-telugu), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), var(--font-telugu-serif), Georgia, serif;
+  --font-telugu: var(--font-telugu), var(--font-inter), sans-serif;
+}
+
+/* Self-hosted fonts (from @fontsource, loaded in src/main.tsx). */
+:root:root {
+  --font-inter: "Inter Variable";
+  --font-fraunces: "Fraunces Variable";
+  --font-telugu: "Noto Sans Telugu Variable";
+  --font-telugu-serif: "Noto Serif Telugu Variable";
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html[lang="te"] body {
+  font-family: var(--font-telugu), var(--font-inter), sans-serif;
+  line-height: 1.7;
+}
+
+html[lang="te"] .font-display {
+  font-family: var(--font-telugu-serif), var(--font-fraunces), serif;
+  letter-spacing: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-gold-500);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.rays {
+  background-image: repeating-conic-gradient(
+    from 0deg at 50% 110%,
+    rgba(232, 168, 36, 0.06) 0deg 4deg,
+    transparent 4deg 12deg
+  );
+}
+
+.grain {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 4px 4px;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.rise-2 { animation-delay: 0.12s; }
+.rise-3 { animation-delay: 0.24s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+  html { scroll-behavior: auto; }
+}
+
+/* Telugu glyphs must never be letter-spaced */
+html[lang="te"] [class*="tracking-"] {
+  letter-spacing: 0 !important;
+}

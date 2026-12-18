@@ -1,7 +1,8 @@
 # Praja Vishwas Party (proposed) : website and admin control room
 
 Public website in Telugu and English, plus a private control room for the party team.
-Built with Next.js 16, React 19, Tailwind CSS 4 and TypeScript.
+Built with Vite, React 19, React Router, Tailwind CSS 4 and TypeScript, the same way as Scripta House:
+a single-page app in the browser, with one small server function (`/api`) for the database, sign-in, OTP and the team room.
 
 > The party is **proposed** until the Election Commission of India registers it.
 > The site says so everywhere and takes **no money of any kind**.
@@ -45,15 +46,16 @@ Each person only sees their own state or district. Verification officers see mas
 ```bash
 npm install
 cp .env.example .env.local     # then fill in the values
-npm run dev                    # http://localhost:3000
+npm run dev                    # http://localhost:3000 (site + /api together)
 ```
 
 For a quick local test without SMS, leave `MSG91_AUTH_KEY` empty: the code shows on screen.
 For admin login on plain `http://localhost` in production mode, set `PVP_INSECURE_COOKIES=1`.
 
 ```bash
-npm run build && npm start     # production mode
+npm run build && npm start     # production mode on http://localhost:3000
 npm run lint
+npm run typecheck
 ```
 
 ## Data
@@ -77,16 +79,39 @@ move to the normalised tables in `supabase/future-normalised-schema.sql`.
 - [ ] Founder photo, founder message and real office address added
 - [ ] Founder approval to publish
 
+## How it fits together
+
+```
+Browser (Vite build, dist/client)            Server (one Vercel function, Mumbai)
+  src/main.tsx      routes                     server/app.ts       /api router
+  src/pages/site    public pages      --->     /api/view/:name     page data (server/views)
+  src/pages/admin   control room      --->     /api/rpc/:name      form actions (server/actions)
+  src/actions.ts    calls server actions       /api/admin/...      CSV export, team room chat, files, call tokens
+```
+
+- Page data comes from `/api/view/<name>`. Each view checks the staff role and area and masks phone numbers
+  before anything leaves the server, so the browser only ever gets what the page shows.
+- Forms call `/api/rpc/<name>`. These are the same server actions as before; `src/actions.ts` lists them.
+- The admin session is an HttpOnly cookie limited to `/api`.
+- Public page data may be cached by Vercel for up to a minute, so website text changes show within a minute.
+
+## Deploying (Vercel)
+
+`vercel.json` runs `npm run build`. The build writes `.vercel/output` (Vercel's Build Output API):
+the static site, plus one Node function for `/api/*` in `bom1` (Mumbai). Every other path serves `index.html`.
+Environment variables are the same as before. Nothing else needs to change in the Vercel project.
+
 ## Folder map
 
 ```
-src/app/[lang]/        public pages
-src/app/admin/         control room
-src/app/actions.ts     form handlers (server)
+src/pages/site/        public pages
+src/pages/admin/       control room (loaded only when /admin is opened)
 src/components/        header, footer, forms
 src/content/           all words on the site: en.ts, te.ts, legal.ts
-src/lib/               data, OTP, validation, admin auth and roles
-supabase/schema.sql    production database
+src/lib/               shared: languages, places, validation, roles, record types, API client
+server/                API: data store, auth, OTP, team room, page data (views), form actions
+scripts/build-server.mjs  bundles server/ and writes the Vercel output
+supabase/migrations/   production database
 ```
 
 To change any wording, edit `src/content/en.ts` and `src/content/te.ts`.

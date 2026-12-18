@@ -1,0 +1,110 @@
+import { runWithRequest, Redirect, NotFound } from "./http";
+import { actions } from "./actions";
+import { views } from "./views";
+import * as exportCsv from "./export";
+import * as room from "./room";
+import * as roomUpload from "./room-upload";
+import * as roomFile from "./room-file";
+import * as roomToken from "./room-token";
+
+/*
+ * The whole back end is one function: /api/*.
+ *   POST /api/rpc/:name        form actions (sign-ups, OTP, control-room changes)
+ *   GET  /api/view/:name       data for a page
+ *   GET  /api/admin/export     member CSV (founder only)
+ *   /api/admin/room/...        team room chat, files and call tokens
+ */
+
+const noStore = { "Cache-Control": "no-store" };
+const json = (body: unknown, status = 200, headers: Record<string, string> = noStore) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...headers } });
+
+type Handler = (req: Request, params: Record<string, string>) => Promise<Response>;
+
+const routes: [string, RegExp, Handler][] = [
+  ["POST", /^\/api\/rpc\/([\w.]+)$/, (req, p) => rpc(req, p[1])],
+  ["GET", /^\/api\/view\/([\w.-]+)$/, (req, p) => view(req, p[1])],
+  ["GET", /^\/api\/admin\/export$/, (req) => exportCsv.GET(req)],
+  ["GET", /^\/api\/admin\/room\/chat$/, (req) => room.GET(req)],
+  ["POST", /^\/api\/admin\/room\/chat$/, (req) => room.POST(req)],
+  ["POST", /^\/api\/admin\/room\/files$/, (req) => roomUpload.POST(req)],
+  ["GET", /^\/api\/admin\/room\/files\/([\w-]+)$/, (req, p) => roomFile.GET(req, p[1])],
+  ["GET", /^\/api\/admin\/room\/token$/, (req) => roomToken.GET(req)],
+];
+
+/** Blocks form posts from other websites (the same check Next.js made for server actions). */
+function sameOrigin(req: Request) {
+  const origin = req.headers.get("origin");
+  if (!origin) return true;
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+export async function handle(req: Request): Promise<Response> {
+  const url = new URL(req.url);
+  const method = req.method === "HEAD" ? "GET" : req.method;
+  let wrongMethod = false;
+  for (const [m, re, h] of routes) {
+    const match = url.pathname.match(re);
+    if (!match) continue;
+    if (m !== method) {
+      wrongMethod = true;
+      continue;
+    }
+    if (method !== "GET" && !sameOrigin(req)) return json({ error: "forbidden" }, 403);
+    try {
+      const { result, setCookies } = await runWithRequest(req, () => h(req, { ...match } as unknown as Record<string, string>));
+      for (const c of setCookies) result.headers.append("Set-Cookie", c);
+      return result;
+    } catch (e) {
+      console.error("api", url.pathname, e);
+      return json({ error: "server" }, 500);
+    }
+  }
+  return wrongMethod ? json({ error: "method" }, 405) : json({ error: "not_found" }, 404);
+}
+
+/* ---------- Form actions ---------- */
+async function rpc(req: Request, name: string) {
+  const fn = Object.hasOwn(actions, name) ? (actions as Record<string, (...a: unknown[]) => Promise<unknown>>)[name] : undefined;
+  if (!fn) return json({ error: "not_found" }, 404);
+  const body = await req.formData().catch(() => null);
+  if (!body) return json({ error: "bad_request" }, 400);
+  let args: unknown[];
+  try {
+    const raw = JSON.parse(String(body.get("__args") || "[]"));
+    if (!Array.isArray(raw)) throw new Error("args");
+    const fd = new FormData();
+    for (const [k, v] of body.entries()) if (k !== "__args") fd.append(k, v);
+    args = raw.map((a) => (a && typeof a === "object" && "$fd" in a ? fd : a));
+  } catch {
+    return json({ error: "bad_request" }, 400);
+  }
+  try {
+    return json({ result: (await fn(...args)) ?? null });
+  } catch (e) {
+    if (e instanceof Redirect) return json({ redirect: e.to });
+    if (e instanceof NotFound) return json({ notFound: true }, 404);
+    throw e;
+  }
+}
+
+/* ---------- Page data ---------- */
+async function view(req: Request, name: string) {
+  const fn = Object.hasOwn(views, name) ? views[name] : undefined;
+  if (!fn) return json({ error: "not_found" }, 404);
+  const q = new URL(req.url).searchParams;
+  // Public pages may be cached for a minute by Vercel's CDN; the control room never.
+  const cache = name.startsWith("site.") ? { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300" } : noStore;
+  try {
+    return json({ data: await fn(q) }, 200, cache);
+  } catch (e) {
+    if (e instanceof Redirect) return json({ redirect: e.to }, 200, noStore);
+    if (e instanceof NotFound) return json({ notFound: true }, 404, noStore);
+    throw e;
+  }
+}

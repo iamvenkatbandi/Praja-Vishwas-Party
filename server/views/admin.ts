@@ -1,0 +1,351 @@
+import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
+import { read, tx, audit, type AdminUser, type Member, type VolunteerTask, type OrgUnit } from "../db";
+import { unreadTotal, staffOf, team } from "../chat";
+import { pathOf, seedBaseUnits, subtreeIds, unitLabels, childTypes } from "../org";
+import { notFound, redirect } from "../http";
+import type { Me } from "@/lib/roles";
+
+/*
+ * Data for each control-room page. Each view checks the role, keeps to the person's
+ * own area, masks contact details where the role says so, and returns only what the page shows.
+ */
+
+const me = (u: AdminUser): Me => ({ id: u.id, name: u.name, email: u.email, role: u.role, scopeState: u.scopeState, scopeDistrict: u.scopeDistrict });
+const str = (q: URLSearchParams, k: string) => q.get(k) || "";
+
+/** Volunteer tasks, without the phone number for roles that may not see it. */
+const taskOut = (u: AdminUser) => (t: VolunteerTask) => ({ ...t, memberMobile: can.fullContact(u) ? t.memberMobile : "" });
+
+function memberRow(u: AdminUser, m: Member) {
+  return { id: m.id, memberNo: m.memberNo, name: m.name, mobile: mask(m.mobile, u), state: m.state, district: m.district, kind: m.kind, status: m.status, createdAt: m.createdAt };
+}
+
+export const adminViews = {
+  /** Who is signed in. Null when nobody is (the login page uses this). */
+  "admin.me": async () => {
+    const u = await currentAdmin();
+    return { me: u ? me(u) : null };
+  },
+
+  /** Side bar: the person, their role and the badge counts. */
+  "admin.panel": async () => {
+    const u = await requireAdmin();
+    const counts = await read((db) => ({
+      pending: db.members.filter((m) => m.status === "pending").length,
+      apps: db.applications.filter((a) => a.stage === "applied").length,
+      msgs: db.messages.filter((m) => m.status === "new").length,
+      grv: db.grievances.filter((g) => g.status === "new" && inScope(u, g)).length,
+    }));
+    const chatUnread = await unreadTotal(u).catch(() => 0);
+    return { me: me(u), roleLabel: roleLabels[u.role], counts, chatUnread };
+  },
+
+  "admin.dashboard": async () => {
+    const u = await requireAdmin();
+    return read((db) => {
+      const members = db.members.filter((m) => inScope(u, m));
+      const dayKey = (iso: string) => iso.slice(0, 10);
+      const days: { day: string; count: number }[] = [];
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
+        days.push({ day: d, count: members.filter((m) => dayKey(m.createdAt) === d).length });
+      }
+      const byDistrict = new Map<string, number>();
+      for (const m of members) byDistrict.set(`${m.district}|${m.state}`, (byDistrict.get(`${m.district}|${m.state}`) || 0) + 1);
+      const today = new Date().toISOString().slice(0, 10);
+      const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
+      return {
+        total: members.length,
+        today: members.filter((m) => dayKey(m.createdAt) === today).length,
+        week: members.filter((m) => m.createdAt >= weekAgo).length,
+        verified: members.filter((m) => m.status === "verified").length,
+        pending: members.filter((m) => m.status === "pending").length,
+        founders: members.filter((m) => m.kind.includes("founder")).length,
+        foundersAccepted: members.filter((m) => m.founderStage === "accepted").length,
+        volunteers: members.filter((m) => m.kind.includes("volunteer")).length,
+        apps: db.applications.length,
+        appsNew: db.applications.filter((a) => a.stage === "applied").length,
+        msgsNew: db.messages.filter((m) => m.status === "new").length,
+        ap: members.filter((m) => m.state === "AP").length,
+        tg: members.filter((m) => m.state === "TG").length,
+        days,
+        top: [...byDistrict.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
+        audit: can.seeAudit(u) ? db.audit.slice(0, 8) : [],
+      };
+    });
+  },
+
+  "admin.members": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.seeMembers(u)) return { allowed: false as const, rows: [], total: 0, pageSize: 50 };
+    const PAGE = 50;
+    const search = str(q, "q").trim().toLowerCase();
+    const state = str(q, "state");
+    const status = str(q, "status");
+    const kind = str(q, "kind");
+    const page = Math.max(1, Number(q.get("page")) || 1);
+    return read((db) => {
+      const list = db.members
+        .filter((m) => inScope(u, m))
+        .filter((m) => !state || m.state === state)
+        .filter((m) => !status || m.status === status)
+        .filter((m) => !kind || m.kind.includes(kind as "member"))
+        .filter((m) => !search || [m.name, m.mobile, m.memberNo, m.epic, m.district, m.village, ...(m.tags || [])].some((x) => x?.toLowerCase().includes(search)))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      return { allowed: true as const, rows: list.slice((page - 1) * PAGE, page * PAGE).map((m) => memberRow(u, m)), total: list.length, pageSize: PAGE };
+    });
+  },
+
+  "admin.member": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    const id = str(q, "id");
+    const m = await read((db) => db.members.find((x) => x.id === id));
+    if (!m || !inScope(u, m) || !can.seeMembers(u)) notFound();
+    await tx((db) => audit(db, { actor: u.email, action: "member.view", target: m.memberNo }));
+    return read((db) => ({
+      member: {
+        ...m,
+        mobile: mask(m.mobile, u),
+        email: m.email && mask(m.email, u),
+        epic: m.epic && mask(m.epic, u),
+        epicForCheck: can.verify(u) ? m.epic : undefined,
+      },
+      referred: db.members.filter((x) => x.referredBy === m.referralCode).length,
+      unitPath: pathOf(db.units, m.unitId).map((x) => x.name).join(" / "),
+      unitChoices: db.units
+        .filter((x) => x.state === m.state && x.district === m.district && ["constituency", "mandal", "village", "booth"].includes(x.type))
+        .map((x) => ({ id: x.id, label: `${unitLabels[x.type]}: ${pathOf(db.units, x.id).slice(2).map((p) => (p.code ? `${p.code}. ${p.name}` : p.name)).join(" / ")}` }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    }));
+  },
+
+  "admin.verification": async () => {
+    const u = await requireAdmin(["founder", "state_coordinator", "district_coordinator", "verification_officer"]);
+    const queue = await read((db) =>
+      db.members.filter((m) => inScope(u, m) && (m.status === "pending" || m.status === "needs_info")).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    );
+    return { queue: queue.map((m) => ({ ...memberRow(u, m), dob: m.dob, epic: m.epic, statusNote: m.statusNote })) };
+  },
+
+  "admin.founders": async () => {
+    const u = await requireAdmin(["founder", "state_coordinator", "district_coordinator", "verification_officer"]);
+    const list = await read((db) => db.members.filter((m) => m.kind.includes("founder") && inScope(u, m)));
+    return { list: list.map((m) => ({ id: m.id, name: m.name, district: m.district, createdAt: m.createdAt, founderStage: m.founderStage || "registered" })) };
+  },
+
+  "admin.applicants": async (q: URLSearchParams) => {
+    await requireAdmin(["founder", "state_coordinator", "recruitment_panel"]);
+    const role = str(q, "role");
+    const apps = await read((db) => db.applications.filter((a) => !role || a.role === role));
+    return {
+      apps: apps.map((a) => ({
+        id: a.id, name: a.name, role: a.role, district: a.district, stage: a.stage, updatedAt: a.updatedAt,
+        avg: a.scores.length ? (a.scores.reduce((s, x) => s + x.commitment + x.experience + x.communication + x.integrity + x.network, 0) / (a.scores.length * 5)).toFixed(1) : null,
+      })),
+    };
+  },
+
+  "admin.application": async (q: URLSearchParams) => {
+    const u = await requireAdmin(["founder", "state_coordinator", "recruitment_panel"]);
+    const id = str(q, "id");
+    const a = await read((db) => db.applications.find((x) => x.id === id));
+    if (!a) notFound();
+    await tx((db) => audit(db, { actor: u.email, action: "application.view", target: a.appNo }));
+    const allIn = a.scores.length >= 2 || can.decideApplicants(u);
+    return {
+      app: { ...a, mobile: mask(a.mobile, u), email: a.email && mask(a.email, u), scores: allIn ? a.scores : [] },
+      mine: a.scores.find((s) => s.by === u.name) ?? null,
+      allIn,
+    };
+  },
+
+  "admin.audit": async () => {
+    await requireAdmin(["founder"]);
+    return { log: await read((db) => db.audit.slice(0, 500)) };
+  },
+
+  "admin.messages": async () => {
+    const u = await requireAdmin(["founder", "state_coordinator"]);
+    const msgs = await read((db) => db.messages.slice(0, 200));
+    return { msgs: msgs.map((m) => ({ ...m, mobile: m.mobile && mask(m.mobile, u), email: m.email && mask(m.email, u) })) };
+  },
+
+  "admin.team": async () => {
+    await requireAdmin(["founder"]);
+    const admins = await read((db) => db.admins);
+    return { admins: admins.map(({ passwordHash: _, ...a }) => a) };
+  },
+
+  "admin.grievances": async () => {
+    const u = await requireAdmin();
+    if (!can.grievances(u)) redirect("/admin");
+    const all = await read((db) => db.grievances.filter((g) => inScope(u, g)));
+    return {
+      all: all.map((g) => ({
+        id: g.id, ticketNo: g.ticketNo, category: g.category, description: g.description.slice(0, 300),
+        village: g.village, mandal: g.mandal, district: g.district, status: g.status, createdAt: g.createdAt,
+      })),
+    };
+  },
+
+  "admin.grievance": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.grievances(u)) redirect("/admin");
+    const id = str(q, "id");
+    const g = await read((db) => db.grievances.find((x) => x.id === id));
+    if (!g || !inScope(u, g)) notFound();
+    await tx((db) => audit(db, { actor: u.email, action: "grievance.view", target: g.ticketNo }));
+    return { g: { ...g, mobile: mask(g.mobile, u) } };
+  },
+
+  "admin.events": async () => {
+    const u = await requireAdmin();
+    if (!can.manageEvents(u)) redirect("/admin");
+    const { events, tasks } = await read((db) => ({ events: db.events.filter((e) => inScope(u, e)), tasks: db.tasks }));
+    const nowMs = Date.now();
+    const withCount = events.map((e) => ({ ...e, staffed: tasks.filter((t) => t.eventId === e.id && t.status !== "dropped").length }));
+    const upcoming = withCount.filter((e) => new Date(e.startsAt).getTime() >= nowMs - 6 * 3600e3).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const past = withCount.filter((e) => !upcoming.includes(e)).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+    return { upcoming, past };
+  },
+
+  "admin.event": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.manageEvents(u)) redirect("/admin");
+    const id = str(q, "id");
+    const data = await read((db) => {
+      const e = db.events.find((x) => x.id === id);
+      if (!e) return null;
+      const tasks = db.tasks.filter((t) => t.eventId === id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      const taken = new Set(tasks.filter((t) => t.status !== "dropped").map((t) => t.memberId));
+      const pool = db.members
+        .filter((m) => m.kind.includes("volunteer") && m.state === e.state && (!e.district || m.district === e.district) && inScope(u, m) && !taken.has(m.id))
+        .map((m) => ({ id: m.id, name: m.name, district: m.district, skills: m.skills || [] }));
+      return { e, tasks, pool };
+    });
+    if (!data || !inScope(u, data.e)) notFound();
+    return { ...data, tasks: data.tasks.map(taskOut(u)) };
+  },
+
+  "admin.volunteers": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.manageVolunteers(u)) redirect("/admin");
+    const skill = str(q, "skill");
+    const district = str(q, "district");
+    const { vols, tasks, events } = await read((db) => ({
+      vols: db.members.filter((m) => m.kind.includes("volunteer") && inScope(u, m)),
+      tasks: db.tasks.filter((t) => inScope(u, t)),
+      events: db.events.filter((e) => inScope(u, e) && e.status !== "cancelled"),
+    }));
+    const list = vols.filter((v) => (!skill || v.skills?.includes(skill)) && (!district || v.district === district));
+    const open = tasks.filter((t) => t.status === "assigned" || t.status === "accepted").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return {
+      total: vols.length,
+      districts: [...new Set(vols.map((v) => v.district))].sort(),
+      list: list.map((v) => {
+        const mine = tasks.filter((t) => t.memberId === v.id);
+        return {
+          id: v.id, name: v.name, district: v.district, mobile: mask(v.mobile, u), hours: v.hours, skills: v.skills || [],
+          done: mine.filter((t) => t.status === "done").length,
+          open: mine.filter((t) => t.status === "assigned" || t.status === "accepted").length,
+        };
+      }),
+      open: open.map(taskOut(u)),
+      doneCount: tasks.filter((t) => t.status === "done").length,
+      events: events.map((e) => ({ id: e.id, title: e.title.en })),
+    };
+  },
+
+  "admin.organisation": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.seeOrg(u)) redirect("/admin");
+    const unitId = q.get("unit") || undefined;
+    let units = await read((db) => db.units);
+    if (!units.some((x) => x.type === "district")) {
+      units = await tx((db) => {
+        seedBaseUnits(db.units);
+        return db.units;
+      });
+    }
+    const members = await read((db) => db.members.map((m) => ({ state: m.state, district: m.district, unitId: m.unitId })));
+    const boothsUnder = (id: string) => {
+      const ids = subtreeIds(units, id);
+      return units.filter((x) => ids.has(x.id) && x.type === "booth");
+    };
+    const pub = (x: OrgUnit) => ({ id: x.id, type: x.type, name: x.name, code: x.code, inchargeMemberId: x.inchargeMemberId, inchargeName: x.inchargeName });
+
+    // District coordinators land on their own district.
+    if (!unitId && u.scopeDistrict) {
+      const mine = units.find((x) => x.type === "district" && x.district === u.scopeDistrict && x.state === u.scopeState);
+      if (mine) redirect(`/admin/organisation?unit=${mine.id}`);
+    }
+    const unit = unitId ? units.find((x) => x.id === unitId) : undefined;
+    if (unitId && (!unit || !inScope(u, unit))) redirect("/admin/organisation");
+
+    if (!unit) {
+      const visibleStates = (["AP", "TG"] as const).filter((s) => !u.scopeState || u.scopeState === s);
+      return {
+        unit: null,
+        states: visibleStates.map((s) => {
+          const st = units.find((x) => x.type === "state" && x.state === s)!;
+          const districts = units.filter((x) => x.parentId === st.id).sort((a, b) => a.name.localeCompare(b.name));
+          return {
+            code: s,
+            booths: units.filter((x) => x.type === "booth" && x.state === s).length,
+            districts: districts.map((d) => {
+              const b = boothsUnder(d.id);
+              return { ...pub(d), booths: b.length, covered: b.filter((x) => x.inchargeMemberId).length, members: members.filter((m) => m.state === s && m.district === d.district).length };
+            }),
+          };
+        }),
+      };
+    }
+
+    const ids = subtreeIds(units, unit.id);
+    const booths = boothsUnder(unit.id);
+    const memberCount =
+      unit.type === "state" ? members.filter((m) => m.state === unit.state).length
+      : unit.type === "district" ? members.filter((m) => m.state === unit.state && m.district === unit.district).length
+      : members.filter((m) => m.unitId && ids.has(m.unitId)).length;
+    const children = units
+      .filter((x) => x.parentId === unit.id)
+      .sort((a, b) => (Number(a.code) || 0) - (Number(b.code) || 0) || a.name.localeCompare(b.name))
+      .map((c) => ({ ...pub(c), booths: boothsUnder(c.id).length }));
+    return {
+      unit: { ...pub(unit), notes: unit.notes, inchargeMobile: can.fullContact(u) ? unit.inchargeMobile : undefined },
+      path: pathOf(units, unit.id).map((p) => ({ id: p.id, name: p.name })),
+      children,
+      booths: booths.length,
+      boothsCovered: booths.filter((x) => x.inchargeMemberId).length,
+      memberCount,
+      nextTypes: childTypes[unit.type],
+      editable: can.editOrg(u) && inScope(u, unit),
+    };
+  },
+
+  "admin.content": async () => {
+    const u = await requireAdmin();
+    if (!can.editContent(u)) redirect("/admin");
+    return read((db) => ({ posts: [...db.posts].sort((a, b) => b.date.localeCompare(a.date)), settings: db.settings || {} }));
+  },
+
+  "admin.post": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.editContent(u)) redirect("/admin");
+    const id = str(q, "id");
+    if (id === "new") return { post: null };
+    const p = await read((db) => db.posts.find((x) => x.id === id));
+    if (!p) notFound();
+    return { post: p };
+  },
+
+  "admin.teamRoom": async () => {
+    const u = await requireAdmin();
+    return {
+      me: u.id,
+      staff: staffOf(await team()),
+      callsReady: !!(process.env.LIVEKIT_URL && process.env.LIVEKIT_API_KEY && process.env.LIVEKIT_API_SECRET),
+      canModerate: u.role === "founder",
+    };
+  },
+};
