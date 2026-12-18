@@ -24,11 +24,11 @@ export default function EditPost() {
     </div>
   );
   return (
-    <div className="pb-16">
+    <div className="pb-8">
       <AdminTitle title={p ? "Edit post" : "New post"} />
       <PageHead title={p ? "Edit post" : "New post"} sub={p ? `/news/${p.slug}` : "Write in one language; the other is copied until you translate it."} actions={<Link href="/admin/content" className="text-teal-700 font-semibold">← News and content</Link>} />
-      {sp.get("saved") && <p className="mx-6 lg:mx-10 mb-4 rounded-xl bg-teal-50 text-teal-800 px-4 py-3 text-sm font-semibold">Saved.{p?.status === "published" ? " It is live on the website." : " It is a draft, so only the team sees it."}</p>}
-      <div className="px-6 lg:px-10">
+      {sp.get("saved") && <p className="mb-4 rounded-md bg-teal-50 text-teal-800 px-4 py-3 text-sm font-semibold">Saved.{p?.status === "published" ? " It is live on the website." : " It is a draft, so only the team sees it."}</p>}
+      <div>
         <Card>
           <form key={p?.updatedAt || "new"} action={savePost} className="space-y-4">
             {p && <input type="hidden" name="id" value={p.id} />}
@@ -42,14 +42,14 @@ export default function EditPost() {
                 <option value="draft">Draft</option>
                 <option value="published">Published</option>
               </select>
-              <button className={`${btn} bg-teal-700 text-white hover:bg-teal-800`}>Save</button>
+              <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Save</button>
               {p?.status === "published" && <a href={`/en/news/${p.slug}`} target="_blank" className="text-teal-700 font-semibold text-sm">View on website ↗</a>}
             </div>
           </form>
           {p && (
             <form action={deletePost} className="mt-6 pt-6 border-t border-line">
               <input type="hidden" name="id" value={p.id} />
-              <button className={`${btn} bg-red-50 text-red-700 hover:bg-red-100`}>Delete post</button>
+              <button className={`${btn} border border-red-200 bg-red-50 text-red-700 hover:bg-red-100`}>Delete post</button>
             </form>
           )}
         </Card>

@@ -27,7 +27,7 @@ import { PageHead } from "./ui";
 /** Frame for every control-room page. */
 export function AdminShell() {
   return (
-    <div className="min-h-screen bg-[#f4f6f6]">
+    <div className="min-h-screen bg-surface">
       <meta name="robots" content="noindex, nofollow" />
       <Suspense fallback={<Loading />}>
         <Outlet />

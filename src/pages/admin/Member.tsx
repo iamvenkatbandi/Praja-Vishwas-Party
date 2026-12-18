@@ -26,10 +26,10 @@ export default function MemberPage() {
     </div>
   );
   return (
-    <div className="pb-16">
+    <div className="pb-8">
       <AdminTitle title={m.name} />
       <PageHead title={m.name} sub={`${m.memberNo} · joined ${fmtDate(m.createdAt)}`} actions={<Link href="/admin/members" className="text-teal-700 font-semibold">← All members</Link>} />
-      <div className="px-6 lg:px-10 grid xl:grid-cols-[1.3fr_1fr] gap-5">
+      <div className="grid xl:grid-cols-[1.3fr_1fr] gap-5">
         <div className="space-y-5">
           <Card title="Details">
             <dl className="text-sm">
@@ -74,9 +74,9 @@ export default function MemberPage() {
                 <input type="hidden" name="id" value={m.id} />
                 <input name="note" placeholder="Note (required for needs info or reject)" className={`${input} w-full`} />
                 <div className="flex flex-wrap gap-2">
-                  <button name="status" value="verified" className={`${btn} bg-teal-700 text-white`}>Mark verified</button>
-                  <button name="status" value="needs_info" className={`${btn} bg-gold-100 text-ink`}>Needs info</button>
-                  <button name="status" value="rejected" className={`${btn} bg-red-50 text-red-800`}>Reject</button>
+                  <button name="status" value="verified" className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Mark verified</button>
+                  <button name="status" value="needs_info" className={`${btn} border border-gold-500/40 bg-gold-50 text-ink hover:bg-gold-100`}>Needs info</button>
+                  <button name="status" value="rejected" className={`${btn} border border-red-200 bg-red-50 text-red-700 hover:bg-red-100`}>Reject</button>
                 </div>
               </form>
             </Card>
@@ -102,7 +102,7 @@ export default function MemberPage() {
                   <option value="">Not placed</option>
                   {unitChoices.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                 </select>
-                <button className={`${btn} bg-ink text-white`}>Save</button>
+                <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Save</button>
               </form>
             ) : <p className="text-[13px] text-muted">Add constituencies, mandals and booths for {m.district} under Organisation first.</p>)}
           </Card>
@@ -111,11 +111,11 @@ export default function MemberPage() {
               <input type="hidden" name="id" value={m.id} />
               <input name="tags" defaultValue={m.tags.join(", ")} placeholder="Tags, comma separated" className={`${input} w-full`} />
               <textarea name="text" rows={3} placeholder="Add a note" className={`${input} w-full`} />
-              <button className={`${btn} bg-ink text-white`}>Save</button>
+              <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Save</button>
             </form>
             <ul className="mt-5 space-y-3 text-sm">
               {m.notes.map((n, i) => (
-                <li key={i} className="rounded-xl bg-paper p-3">
+                <li key={i} className="rounded-md bg-paper p-3">
                   <p>{n.text}</p>
                   <p className="text-[12px] text-muted mt-1">{n.by} · {fmtDate(n.at)}</p>
                 </li>

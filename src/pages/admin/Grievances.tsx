@@ -22,13 +22,13 @@ export default function Grievances() {
   const districts = [...new Set(all.map((g) => g.district))].sort();
   const tabs = [["open", "Open", all.filter((g) => !["resolved", "closed"].includes(g.status)).length], ...(["new", "in_review", "forwarded", "resolved", "closed"] as const).map((k) => [k, statusLabel[k], count(k)]), ["all", "All", all.length]] as const;
   return (
-    <div className="pb-16">
+    <div className="pb-8">
       <AdminTitle title="Grievance desk" />
       <PageHead title="Grievance desk" sub="Complaints from the public. Oldest first. Post a public update so the person can see progress with their ticket number." />
-      <div className="px-6 lg:px-10 space-y-5">
+      <div className="space-y-5">
         <div className="flex flex-wrap gap-2">
           {tabs.map(([k, label, n]) => (
-            <Link key={k} href={`/admin/grievances?status=${k}`} className={`${btn} ${status === k ? "bg-teal-800 text-white" : "bg-white ring-1 ring-line text-ink hover:bg-teal-50"}`}>
+            <Link key={k} href={`/admin/grievances?status=${k}`} className={`${btn} ${status === k ? "bg-teal-800 text-white" : "bg-white border border-line text-ink hover:bg-teal-50"}`}>
               {label} <span className="opacity-70">{n}</span>
             </Link>
           ))}
@@ -43,7 +43,7 @@ export default function Grievances() {
             <option value="">All districts</option>
             {districts.map((d) => <option key={d}>{d}</option>)}
           </select>
-          <button className={`${btn} bg-ink text-white`}>Filter</button>
+          <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Filter</button>
         </Form>
         <Card>
           {list.length ? (

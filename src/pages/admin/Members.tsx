@@ -19,14 +19,14 @@ export default function Members() {
   const { rows, total, pageSize: PAGE } = data;
   const qs = (p: number) => `?${new URLSearchParams({ q, state, status, kind, page: String(p) }).toString()}`;
   return (
-    <div className="pb-16">
+    <div className="pb-8">
       <AdminTitle title="Members" />
       <PageHead
         title="Members"
         sub={`${total} ${total === 1 ? "person" : "people"} in your area`}
-        actions={can.export(u) ? <a href={`/api/admin/export${qs(1)}`} className={`${btn} bg-teal-700 text-white hover:bg-teal-800`}>Export CSV</a> : null}
+        actions={can.export(u) ? <a href={`/api/admin/export${qs(1)}`} className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Export CSV</a> : null}
       />
-      <Form className="px-6 lg:px-10 flex flex-wrap gap-2 mb-5">
+      <Form className="flex flex-wrap gap-2 mb-5">
         <input name="q" defaultValue={q} placeholder="Search name, mobile, member no, voter ID, village, tag" className={`${input} min-w-72 flex-1`} />
         <select name="state" defaultValue={state} className={input}>
           <option value="">All states</option>
@@ -45,11 +45,11 @@ export default function Members() {
           <option value="founder">Founding members</option>
           <option value="volunteer">Volunteers</option>
         </select>
-        <button className={`${btn} bg-ink text-white`}>Filter</button>
+        <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Filter</button>
       </Form>
-      <div className="mx-6 lg:mx-10 overflow-x-auto rounded-2xl bg-white ring-1 ring-line">
+      <div className="overflow-x-auto rounded-lg bg-white border border-line">
         <table className="w-full text-sm">
-          <thead className="bg-teal-50/60 text-left text-[12px] uppercase tracking-wider text-muted">
+          <thead className="border-b border-line bg-surface text-left text-xs font-semibold uppercase tracking-wide text-muted">
             <tr>
               <th className="px-4 py-3">Member</th>
               <th className="px-4 py-3">Mobile</th>
@@ -80,9 +80,9 @@ export default function Members() {
         </table>
       </div>
       {total > PAGE && (
-        <div className="px-6 lg:px-10 mt-4 flex gap-2">
-          {page > 1 && <Link href={qs(page - 1)} className={`${btn} bg-white ring-1 ring-line`}>Previous</Link>}
-          {page * PAGE < total && <Link href={qs(page + 1)} className={`${btn} bg-white ring-1 ring-line`}>Next</Link>}
+        <div className="mt-4 flex gap-2">
+          {page > 1 && <Link href={qs(page - 1)} className={`${btn} border border-line bg-white hover:bg-teal-50`}>Previous</Link>}
+          {page * PAGE < total && <Link href={qs(page + 1)} className={`${btn} border border-line bg-white hover:bg-teal-50`}>Next</Link>}
         </div>
       )}
     </div>

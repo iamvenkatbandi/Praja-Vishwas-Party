@@ -20,10 +20,10 @@ export default function AppPage() {
   const { id } = useParams();
   const { app: a, mine, allIn } = useView("admin.application", { id });
   return (
-    <div className="pb-16">
+    <div className="pb-8">
       <AdminTitle title={a.name} />
       <PageHead title={a.name} sub={`${a.appNo} · ${roleTitle(a.role)} · applied ${fmtDate(a.createdAt)}`} actions={<Link href="/admin/applicants" className="text-teal-700 font-semibold">← Board</Link>} />
-      <div className="px-6 lg:px-10 grid xl:grid-cols-[1.3fr_1fr] gap-5">
+      <div className="grid xl:grid-cols-[1.3fr_1fr] gap-5">
         <div className="space-y-5">
           <Card title="Application">
             <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
@@ -49,7 +49,7 @@ export default function AppPage() {
               <p className="text-sm text-muted">No scores yet.</p>
             ) : (
               <table className="w-full text-sm">
-                <thead className="text-left text-muted"><tr><th className="py-1">Reviewer</th>{criteria.map(([, l]) => <th key={l} className="py-1">{l}</th>)}</tr></thead>
+                <thead className="text-left text-xs font-semibold uppercase tracking-wide text-muted"><tr><th className="py-1">Reviewer</th>{criteria.map(([, l]) => <th key={l} className="py-1">{l}</th>)}</tr></thead>
                 <tbody>
                   {a.scores.map((s) => (
                     <tr key={s.by} className="border-t border-line"><td className="py-2 font-medium">{s.by}</td>{criteria.map(([k]) => <td key={k} className="py-2">{s[k]}</td>)}</tr>
@@ -85,18 +85,18 @@ export default function AppPage() {
                 </label>
               ))}
               <textarea name="comment" defaultValue={mine?.comment} rows={2} placeholder="Comment" className={`${input} w-full`} />
-              <button className={`${btn} bg-ink text-white`}>{mine ? "Update score" : "Save score"}</button>
+              <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>{mine ? "Update score" : "Save score"}</button>
             </form>
           </Card>
           <Card title="Notes">
             <form action={addApplicationNote} className="space-y-2">
               <input type="hidden" name="id" value={a.id} />
               <textarea name="text" rows={2} className={`${input} w-full`} placeholder="Interview notes, references, checks" />
-              <button className={`${btn} bg-ink text-white`}>Add note</button>
+              <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Add note</button>
             </form>
             <ul className="mt-4 space-y-2 text-sm">
               {a.notes.map((n, i) => (
-                <li key={i} className="rounded-xl bg-paper p-3"><p>{n.text}</p><p className="text-[12px] text-muted mt-1">{n.by} · {fmtDate(n.at)}</p></li>
+                <li key={i} className="rounded-md bg-paper p-3"><p>{n.text}</p><p className="text-[12px] text-muted mt-1">{n.by} · {fmtDate(n.at)}</p></li>
               ))}
             </ul>
           </Card>

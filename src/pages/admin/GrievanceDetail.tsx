@@ -13,14 +13,14 @@ export default function GrievanceDetail() {
   const { id } = useParams();
   const { g } = useView("admin.grievance", { id });
   return (
-    <div className="pb-16">
+    <div className="pb-8">
       <AdminTitle title={g.ticketNo} />
       <PageHead
         title={`${g.ticketNo} · ${catLabel[g.category] || g.category}`}
         sub={`Filed ${fmtDate(g.createdAt)} · last change ${fmtDate(g.updatedAt)}`}
         actions={<Link href="/admin/grievances" className="text-teal-700 font-semibold">← Grievance desk</Link>}
       />
-      <div className="px-6 lg:px-10 grid xl:grid-cols-[1fr_400px] gap-6 items-start">
+      <div className="grid xl:grid-cols-[1fr_400px] gap-6 items-start">
         <div className="space-y-6">
           <Card title="Complaint">
             <p className="whitespace-pre-line text-[15px] leading-relaxed">{g.description}</p>
@@ -62,7 +62,7 @@ export default function GrievanceDetail() {
             <label className="block text-sm font-semibold">Internal note <span className="font-normal text-muted">(team only)</span>
               <textarea name="note" rows={3} className={`${input} w-full mt-1 font-normal`} />
             </label>
-            <button className={`${btn} bg-teal-700 text-white hover:bg-teal-800`}>Save</button>
+            <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Save</button>
           </form>
         </Card>
       </div>

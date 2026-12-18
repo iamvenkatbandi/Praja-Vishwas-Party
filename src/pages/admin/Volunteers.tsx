@@ -18,10 +18,10 @@ export default function Volunteers() {
   const district = sp.get("district") || "";
   const { total, districts, list, open, doneCount: done, events } = useView("admin.volunteers", { skill, district });
   return (
-    <div className="pb-16">
+    <div className="pb-8">
       <AdminTitle title="Volunteers" />
       <PageHead title="Volunteers" sub={`${total} volunteers · ${open.length} open tasks · ${done} tasks done`} />
-      <div className="px-6 lg:px-10 grid xl:grid-cols-[1fr_420px] gap-6 items-start">
+      <div className="grid xl:grid-cols-[1fr_420px] gap-6 items-start">
         <div className="space-y-6">
           <Form className="flex flex-wrap gap-2">
             <select name="skill" defaultValue={skill} className={input}>
@@ -32,7 +32,7 @@ export default function Volunteers() {
               <option value="">All districts</option>
               {districts.map((d) => <option key={d}>{d}</option>)}
             </select>
-            <button className={`${btn} bg-ink text-white`}>Filter</button>
+            <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Filter</button>
           </Form>
           <Card title={`Volunteers (${list.length})`}>
             {list.length ? (
@@ -66,7 +66,7 @@ export default function Volunteers() {
                   {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
                 </select>
                 <input type="date" name="due" className={`${input} w-full`} />
-                <button className={`${btn} bg-teal-700 text-white hover:bg-teal-800`}>Assign task</button>
+                <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Assign task</button>
               </form>
             ) : <p className="text-muted">No volunteers yet.</p>}
           </Card>

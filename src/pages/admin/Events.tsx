@@ -25,10 +25,10 @@ export default function Events() {
     );
   };
   return (
-    <div className="pb-16">
+    <div className="pb-8">
       <AdminTitle title="Events" />
       <PageHead title="Events" sub="Plan meetings and programmes, publish them on the website, and staff them with volunteers." />
-      <div className="px-6 lg:px-10 grid xl:grid-cols-[1fr_460px] gap-6 items-start">
+      <div className="grid xl:grid-cols-[1fr_460px] gap-6 items-start">
         <div className="space-y-6">
           <Card title={`Upcoming (${upcoming.length})`}>
             {upcoming.length ? <ul className="divide-y divide-line">{upcoming.map((e) => <Row key={e.id} e={e} />)}</ul> : <p className="text-muted">No upcoming events. Create one on the right.</p>}
