@@ -23,6 +23,14 @@ function memberRow(u: AdminUser, m: Member) {
   return { id: m.id, memberNo: m.memberNo, name: m.name, mobile: mask(m.mobile, u), state: m.state, district: m.district, kind: m.kind, status: m.status, createdAt: m.createdAt };
 }
 
+/** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
+function chartToAdd(committees: Committee[], chartKeys?: string[]) {
+  const have = new Set(committees.filter((c) => !c.unitId && c.key).map((c) => c.key));
+  // Before chartKeys existed, the whole first plan was added at once.
+  const done = new Set(chartKeys ?? (have.size ? partyCommittees.filter((p) => !p.added).map((p) => p.key) : []));
+  return partyCommittees.filter((p) => !have.has(p.key) && !done.has(p.key));
+}
+
 /** What a chart card shows about one committee. */
 function committeeCard(c: Committee) {
   return {
@@ -344,21 +352,24 @@ export const adminViews = {
   "admin.orgchart": async () => {
     const u = await requireAdmin();
     if (!can.seeOrg(u)) redirect("/admin");
-    let all = await read((db) => ({ committees: db.committees, units: db.units }));
-    if (!all.committees.some((c) => !c.unitId && c.key) || !all.units.some((x) => x.type === "district")) {
+    let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys) }));
+    if (all.toAdd.length || !all.units.some((x) => x.type === "district")) {
       all = await tx((db) => {
         if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
-        if (!db.committees.some((c) => !c.unitId && c.key)) {
+        const toAdd = chartToAdd(db.committees, db.settings.chartKeys);
+        if (toAdd.length) {
           const t = now();
-          partyCommittees.forEach((p, i) =>
+          const at = partyCommittees.map((p) => p.key);
+          for (const p of toAdd)
             db.committees.push({
               id: newId(), kind: p.kind, key: p.key, name: p.name, purpose: p.purpose, group: p.group, status: p.status,
-              phase: p.phase, lead: p.lead, seats: expandSeats(p.seats).map((title) => ({ id: newId(), title })), order: i, createdAt: t, updatedAt: t,
-            }),
-          );
-          audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${partyCommittees.length} committees` });
+              phase: p.phase, lead: p.lead, seats: expandSeats(p.seats).map((title) => ({ id: newId(), title })),
+              order: at.indexOf(p.key), createdAt: t, updatedAt: t,
+            });
+          audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${toAdd.length} committees` });
         }
-        return { committees: db.committees, units: db.units };
+        db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
+        return { committees: db.committees, units: db.units, toAdd: [] };
       });
     }
     const { committees, units } = all;

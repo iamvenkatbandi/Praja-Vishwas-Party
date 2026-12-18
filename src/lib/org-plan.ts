@@ -16,9 +16,12 @@ export interface CommitteeTemplate {
   phase?: string;
   lead?: string;
   seats: string[];
+  /** Set on committees added to the plan after the chart first went live. */
+  added?: string;
 }
 
 export const kindLabels: Record<CommitteeKind, string> = {
+  general: "General Body",
   leadership: "Leadership",
   independent: "Independent bodies",
   department: "Departments",
@@ -36,6 +39,27 @@ const wingSeats = ["President", "Vice-President", "General Secretary", "Member x
 const deptSeats = ["Head", "Deputy head", "Member x2"];
 
 export const partyCommittees: CommitteeTemplate[] = [
+  // General Body: its office-bearers and the committees that run each session
+  {
+    key: "gb-presidium", kind: "general", name: "General Body Presidium", status: "active", added: "2026-12-18",
+    purpose: "Presides over General Body sessions. The Chairperson is elected by the delegates and is not the party President, so the meeting that can question the leadership is not run by it. The party's General Secretary is Secretary ex officio.",
+    seats: ["Chairperson", "Deputy Chairperson", "Secretary (General Secretary, ex officio)"],
+  },
+  {
+    key: "gb-credentials", kind: "general", name: "Credentials Committee", status: "planned", phase: "Per session", added: "2026-12-18",
+    purpose: "Checks the list of delegates before each session, so only rightful delegates speak and vote.",
+    seats: ["Chair", "Member x2"],
+  },
+  {
+    key: "gb-steering", kind: "general", name: "Steering Committee", status: "planned", phase: "Per session", added: "2026-12-18",
+    purpose: "Sets the agenda, the timetable and the speakers for each session.",
+    seats: ["Convenor", "Member x4"],
+  },
+  {
+    key: "gb-resolutions", kind: "general", name: "Resolutions Committee", status: "planned", phase: "Per session", added: "2026-12-18",
+    purpose: "Collects and drafts the resolutions, constitution changes and manifesto points put to the vote.",
+    seats: ["Chair", "Member x4"],
+  },
   // Leadership
   {
     key: "founding-committee", kind: "leadership", name: "Founding Committee", status: "active", phase: "Now",
@@ -73,7 +97,7 @@ export const partyCommittees: CommitteeTemplate[] = [
     seats: ["Chair (chartered accountant)", "Member x2"],
   },
   {
-    key: "candidate-screening", kind: "independent", name: "Candidate Screening Committee", status: "planned", phase: "Before each election",
+    key: "candidate-screening", kind: "independent", name: "Candidate Screening Committee", status: "planned", phase: "Per election",
     purpose: "Checks criminal record, assets and party work before any ticket, and makes a shortlist.",
     seats: ["Chair", "Member x4"],
   },
@@ -121,6 +145,15 @@ export const partyCommittees: CommitteeTemplate[] = [
   { key: "wing-ex-servicemen", kind: "wing", group: "Community", name: "Ex-Servicemen's Wing", status: "suggested", purpose: "Retired soldiers and police.", seats: wingSeats },
   { key: "wing-divyang", kind: "wing", group: "Community", name: "Divyang Wing", status: "suggested", purpose: "People with disabilities and their families.", seats: wingSeats },
   { key: "wing-culture", kind: "wing", group: "Community", name: "Culture and Sports Wing", status: "suggested", purpose: "Artists, folk performers, sports clubs and youth groups.", seats: wingSeats },
+];
+
+/** Who sits in the General Body. Delegates are counted here, not given seats in the chart. */
+export const generalBodyMembers = [
+  { who: "Ex-officio delegates", detail: "National Executive (Founding Committee for now), state committee office-bearers, district presidents, and the party's MPs and MLAs" },
+  { who: "Elected delegates", detail: "One per assembly constituency, elected by the members there (294 across AP and Telangana)" },
+  { who: "Wing delegates", detail: "The state president of every frontal wing" },
+  { who: "Nominated delegates", detail: "Up to 10% more, named by the leadership to bring in women and groups who are not yet well represented" },
+  { who: "Special invitees", detail: "Experts and observers who may speak but not vote" },
 ];
 
 /** The committee every area unit gets, by level. */
