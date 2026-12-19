@@ -167,7 +167,9 @@ export function paginate(groups: Group[]): Placed[][] {
   return pages;
 }
 
-export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string) {
+export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string, opts: { proposedLine?: boolean; websiteLine?: boolean } = {}) {
+  const proposedLine = opts.proposedLine ?? true;
+  const websiteLine = opts.websiteLine ?? true;
   const W = A4.w;
   const H = A4.h;
   ctx.fillStyle = "#fff";
@@ -195,14 +197,18 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
   ctx.fillStyle = c.teal900;
   ctx.font = `700 96px ${SERIF}`;
   ctx.letterSpacing = "3px";
-  ctx.fillText("PRAJA VISHWAS PARTY", tx, 245);
+  // Without the proposed-party line, the two names sit centred beside the mark.
+  const nudge = proposedLine ? 0 : 25;
+  ctx.fillText("PRAJA VISHWAS PARTY", tx, 245 + nudge);
   ctx.letterSpacing = "0px";
   ctx.fillStyle = c.gold600;
   ctx.font = `600 66px ${TELUGU_SERIF}`;
-  ctx.fillText("ప్రజా విశ్వాస్ పార్టీ", tx, 336);
-  ctx.fillStyle = c.muted;
-  ctx.font = `500 34px ${SANS}`;
-  ctx.fillText("Proposed party · Registration pending with the Election Commission of India", tx, 392);
+  ctx.fillText("ప్రజా విశ్వాస్ పార్టీ", tx, 336 + nudge);
+  if (proposedLine) {
+    ctx.fillStyle = c.muted;
+    ctx.font = `500 34px ${SANS}`;
+    ctx.fillText("Proposed party · Registration pending with the Election Commission of India", tx, 392);
+  }
 
   // Rules under the heading.
   ctx.fillStyle = c.gold500;
@@ -219,7 +225,7 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
   // Foot: contact lines, page number, flag stripe.
   ctx.fillStyle = c.teal800;
   ctx.fillRect(LEFT, H - 270, WIDTH, 4);
-  const contact = [details.phone && `Phone: ${details.phone}`, details.email && `Email: ${details.email}`, details.website || "praja-vishwas-party.vercel.app"].filter(Boolean).join("   ·   ");
+  const contact = [details.phone && `Phone: ${details.phone}`, details.email && `Email: ${details.email}`, websiteLine && (details.website || "praja-vishwas-party.vercel.app")].filter(Boolean).join("   ·   ");
   ctx.textAlign = "center";
   ctx.fillStyle = c.ink;
   ctx.font = `500 34px ${SANS}`;
@@ -232,7 +238,7 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
   }
   ctx.fillStyle = c.teal800;
   ctx.font = `600 34px ${SANS}`;
-  ctx.fillText(contact, W / 2, fy);
+  if (contact) ctx.fillText(contact, W / 2, fy);
   ctx.textAlign = "left";
   if (pages > 1) {
     ctx.fillStyle = c.muted;
