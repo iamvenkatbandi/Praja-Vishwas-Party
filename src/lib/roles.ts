@@ -37,6 +37,12 @@ export const can = {
   manageForms: (u: U) => u.role === "founder",
   editContent: (u: U) => ["founder", "state_coordinator"].includes(u.role),
   teamRoom: () => true,
+  /** Membership card preview and download: anyone who can see members. */
+  memberCards: (u: U) => u.role !== "recruitment_panel",
+  /** Write, keep and download letters on the party letterhead. */
+  letters: (u: U) => ["founder", "state_coordinator"].includes(u.role),
+  /** Delete a stored letter, and change the contact lines at the foot of the letterhead. */
+  manageLetters: (u: U) => u.role === "founder",
 };
 
 export function inScope(u: Pick<AdminUser, "role" | "scopeState" | "scopeDistrict">, rec: { state: string; district?: string }) {

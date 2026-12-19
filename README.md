@@ -36,6 +36,8 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | Events | Create events in Telugu and English, publish them on the website, staff them with volunteers |
 | Volunteers | Filter volunteers by skill and district, give tasks, track them to done |
 | Grievance desk | Public complaints with ticket numbers; status, public updates the person can see, internal notes |
+| Membership card | Preview the card design and any member's own card (front and back); download a PNG for WhatsApp or a print PDF once the member is verified |
+| Letterheads | Write a letter on the party letterhead with a live A4 preview, save it with a reference number (PVP/2026/0001), download the PDF; every saved letter is kept and can be downloaded again |
 | News and content | Write news posts and change the notice bar and founder's message without a developer |
 
 Roles: Founder, State coordinator, District coordinator, Verification officer, Recruitment panel.
