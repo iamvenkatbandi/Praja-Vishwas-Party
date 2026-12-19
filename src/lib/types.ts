@@ -331,6 +331,10 @@ export interface AppSubmission {
   formTitle: string;
   answers: { fieldId: string; label: string; type: FormFieldType; value: string | string[] }[];
   consentAt: string;
+  /** online = sent through the link; paper = a filled paper form typed in by staff. Missing = online. */
+  source?: "online" | "paper";
+  /** Staff member who typed in a paper application. */
+  enteredBy?: string;
   status: "new" | "reviewed" | "shortlisted" | "selected" | "rejected";
   notes: { at: string; by: string; text: string }[];
   createdAt: string;

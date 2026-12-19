@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router";
-import { ArrowDown, ArrowUp, Eye, FileDown, Plus, Power, Save, Send, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, FileDown, Keyboard, Plus, Power, Printer, Save, Send, Trash2, X } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import type { AppSubmission, FormField, FormFieldType, LetterheadDetails } from "@/lib/types";
 import { saveAppForm, setAppFormStatus, deleteAppForm } from "@/actions";
-import { renderApplication } from "./docs/application";
+import { renderApplication, renderBlankForm } from "./docs/application";
 import { canvasesToPdf } from "./docs/pdf";
 import { A4 } from "./docs/letterhead";
 import { download, fileSafe } from "./docs/canvas";
@@ -81,6 +81,16 @@ function Editor({ id }: { id: string }) {
     setBusy(s.id);
     try {
       await pdfOfAll([s], letterhead, `${s.refNo} ${s.formTitle}`);
+    } finally {
+      setBusy("");
+    }
+  }
+  async function paperForm() {
+    if (!form) return;
+    setBusy("paper");
+    try {
+      const pages = await renderBlankForm(form, letterhead, 1);
+      download(await canvasesToPdf(pages, A4.mmW, A4.mmH, form.title), `${fileSafe(form.title)} application form.pdf`);
     } finally {
       setBusy("");
     }
@@ -185,7 +195,7 @@ function Editor({ id }: { id: string }) {
                         {submissions.map((s) => (
                           <tr key={s.id} className={table.row}>
                             <td className={table.td}><Link href={`/admin/forms/${form.id}/applications/${s.id}`} className="font-semibold text-teal-800 hover:underline">{s.refNo}</Link></td>
-                            <td className={table.td}>{nameOf(s)}</td>
+                            <td className={table.td}>{nameOf(s)}{s.source === "paper" && <span className="ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800">paper</span>}</td>
                             <td className={`${table.td} text-muted`}>{fmtDate(s.createdAt)}</td>
                             <td className={table.td}><Badge value={s.status === "new" ? "new" : s.status === "rejected" ? "rejected" : s.status === "selected" ? "verified" : "pending"} label={s.status} /></td>
                             <td className={table.td}>
@@ -234,6 +244,14 @@ function Editor({ id }: { id: string }) {
                     <a href={`/apply/${form.slug}`} target="_blank" rel="noreferrer" className={cx(btn, secondary)}><Eye className="size-4" />Preview</a>
                   </div>
                 )}
+                <div className="border-t border-line pt-4 space-y-2">
+                  <p className="font-semibold">Paper applications</p>
+                  <p className="text-muted">Print the empty form for people who want to apply on paper. When a filled form comes back, type it in so it joins the list above.</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={paperForm} disabled={!!busy || !form.fields.length} className={cx(btn, secondary)}><Printer className="size-4" />{busy === "paper" ? "Making PDF…" : "Paper form (PDF)"}</button>
+                    {form.status !== "draft" && <a href={`/apply/${form.slug}?paper=1`} target="_blank" rel="noreferrer" className={cx(btn, secondary)}><Keyboard className="size-4" />Type in a paper form</a>}
+                  </div>
+                </div>
                 {form.publishedAt && <p className="text-[13px] text-muted">First published {fmtDate(form.publishedAt)}{form.closedAt && form.status === "closed" ? ` · turned off ${fmtDate(form.closedAt)}` : ""}</p>}
               </div>
             </Card>
