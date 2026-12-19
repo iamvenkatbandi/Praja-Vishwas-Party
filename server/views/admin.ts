@@ -146,7 +146,7 @@ export const adminViews = {
     const queue = await read((db) =>
       db.members.filter((m) => inScope(u, m) && (m.status === "pending" || m.status === "needs_info")).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     );
-    return { queue: queue.map((m) => ({ ...memberRow(u, m), dob: m.dob, epic: m.epic, statusNote: m.statusNote })) };
+    return { queue: queue.map((m) => ({ ...memberRow(u, m), dob: m.dob, epic: m.epic, statusNote: m.statusNote, mobileVerified: m.mobileVerified })) };
   },
 
   "admin.founders": async () => {

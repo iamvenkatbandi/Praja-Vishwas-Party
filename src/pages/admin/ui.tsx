@@ -96,3 +96,14 @@ export function fmtDate(iso?: string) {
 }
 
 export const grvBadge: Record<GrievanceStatus, string> = { new: "new", in_review: "pending", forwarded: "needs_info", resolved: "verified", closed: "closed" };
+
+/** Shows whether a mobile number has been confirmed (SMS code or a coordinator), with a WhatsApp link to confirm it. */
+export function MobileStatus({ mobile, verified }: { mobile: string; verified?: boolean }) {
+  if (verified) return <span className="ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-[12px] font-medium text-teal-800">confirmed</span>;
+  return (
+    <span className="ml-2 inline-flex flex-wrap items-center gap-2">
+      <span className="rounded-full bg-gold-100 px-2 py-0.5 text-[12px] font-medium text-ink" title="Confirm this number on WhatsApp or a call before verifying">not confirmed</span>
+      <a href={`https://wa.me/91${mobile}`} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold text-teal-700 underline">WhatsApp</a>
+    </span>
+  );
+}

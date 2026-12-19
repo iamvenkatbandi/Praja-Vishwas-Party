@@ -41,6 +41,8 @@ export async function setMemberStatus(fd: FormData) {
     const m = db.members.find((x) => x.id === id);
     if (!m || !inScope(u, m)) return;
     m.status = status;
+    // Coordinators confirm the number (WhatsApp or call) before verifying.
+    if (status === "verified") m.mobileVerified = true;
     m.statusNote = note || undefined;
     m.verifiedBy = u.name;
     m.verifiedAt = now();

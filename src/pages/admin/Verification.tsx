@@ -2,7 +2,7 @@ import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { setMemberStatus } from "@/actions";
-import { PageHead, btn, input, fmtDate } from "./ui";
+import { PageHead, btn, input, fmtDate, MobileStatus } from "./ui";
 
 export default function Verification() {
   const { queue } = useView("admin.verification");
@@ -21,7 +21,7 @@ export default function Verification() {
             </div>
             <div className="text-sm">
               <p>{m.district}, {m.state}</p>
-              <p className="text-muted">DOB {m.dob} · {m.mobile}</p>
+              <p className="text-muted">DOB {m.dob} · {m.mobile}<MobileStatus mobile={m.mobile} verified={m.mobileVerified} /></p>
               {m.epic ? (
                 <a href="https://electoralsearch.eci.gov.in/" target="_blank" rel="noopener noreferrer" className="font-semibold text-teal-700 underline">EPIC {m.epic}</a>
               ) : (

@@ -5,7 +5,7 @@ import { useView } from "@/lib/api";
 import { can } from "@/lib/roles";
 import { states } from "@/lib/places";
 import { setMemberStatus, addMemberNote, setFounderStage, assignMemberUnit } from "@/actions";
-import { Badge, Card, PageHead, btn, input, fmtDate } from "./ui";
+import { Badge, Card, PageHead, btn, input, fmtDate, MobileStatus } from "./ui";
 
 const founderStages = [
   ["registered", "Registered"],
@@ -35,7 +35,10 @@ export default function MemberPage() {
             <dl className="text-sm">
               {row("Status", m.status.replace("_", " "))}
               {row("Type", m.kind.join(", "))}
-              {row("Mobile", m.mobile)}
+              <div className="grid grid-cols-[150px_1fr] gap-3 py-2 border-b border-line">
+                <dt className="text-muted">Mobile</dt>
+                <dd className="font-medium break-words">{m.mobile}<MobileStatus mobile={m.mobile} verified={m.mobileVerified} /></dd>
+              </div>
               {row("Email", m.email)}
               {row("Date of birth", m.dob)}
               {row("Gender", m.gender)}

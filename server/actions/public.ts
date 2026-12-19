@@ -1,6 +1,6 @@
 import { headers } from "../http";
 import { mobileSchema, memberSchema, applicationSchema, messageSchema, grievanceSchema } from "@/lib/validation";
-import { sendOtp, verifyOtp, consumeVerifiedToken } from "../otp";
+import { sendOtp, verifyOtp, checkMobile, smsOn } from "../otp";
 import { tx, read, now, newId, referralCode, audit, type MemberKind, type GrievanceStatus } from "../db";
 
 export type ErrorKey =
@@ -31,6 +31,7 @@ async function limited(bucket: string, max: number, windowMs: number) {
 
 export async function requestOtpAction(rawMobile: string) {
   if (await limited("otp", 10, 15 * 60 * 1000)) return { ok: false as const, error: "rate" as ErrorKey };
+  if (!smsOn()) return { ok: false as const, error: "generic" as ErrorKey };
   const parsed = mobileSchema.safeParse(rawMobile);
   if (!parsed.success) return { ok: false as const, error: "mobile" as ErrorKey };
   const r = await sendOtp(parsed.data);
@@ -64,18 +65,26 @@ function formToObject(fd: FormData) {
 }
 
 export async function submitMemberAction(_: FormResult | null, fd: FormData): Promise<FormResult> {
-  if (await limited("member", 20, 60 * 60 * 1000)) return { ok: false, error: "rate" };
+  // Without SMS codes, fewer sign-ups are allowed from one connection.
+  if (await limited("member", smsOn() ? 20 : 6, 60 * 60 * 1000)) return { ok: false, error: "rate" };
   const parsed = memberSchema.safeParse(formToObject(fd));
   if (!parsed.success) return { ok: false, ...firstError(parsed.error.issues) };
   const v = parsed.data;
   if (v.kind === "founder" && !v.epic) return { ok: false, error: "epic", field: "epic" };
-  if (!(await consumeVerifiedToken(v.mobile, v.token))) return { ok: false, error: "otpFirst", field: "mobile" };
+  const mob = await checkMobile(v.mobile, v.token);
+  if (!mob.ok) return { ok: false, error: "otpFirst", field: "mobile" };
 
   const kind = v.kind as MemberKind;
   return tx((db) => {
     const existing = db.members.find((m) => m.mobile === v.mobile);
     const t = now();
     if (existing) {
+      // Without a code we can't tell it's the owner of the number: change nothing and reveal nothing.
+      if (!mob.verified) {
+        audit(db, { actor: "public", action: `${kind}.duplicate`, target: existing.memberNo });
+        return { ok: false, error: "duplicate", field: "mobile" };
+      }
+      existing.mobileVerified = true;
       if (!existing.kind.includes(kind)) existing.kind.push(kind);
       if (kind === "founder" && !existing.founderStage) existing.founderStage = "registered";
       if (kind === "volunteer") {
@@ -96,6 +105,7 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
       kind: [kind],
       name: v.name,
       mobile: v.mobile,
+      mobileVerified: mob.verified,
       email: v.email || undefined,
       dob: v.dob,
       gender: v.gender,
@@ -124,11 +134,12 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
 }
 
 export async function submitApplicationAction(_: FormResult | null, fd: FormData): Promise<FormResult> {
-  if (await limited("apply", 10, 60 * 60 * 1000)) return { ok: false, error: "rate" };
+  if (await limited("apply", smsOn() ? 10 : 4, 60 * 60 * 1000)) return { ok: false, error: "rate" };
   const parsed = applicationSchema.safeParse(formToObject(fd));
   if (!parsed.success) return { ok: false, ...firstError(parsed.error.issues) };
   const v = parsed.data;
-  if (!(await consumeVerifiedToken(v.mobile, v.token))) return { ok: false, error: "otpFirst", field: "mobile" };
+  const mob = await checkMobile(v.mobile, v.token);
+  if (!mob.ok) return { ok: false, error: "otpFirst", field: "mobile" };
   return tx((db) => {
     db.counters.application += 1;
     const appNo = `APP-${String(db.counters.application).padStart(5, "0")}`;
@@ -139,6 +150,7 @@ export async function submitApplicationAction(_: FormResult | null, fd: FormData
       role: v.role,
       name: v.name,
       mobile: v.mobile,
+      mobileVerified: mob.verified,
       email: v.email || undefined,
       state: v.state,
       district: v.district,
@@ -173,17 +185,18 @@ export async function submitMessageAction(_: FormResult | null, fd: FormData): P
 }
 
 export async function submitGrievanceAction(_: FormResult | null, fd: FormData): Promise<FormResult> {
-  if (await limited("grievance", 10, 60 * 60 * 1000)) return { ok: false, error: "rate" };
+  if (await limited("grievance", smsOn() ? 10 : 5, 60 * 60 * 1000)) return { ok: false, error: "rate" };
   const parsed = grievanceSchema.safeParse(formToObject(fd));
   if (!parsed.success) return { ok: false, ...firstError(parsed.error.issues) };
   const v = parsed.data;
-  if (!(await consumeVerifiedToken(v.mobile, v.token))) return { ok: false, error: "otpFirst", field: "mobile" };
+  const mob = await checkMobile(v.mobile, v.token);
+  if (!mob.ok) return { ok: false, error: "otpFirst", field: "mobile" };
   return tx((db) => {
     db.counters.grievance = (db.counters.grievance ?? 0) + 1;
     const ticketNo = `GRV-${String(db.counters.grievance).padStart(6, "0")}`;
     const t = now();
     db.grievances.push({
-      id: newId(), ticketNo, name: v.name, mobile: v.mobile, state: v.state, district: v.district,
+      id: newId(), ticketNo, name: v.name, mobile: v.mobile, mobileVerified: mob.verified, state: v.state, district: v.district,
       mandal: v.mandal || undefined, village: v.village || undefined, category: v.category, description: v.description,
       language: v.language, status: "new", notes: [], createdAt: t, updatedAt: t,
     });

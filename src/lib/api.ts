@@ -39,7 +39,7 @@ export function setNavigator(fn: (to: string) => void) {
 
 type Params = Record<string, string | undefined>;
 
-async function fetchView(name: string, params: Params) {
+export async function fetchView(name: string, params: Params) {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
   const res = await fetch(`/api/view/${name}${q.size ? `?${q}` : ""}`, { credentials: "same-origin" });
