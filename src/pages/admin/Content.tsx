@@ -40,8 +40,8 @@ export default function Content() {
             <p className="text-[13px] text-muted">Leave a box empty to use the original text, shown in grey.</p>
             <label className="block text-sm font-semibold">Top notice bar (Telugu)<input name="noticeTe" defaultValue={settings.noticeTe} placeholder={te.brand.notice} className={`${input} w-full mt-1 font-normal`} /></label>
             <label className="block text-sm font-semibold">Top notice bar (English)<input name="noticeEn" defaultValue={settings.noticeEn} placeholder={en.brand.notice} className={`${input} w-full mt-1 font-normal`} /></label>
-            <label className="block text-sm font-semibold">Founder&apos;s message on the home page (Telugu)<textarea name="founderQuoteTe" rows={4} defaultValue={settings.founderQuoteTe} placeholder={te.home.founderQuote} className={`${input} w-full mt-1 font-normal`} /></label>
-            <label className="block text-sm font-semibold">Founder&apos;s message on the home page (English)<textarea name="founderQuoteEn" rows={4} defaultValue={settings.founderQuoteEn} placeholder={en.home.founderQuote} className={`${input} w-full mt-1 font-normal`} /></label>
+            <label className="block text-sm font-semibold">Founding team&apos;s message on the home page (Telugu)<textarea name="founderQuoteTe" rows={4} defaultValue={settings.founderQuoteTe} placeholder={te.home.founderQuote} className={`${input} w-full mt-1 font-normal`} /></label>
+            <label className="block text-sm font-semibold">Founding team&apos;s message on the home page (English)<textarea name="founderQuoteEn" rows={4} defaultValue={settings.founderQuoteEn} placeholder={en.home.founderQuote} className={`${input} w-full mt-1 font-normal`} /></label>
             <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Save website text</button>
           </form>
         </Card>
