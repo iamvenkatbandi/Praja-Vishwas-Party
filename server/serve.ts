@@ -31,7 +31,14 @@ createServer(async (req, res) => {
   let file = path.join(root, pathname);
   if (!file.startsWith(root)) file = path.join(root, "index.html");
   const stat = await fs.stat(file).catch(() => null);
-  if (!stat || !stat.isFile()) file = path.join(root, "index.html");
+  if (!stat || !stat.isFile()) {
+    if (pathname.startsWith("/assets/")) {
+      // A file from an older build is gone: say so, instead of sending the page in its place.
+      res.statusCode = 404;
+      return res.end("Not found");
+    }
+    file = path.join(root, "index.html");
+  }
   res.setHeader("Content-Type", types[path.extname(file)] || "application/octet-stream");
   res.setHeader("Cache-Control", pathname.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
   createReadStream(file).pipe(res);

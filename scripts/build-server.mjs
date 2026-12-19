@@ -48,6 +48,8 @@ if (process.env.VERCEL) {
       { src: "/assets/(.*)", headers: { "Cache-Control": "public, max-age=31536000, immutable" }, continue: true },
       { handle: "filesystem" },
       { src: "^/api/?(.*)$", dest: "/api?__path=$1" },
+      // A file from an older build is gone: say so, instead of sending the page in its place.
+      { src: "^/assets/.*", status: 404, headers: { "Cache-Control": "no-store" } },
       { src: "/(.*)", dest: "/index.html" },
     ],
   };
