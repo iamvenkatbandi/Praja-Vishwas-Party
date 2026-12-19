@@ -28,8 +28,27 @@ import Transparency from "@/pages/site/Transparency";
 import Volunteer from "@/pages/site/Volunteer";
 import NotFound from "@/pages/site/NotFound";
 
+/*
+ * After a new version goes live, a page opened before it still asks for the old version's files,
+ * which no longer exist. Then the page reloads itself once to get the new version, instead of going blank.
+ */
+const RELOADED = "pvp.reloadedForNewVersion";
+function reloadForNewVersion(error: unknown): never {
+  if (!sessionStorage.getItem(RELOADED)) {
+    sessionStorage.setItem(RELOADED, String(Date.now()));
+    window.location.reload();
+  }
+  throw error;
+}
+window.addEventListener("vite:preloadError", (e) => {
+  e.preventDefault();
+  reloadForNewVersion((e as Event & { payload?: unknown }).payload);
+});
+// Once a page has loaded fine for a while, a later new version may reload it again.
+setTimeout(() => sessionStorage.removeItem(RELOADED), 10_000);
+
 // The control room is loaded only when someone opens /admin.
-const adminModule = () => import("@/pages/admin/routes");
+const adminModule = () => import("@/pages/admin/routes").catch(reloadForNewVersion);
 type AdminPage = keyof Awaited<ReturnType<typeof adminModule>>["pages"];
 const admin = (name: AdminPage) => async () => ({ Component: (await adminModule()).pages[name] });
 
@@ -50,6 +69,19 @@ function ScrollManager() {
   return null;
 }
 
+/** Shown if a page fails to load at all, instead of a blank screen. */
+function RootError() {
+  return (
+    <div role="alert" style={{ maxWidth: 560, margin: "0 auto", padding: "96px 20px", textAlign: "center", fontFamily: "system-ui, sans-serif" }}>
+      <p style={{ fontSize: 26, fontWeight: 600 }}>Something went wrong · ఏదో పొరపాటు జరిగింది</p>
+      <p style={{ marginTop: 12, color: "#4a5f60" }}>The website may have just been updated. Reloading usually fixes it.</p>
+      <button onClick={() => window.location.reload()} style={{ marginTop: 28, padding: "12px 28px", borderRadius: 999, border: 0, background: "#e8a824", fontWeight: 600, cursor: "pointer" }}>
+        Reload · మళ్ళీ లోడ్ చేయండి
+      </button>
+    </div>
+  );
+}
+
 /** Wraps every page: redirect helper and scroll handling. */
 function Root() {
   return (
@@ -63,7 +95,7 @@ function Root() {
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <Route element={<Root />}>
+    <Route element={<Root />} errorElement={<RootError />}>
       <Route path="/" element={<LangRedirect />} />
       <Route path="/admin" lazy={async () => ({ Component: (await adminModule()).AdminShell })}>
         <Route path="login" lazy={async () => ({ Component: (await adminModule()).LoginPage })} />
