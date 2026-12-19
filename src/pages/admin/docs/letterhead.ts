@@ -1,4 +1,4 @@
-import type { LetterheadDetails } from "@/lib/types";
+import type { LetterheadDetails, LetterTable } from "@/lib/types";
 import { SANS, SERIF, TELUGU_SERIF, colors as c, ensureFonts, fmtLongDate, loadImage, markSilhouette, roundRect, wrap } from "./canvas";
 
 /*
@@ -14,6 +14,10 @@ const TOP = 620; // first line of text, under the heading
 const BOTTOM = A4.h - 360; // last line of text, above the foot
 
 export interface LetterText {
+  kind?: "letter" | "appointment";
+  title?: string;
+  table?: LetterTable;
+  after?: string;
   refNo?: string;
   date?: string; // YYYY-MM-DD
   to?: string;
@@ -24,7 +28,8 @@ export interface LetterText {
   signTitle?: string;
 }
 
-type Line = { text: string; font: string; color?: string; lh: number; right?: string };
+/** One line of the page. Text lines are drawn by renderLetter; table rows bring their own paint. A row of a table carries the table's heading row, to repeat it on a new page. */
+type Line = { text: string; font: string; color?: string; lh: number; right?: string; center?: boolean; paint?: (ctx: CanvasRenderingContext2D, y: number) => void; header?: Line };
 type Group = { lines: Line[]; gap: number; keep?: boolean };
 
 const BODY = `400 46px ${SANS}`;
@@ -41,6 +46,13 @@ function flow(ctx: CanvasRenderingContext2D, l: LetterText): Group[] {
   if (l.refNo || l.date) {
     groups.push({ gap: 0, lines: [{ text: l.refNo ? `Ref: ${l.refNo}` : "", right: l.date ? `Date: ${fmtLongDate(l.date)}` : "", font: `600 40px ${SANS}`, lh: LH, color: c.teal900 }] });
   }
+  if (l.kind === "appointment") {
+    const title = (l.title || "").trim();
+    if (title) {
+      ctx.font = `700 54px ${SERIF}`;
+      groups.push({ gap: 40, lines: wrap(ctx, title, WIDTH).map((t) => ({ text: t, font: `700 54px ${SERIF}`, lh: 84, color: c.teal900, center: true })) });
+    }
+  }
   if (l.to?.trim()) groups.push({ gap: 50, keep: true, lines: [...lines("To,", BODY), ...lines(l.to.trim(), BODY)] });
   if (l.subject?.trim()) groups.push({ gap: 50, lines: lines(`Subject: ${l.subject.trim()}`, BOLD) });
   const paras = (l.body || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
@@ -48,6 +60,14 @@ function flow(ctx: CanvasRenderingContext2D, l: LetterText): Group[] {
     // Each body line is its own group, so a paragraph can run on to the next page.
     lines(p, BODY).forEach((line, j) => groups.push({ gap: j === 0 ? (i === 0 ? 50 : 34) : 0, lines: [line] }));
   });
+  if (l.kind === "appointment" && l.table) {
+    const rows = tableLines(ctx, l.table);
+    // The heading row never stands alone at the foot of a page.
+    groups.push({ gap: 50, keep: true, lines: rows.slice(0, 2) });
+    rows.slice(2).forEach((row) => groups.push({ gap: 0, lines: [row] }));
+    const after = (l.after || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+    after.forEach((p) => lines(p, BODY).forEach((line, j) => groups.push({ gap: j === 0 ? 40 : 0, lines: [line] })));
+  }
   if (l.closing?.trim() || l.signName?.trim() || l.signTitle?.trim()) {
     groups.push({
       gap: 70,
@@ -62,6 +82,56 @@ function flow(ctx: CanvasRenderingContext2D, l: LetterText): Group[] {
     });
   }
   return groups;
+}
+
+const CELL = `400 34px ${SANS}`;
+const HEAD = `600 32px ${SANS}`;
+const CELL_LH = 48;
+const PAD = 18;
+
+/** The table as page lines: a heading row, then one line per person. Text wraps inside each cell. */
+function tableLines(ctx: CanvasRenderingContext2D, t: LetterTable): Line[] {
+  // The S.No. column has a fixed width; the others share the rest by their width setting.
+  const SERIAL = 140;
+  const cols = [...(t.serial ? [{ label: "S.No.", width: 0 }] : []), ...t.columns];
+  const total = t.columns.reduce((s, x) => s + x.width, 0) || 1;
+  const rest = WIDTH - (t.serial ? SERIAL : 0);
+  const widths = cols.map((x, i) => (t.serial && i === 0 ? SERIAL : (x.width / total) * rest));
+  const xs = widths.map((_, i) => LEFT + widths.slice(0, i).reduce((s, w) => s + w, 0));
+  const cellLines = (text: string, font: string, w: number) => {
+    ctx.font = font;
+    return wrap(ctx, text, w - PAD * 2);
+  };
+  const makeRow = (cells: string[], head: boolean, shade: boolean): Line => {
+    const font = head ? HEAD : CELL;
+    const wrapped = cells.map((txt, i) => cellLines(txt, font, widths[i]));
+    const h = Math.max(1, ...wrapped.map((w) => w.length)) * CELL_LH + PAD * 2;
+    return {
+      text: "", font, lh: h,
+      paint: (g, y) => {
+        g.fillStyle = head ? c.teal800 : shade ? c.teal50 : "#fff";
+        g.fillRect(LEFT, y, WIDTH, h);
+        g.strokeStyle = head ? c.teal800 : c.line;
+        g.lineWidth = 3;
+        g.strokeRect(LEFT, y, WIDTH, h);
+        g.font = font;
+        g.fillStyle = head ? "#fff" : c.ink;
+        wrapped.forEach((ls, i) => {
+          if (i > 0) {
+            g.strokeStyle = head ? "rgba(255,255,255,0.35)" : c.line;
+            g.beginPath();
+            g.moveTo(xs[i], y);
+            g.lineTo(xs[i], y + h);
+            g.stroke();
+          }
+          ls.forEach((t2, j) => g.fillText(t2, xs[i] + PAD, y + PAD + j * CELL_LH + CELL_LH * 0.74));
+        });
+      },
+    };
+  };
+  const header = makeRow(cols.map((x) => x.label), true, false);
+  const people = t.rows.filter((r) => r.some((x) => x.trim()));
+  return [header, ...people.map((r, i) => ({ ...makeRow([...(t.serial ? [String(i + 1)] : []), ...r], false, i % 2 === 1), header }))];
 }
 
 type Placed = { line: Line; y: number };
@@ -84,6 +154,11 @@ function paginate(groups: Group[]): Placed[][] {
       if (y + line.lh > BOTTOM && pages[pages.length - 1].length) {
         pages.push([]);
         y = TOP;
+        if (line.header) {
+          // A table carries on: repeat its heading row at the top of the new page.
+          pages[pages.length - 1].push({ line: line.header, y });
+          y += line.header.lh;
+        }
       }
       pages[pages.length - 1].push({ line, y });
       y += line.lh;
@@ -186,7 +261,18 @@ export async function renderLetter(letter: LetterText, details: LetterheadDetail
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     frame(ctx, mark, details, i + 1, pages.length, letter.refNo);
     for (const { line, y } of placed) {
+      if (line.paint) {
+        line.paint(ctx, y);
+        continue;
+      }
       ctx.font = line.font;
+      if (line.center) {
+        ctx.fillStyle = line.color || c.ink;
+        ctx.textAlign = "center";
+        ctx.fillText(line.text, A4.w / 2, y + line.lh * 0.72);
+        ctx.textAlign = "left";
+        continue;
+      }
       ctx.fillStyle = line.color || c.ink;
       ctx.fillText(line.text, LEFT, y + line.lh * 0.72);
       if (line.right) {

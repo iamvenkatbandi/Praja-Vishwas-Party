@@ -90,6 +90,19 @@ export function fitFont(ctx: CanvasRenderingContext2D, text: string, maxWidth: n
   return fit(ctx, text, maxWidth);
 }
 
+/** Cuts a word longer than the line, after a hyphen or slash where there is one. Returns what is left. */
+function cutLong(ctx: CanvasRenderingContext2D, line: string, maxWidth: number, out: string[]) {
+  while (ctx.measureText(line).width > maxWidth && line.length > 1) {
+    let cut = line.length - 1;
+    while (cut > 1 && ctx.measureText(line.slice(0, cut)).width > maxWidth) cut--;
+    const soft = Math.max(line.lastIndexOf("-", cut - 1), line.lastIndexOf("/", cut - 1));
+    if (soft > 0) cut = soft + 1;
+    out.push(line.slice(0, cut));
+    line = line.slice(cut);
+  }
+  return line;
+}
+
 /** Breaks text into lines that fit the width. Keeps the line breaks the writer typed. */
 export function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const out: string[] = [];
@@ -100,17 +113,13 @@ export function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: numb
       const next = line + w;
       if (!line || ctx.measureText(next).width <= maxWidth) {
         line = next;
+        // A single word longer than the line is cut where it has to be.
+        line = cutLong(ctx, line, maxWidth, out);
         continue;
       }
       out.push(line.trimEnd());
       line = /^\s+$/.test(w) ? "" : w;
-      // A single word longer than the line is cut where it has to be.
-      while (ctx.measureText(line).width > maxWidth && line.length > 1) {
-        let cut = line.length - 1;
-        while (cut > 1 && ctx.measureText(line.slice(0, cut)).width > maxWidth) cut--;
-        out.push(line.slice(0, cut));
-        line = line.slice(cut);
-      }
+      line = cutLong(ctx, line, maxWidth, out);
     }
     out.push(line.trimEnd());
   }

@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, FileDown } from "lucide-react";
 import { btn, primary, secondary, cx } from "../ui";
-import { CARD_MM, renderCard, renderCardSheet, type CardData } from "./card";
+import { CARD_MM, renderCard, renderCardImage, type CardData } from "./card";
 import { canvasesToPdf } from "./pdf";
 import { download, fileSafe, toBlob } from "./canvas";
 
 /** Front and back of a membership card, with downloads. Downloads open once the member is verified. */
 export default function MembershipCard({ card, sample = false, layout = "stack" }: { card: CardData; sample?: boolean; layout?: "stack" | "side" }) {
   const front = useRef<HTMLCanvasElement>(null);
-  const back = useRef<HTMLCanvasElement>(null);
   const [busy, setBusy] = useState<"" | "png" | "pdf">("");
   const [error, setError] = useState("");
   const key = JSON.stringify(card);
@@ -17,7 +16,7 @@ export default function MembershipCard({ card, sample = false, layout = "stack" 
     let live = true;
     const d = JSON.parse(key) as CardData;
     // Drawn at full size; the page shrinks it to fit.
-    Promise.all([renderCard(d, "front", 1, front.current!), renderCard(d, "back", 1, back.current!)]).catch((e) => live && setError(String(e)));
+    renderCard(d, 1, front.current!).catch((e) => live && setError(String(e)));
     return () => {
       live = false;
     };
@@ -30,7 +29,7 @@ export default function MembershipCard({ card, sample = false, layout = "stack" 
   async function png() {
     setBusy("png");
     try {
-      download(await toBlob(await renderCardSheet(card)), `membership-card-${name}.png`);
+      download(await toBlob(await renderCardImage(card)), `membership-card-${name}.png`);
     } finally {
       setBusy("");
     }
@@ -38,7 +37,7 @@ export default function MembershipCard({ card, sample = false, layout = "stack" 
   async function pdf() {
     setBusy("pdf");
     try {
-      const pages = await Promise.all([renderCard(card, "front", 1), renderCard(card, "back", 1)]);
+      const pages = [await renderCard(card, 1)];
       download(await canvasesToPdf(pages, CARD_MM.w, CARD_MM.h, `Membership card ${card.memberNo}`), `membership-card-${name}.pdf`);
     } finally {
       setBusy("");
@@ -49,15 +48,8 @@ export default function MembershipCard({ card, sample = false, layout = "stack" 
   const round = { borderRadius: "3.4% / 5.4%" };
   return (
     <div>
-      <div className={cx("grid gap-4", layout === "side" && "md:grid-cols-2")}>
-        <figure>
-          <canvas ref={front} className={face} style={round} aria-label={`Membership card front for ${card.name}`} />
-          <figcaption className="mt-1.5 text-center text-xs text-muted">Front</figcaption>
-        </figure>
-        <figure>
-          <canvas ref={back} className={face} style={round} aria-label="Membership card back" />
-          <figcaption className="mt-1.5 text-center text-xs text-muted">Back</figcaption>
-        </figure>
+      <div className={cx(layout === "side" && "max-w-[560px]")}>
+        <canvas ref={front} className={face} style={round} aria-label={`Membership card for ${card.name}`} />
       </div>
       {error && <p className="mt-3 text-sm text-red-700">The card could not be drawn: {error}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
