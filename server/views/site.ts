@@ -4,6 +4,7 @@ import { isLocale, type Locale } from "@/lib/locales";
 import { allPosts, getSettings, publishedEvents } from "../content";
 import { publicStats } from "../stats";
 import { notFound } from "../http";
+import { read } from "../db";
 import { openRoleSlugs } from "../forms";
 
 /* Data for the public website. Only public fields leave the server. */
@@ -14,7 +15,28 @@ function lang(q: URLSearchParams): Locale {
   return l;
 }
 
+/** "Ravi Kumar" → "R••• K•••": enough to match a card, not enough to list members. */
+const maskName = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => `${w[0]}•••`).join(" ");
+
 export const siteViews = {
+  /** Membership check behind the QR code on the card. Says only whether the number is real and verified. */
+  "site.verify": async (q: URLSearchParams) => {
+    const no = (q.get("no") || "").trim().toUpperCase().slice(0, 30);
+    if (!no) return { result: null };
+    const m = await read((db) => db.members.find((x) => x.memberNo === no));
+    if (!m || m.status === "rejected") return { result: { memberNo: no, found: false as const } };
+    return {
+      result: {
+        memberNo: m.memberNo,
+        found: true as const,
+        verified: m.status === "verified",
+        name: maskName(m.name),
+        kind: m.kind.includes("founder") ? "founder" : m.kind.includes("member") ? "member" : "volunteer",
+        since: m.createdAt.slice(0, 7),
+      },
+    };
+  },
+
   /** Whether forms ask for an SMS code (only once real SMS is set up). */
   "site.formMode": async () => ({ sms: smsOn() }),
   /** Notice bar text edited in the control room. */

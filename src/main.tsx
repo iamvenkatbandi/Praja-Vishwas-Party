@@ -26,6 +26,7 @@ import Privacy from "@/pages/site/Privacy";
 import Terms from "@/pages/site/Terms";
 import Transparency from "@/pages/site/Transparency";
 import Volunteer from "@/pages/site/Volunteer";
+import Verify from "@/pages/site/Verify";
 import NotFound from "@/pages/site/NotFound";
 
 /*
@@ -144,6 +145,8 @@ const router = createBrowserRouter(
         <Route path="terms" element={<Terms />} />
         <Route path="transparency" element={<Transparency />} />
         <Route path="volunteer" element={<Volunteer />} />
+        <Route path="verify" element={<Verify />} />
+        <Route path="verify/:no" element={<Verify />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       <Route path="*" element={<LangRedirect />} />

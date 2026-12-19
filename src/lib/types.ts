@@ -254,9 +254,21 @@ export interface LetterheadDetails {
 }
 
 /** A letter written on the party letterhead in the control room. The PDF is drawn again from this text on each download. */
+/** A table on an appointment order: one row per person appointed. Column width is a share (1 narrow to 4 extra wide). */
+export interface LetterTable {
+  serial: boolean; // add an "S.No." column numbered 1, 2, 3…
+  columns: { label: string; width: number }[];
+  rows: string[][];
+}
+
 export interface Letter {
   id: string;
+  /** letter = ordinary letter; appointment = appointment order with a table of people and positions. Missing = letter. */
+  kind?: "letter" | "appointment";
   refNo: string; // PVP/2026/0001
+  title?: string; // heading in the middle of the page, e.g. APPOINTMENT ORDER
+  table?: LetterTable;
+  after?: string; // text under the table
   date: string; // YYYY-MM-DD
   to: string; // address block, several lines
   subject: string;
