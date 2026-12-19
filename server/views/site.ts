@@ -79,13 +79,19 @@ export const siteViews = {
     const slug = q.get("slug") || "";
     const f = await read((db) => db.appForms.find((x) => x.slug === slug)).catch(() => undefined);
     if (!f) notFound();
-    if (f.status === "draft" && !(await currentAdmin())) notFound();
+    const staff = await currentAdmin();
+    if (f.status === "draft" && !staff) notFound();
+    const lh = await read((db) => db.settings?.letterhead || {}).catch(() => ({}) as Record<string, string | undefined>);
     return {
+      // Staff may type in paper forms, also after the form is turned off.
+      staff: !!staff,
+      // Contact lines printed at the foot of the paper form.
+      letterhead: { phone: lh.phone, email: lh.email, address: lh.address },
       slug: f.slug,
       title: f.title,
       description: f.description || "",
       status: f.status,
-      fields: f.status === "closed" ? [] : f.fields,
+      fields: f.status === "closed" && !staff ? [] : f.fields,
     };
   },
 

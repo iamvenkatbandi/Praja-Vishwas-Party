@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { redirect } from "../http";
 import { tx, read, audit, now, newId, type AppForm, type AppSubmission, type FormField, type FormFieldType } from "../db";
-import { requireAdmin, can } from "../auth";
+import { requireAdmin, currentAdmin, can } from "../auth";
 import { limited, type FormResult } from "./public";
 
 /* Application forms that the team builds for any role, each with its own public link. */
@@ -177,10 +177,14 @@ function check(f: FormField, fd: FormData): { value: string | string[] } | { err
 
 export async function submitAppFormAction(_: FormResult | null, fd: FormData): Promise<FormResult> {
   if (fd.get("website")) return { ok: true, ref: "—" }; // honeypot: a bot filled the hidden box
-  if (await limited("appform", 8, 60 * 60 * 1000)) return { ok: false, error: "rate" };
+  // Staff typing in a filled paper form: no rate limit, and late paper forms are taken after the form is turned off.
+  const staff = fd.get("paper") === "1" ? await currentAdmin() : null;
+  if (fd.get("paper") === "1" && (!staff || !can.seeApplicants(staff))) return { ok: false, error: "generic" };
+  if (!staff && (await limited("appform", 8, 60 * 60 * 1000))) return { ok: false, error: "rate" };
   const slug = clean(fd.get("form"), 40);
   const form = await read((db) => db.appForms.find((x) => x.slug === slug));
-  if (!form || form.status !== "published") return { ok: false, error: "closed" };
+  const open = (st?: AppForm["status"]) => st === "published" || (!!staff && st === "closed");
+  if (!form || !open(form.status)) return { ok: false, error: "closed" };
   const answers: AppSubmission["answers"] = [];
   for (const f of form.fields) {
     const r = check(f, fd);
@@ -190,12 +194,12 @@ export async function submitAppFormAction(_: FormResult | null, fd: FormData): P
   if (fd.get("consent") !== "on") return { ok: false, error: "consent", field: "consent" };
   return tx((db) => {
     const live = db.appForms.find((x) => x.id === form.id);
-    if (!live || live.status !== "published") return { ok: false as const, error: "closed" as const };
+    if (!live || !open(live.status)) return { ok: false as const, error: "closed" as const };
     db.counters.submission = (db.counters.submission || 0) + 1;
     const refNo = `AF-${String(db.counters.submission).padStart(5, "0")}`;
     const t = now();
-    db.appSubmissions.push({ id: newId(), formId: form.id, refNo, formTitle: live.title, answers, consentAt: t, status: "new", notes: [], createdAt: t, updatedAt: t });
-    audit(db, { actor: "public", action: "appsubmission.create", target: refNo, detail: live.title });
+    db.appSubmissions.push({ id: newId(), formId: form.id, refNo, formTitle: live.title, answers, consentAt: t, source: staff ? "paper" : "online", enteredBy: staff?.name, status: "new", notes: [], createdAt: t, updatedAt: t });
+    audit(db, { actor: staff?.email || "public", action: staff ? "appsubmission.paper" : "appsubmission.create", target: refNo, detail: live.title });
     return { ok: true as const, ref: refNo };
   });
 }
