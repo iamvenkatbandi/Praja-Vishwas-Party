@@ -267,7 +267,7 @@ export async function renderApplication(s: AppSubmission, details: LetterheadDet
     canvas.height = Math.round(A4.h * scale);
     const ctx = canvas.getContext("2d")!;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    frame(ctx, mark, details, i + 1, pages.length, s.refNo, { proposedLine: false });
+    frame(ctx, mark, details, i + 1, pages.length, s.refNo, { proposedLine: false, websiteLine: false });
     for (const { line, y } of placed) line.paint?.(ctx, y);
     return canvas;
   });
