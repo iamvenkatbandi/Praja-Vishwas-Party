@@ -1,26 +1,19 @@
 import { useEffect } from "react";
 import { Outlet, useParams } from "react-router";
-import { useQuery } from "@tanstack/react-query";
 import { isLocale, type Locale } from "@/lib/locales";
 import { getDict } from "@/lib/dict";
 import Header from "@/components/site/Header";
 import Footer from "@/components/site/Footer";
 import Boundary from "@/components/Boundary";
 import LangRedirect from "@/components/LangRedirect";
+import { useSiteLayout } from "@/lib/site-layout";
 import NotFound from "./NotFound";
-
-type Notice = { noticeTe: string; noticeEn: string };
 
 export default function SiteLayout() {
   const { lang } = useParams();
   const ok = !!lang && isLocale(lang);
-  // Notice bar text edited in the control room; the built-in text shows until it loads.
-  const { data: settings } = useQuery({
-    queryKey: ["site.layout"],
-    queryFn: async () => ((await (await fetch("/api/view/site.layout")).json()) as { data: Notice }).data,
-    enabled: ok,
-    staleTime: 60_000,
-  });
+  // Notice bar text and open forms set in the control room; the built-in text shows until it loads.
+  const settings = useSiteLayout(ok);
   useEffect(() => {
     if (ok) document.documentElement.lang = lang;
   }, [ok, lang]);
@@ -34,13 +27,13 @@ export default function SiteLayout() {
       </a>
       <link rel="alternate" hrefLang="te" href="/te" />
       <link rel="alternate" hrefLang="en" href="/en" />
-      <Header lang={l} t={t} notice={(l === "te" ? settings?.noticeTe : settings?.noticeEn) || undefined} />
+      <Header lang={l} t={t} notice={(l === "te" ? settings.noticeTe : settings.noticeEn) || undefined} coreTeamOpen={settings.openRoles.length > 0} />
       <main id="main" className="flex-1">
         <Boundary notFound={<NotFound />}>
           <Outlet />
         </Boundary>
       </main>
-      <Footer lang={l} t={t} />
+      <Footer lang={l} t={t} foundingOpen={settings.foundingOpen} coreTeamOpen={settings.openRoles.length > 0} />
     </div>
   );
 }

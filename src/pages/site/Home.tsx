@@ -2,6 +2,7 @@ import Image from "@/components/Image";
 import Link from "@/components/Link";
 import { usePage } from "@/lib/page";
 import { useView } from "@/lib/api";
+import { useSiteLayout } from "@/lib/site-layout";
 import { SiteMeta } from "@/components/Meta";
 import { ButtonLink, Container, Icon, Kicker } from "@/components/site/ui";
 
@@ -12,7 +13,18 @@ export default function Home() {
   const data = useView("site.home", { lang });
   const { stats, posts } = data;
   const founderQuote = data.founderQuote || t.home.founderQuote;
-  const openRoles = t.roles.filter((r) => !("held" in r && r.held)).length;
+  // Member and Volunteer always; Founding member and Core team only while the team has those forms switched on.
+  const { foundingOpen, openRoles } = useSiteLayout();
+  const paths = (
+    [
+      ["member", "join", "user", true],
+      ["volunteer", "volunteer", "hands", true],
+      ["founder", "founding-members", "star", foundingOpen],
+      ["core", "core-team", "crown", openRoles.length > 0],
+    ] as const
+  ).filter((p) => p[3]);
+  const featuredKey = foundingOpen ? "founder" : "member";
+  const cols = { 2: "lg:grid-cols-2 max-w-4xl", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" }[paths.length] || "lg:grid-cols-4";
   const fmt = new Intl.NumberFormat(lang === "te" ? "te-IN" : "en-IN");
 
   return (
@@ -34,8 +46,8 @@ export default function Home() {
             <p className="rise rise-3 mt-7 text-lg md:text-xl leading-relaxed text-teal-100/90 max-w-xl">{t.home.lead}</p>
             <div className="rise rise-3 mt-10 flex flex-wrap gap-3">
               <ButtonLink href={`/${lang}/join`}>{t.home.ctaJoin}</ButtonLink>
-              <ButtonLink href={`/${lang}/core-team`} variant="light">
-                {t.home.ctaApply}
+              <ButtonLink href={`/${lang}/volunteer`} variant="light">
+                {t.home.ctaVolunteer}
               </ButtonLink>
             </div>
             <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-[15px] text-teal-100/85">
@@ -113,17 +125,10 @@ export default function Home() {
               <Kicker>{t.home.joinKicker}</Kicker>
               <h2 className="font-display mt-4 text-4xl md:text-5xl font-semibold tracking-tight text-balance">{t.home.joinTitle}</h2>
             </div>
-            <div className="relative mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {(
-                [
-                  ["member", "join", "user"],
-                  ["founder", "founding-members", "star"],
-                  ["volunteer", "volunteer", "hands"],
-                  ["core", "core-team", "crown"],
-                ] as const
-              ).map(([key, href, icon]) => {
+            <div className={`relative mt-12 grid sm:grid-cols-2 ${cols} gap-5`}>
+              {paths.map(([key, href, icon]) => {
                 const p = t.home.paths[key];
-                const featured = key === "founder";
+                const featured = key === featuredKey;
                 return (
                   <Link
                     key={key}
@@ -198,7 +203,7 @@ export default function Home() {
               [fmt.format(stats.members), t.home.stats.members],
               [`${fmt.format(stats.founders)}`, t.home.stats.founders],
               [fmt.format(stats.districts), t.home.stats.districts],
-              [fmt.format(openRoles), t.home.stats.roles],
+              [fmt.format(stats.volunteers), t.home.stats.volunteers],
             ].map(([n, label]) => (
               <div key={label} className="bg-white p-7 md:p-9">
                 <dt className="sr-only">{label}</dt>

@@ -1,6 +1,7 @@
 import { usePage } from "@/lib/page";
 import { SiteMeta } from "@/components/Meta";
-import { Container, Icon, PageHero } from "@/components/site/ui";
+import { ClosedPanel, Container, Icon, PageHero } from "@/components/site/ui";
+import { useSiteLayout } from "@/lib/site-layout";
 import MemberForm from "@/components/forms/MemberForm";
 
 const icons = ["pen", "download", "doc", "send"];
@@ -8,6 +9,7 @@ const icons = ["pen", "download", "doc", "send"];
 export default function Founding() {
   const { lang, t } = usePage();
   const fm = t.founding;
+  const { ready, foundingOpen } = useSiteLayout();
   return (
     <>
       <SiteMeta title={t.founding.kicker} description={t.founding.lead} />
@@ -36,7 +38,11 @@ export default function Founding() {
               ))}
             </ul>
           </div>
-          <MemberForm kind="founder" lang={lang} t={{ forms: t.forms, join: t.join }} title={fm.formTitle} successTitle={fm.successTitle} successText={fm.successText} />
+          {!ready ? null : foundingOpen ? (
+            <MemberForm kind="founder" lang={lang} t={{ forms: t.forms, join: t.join }} title={fm.formTitle} successTitle={fm.successTitle} successText={fm.successText} />
+          ) : (
+            <ClosedPanel title={fm.closedTitle} text={fm.closedText} lang={lang} join={t.home.ctaJoin} volunteer={t.home.ctaVolunteer} />
+          )}
         </div>
       </Container>
     </>

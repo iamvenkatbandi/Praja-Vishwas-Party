@@ -200,3 +200,18 @@ export async function toggleTeamMember(fd: FormData) {
     audit(db, { actor: u.email, action: a.active ? "admin.activate" : "admin.suspend", target: a.email });
   });
 }
+
+/** Puts a member on the Founding members board directly, without the public form. */
+export async function makeFounder(fd: FormData) {
+  const u = await requireAdmin(["founder"]);
+  if (!can.manageForms(u)) return;
+  const id = String(fd.get("id"));
+  await tx((db) => {
+    const m = db.members.find((x) => x.id === id);
+    if (!m || m.kind.includes("founder")) return;
+    m.kind.push("founder");
+    m.founderStage ||= "registered";
+    m.updatedAt = now();
+    audit(db, { actor: u.email, action: "founder.invite", target: m.memberNo });
+  });
+}

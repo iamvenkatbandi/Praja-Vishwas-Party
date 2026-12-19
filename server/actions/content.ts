@@ -1,6 +1,7 @@
 import { redirect } from "../http";
 import { tx, audit, now, newId, type GrievanceStatus, type Post } from "../db";
 import { requireAdmin, can, inScope } from "../auth";
+import { applicableRoles, openRoleSlugs } from "../forms";
 
 const s = (v: FormDataEntryValue | null, max = 200) => String(v || "").trim().slice(0, max);
 
@@ -88,6 +89,7 @@ export async function saveSettings(fd: FormData) {
   if (!can.editContent(u)) return;
   await tx((db) => {
     db.settings = {
+      ...db.settings,
       noticeTe: s(fd.get("noticeTe"), 200) || undefined,
       noticeEn: s(fd.get("noticeEn"), 200) || undefined,
       founderQuoteTe: s(fd.get("founderQuoteTe"), 600) || undefined,
@@ -96,4 +98,25 @@ export async function saveSettings(fd: FormData) {
     audit(db, { actor: u.email, action: "settings.update" });
   });
   redirect("/admin/content?saved=1");
+}
+
+/* ---------- Application forms on/off ---------- */
+/** Opens or closes the Founding member form or one core team role's application form. */
+export async function setApplicationForm(fd: FormData) {
+  const u = await requireAdmin(["founder"]);
+  if (!can.manageForms(u)) return;
+  const form = String(fd.get("form") || "");
+  const open = fd.get("open") === "1";
+  if (form !== "founding" && !applicableRoles.includes(form)) return;
+  await tx((db) => {
+    const st = (db.settings ||= {});
+    if (form === "founding") st.foundingFormOpen = open;
+    else {
+      const set = new Set(openRoleSlugs(st.openRoles));
+      if (open) set.add(form);
+      else set.delete(form);
+      st.openRoles = applicableRoles.filter((r) => set.has(r));
+    }
+    audit(db, { actor: u.email, action: open ? "form.open" : "form.close", target: form });
+  });
 }
