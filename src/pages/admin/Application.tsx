@@ -4,7 +4,7 @@ import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { can } from "@/lib/roles";
 import { moveApplication, scoreApplication, addApplicationNote } from "@/actions";
-import { Card, PageHead, btn, input, fmtDate } from "./ui";
+import { Card, PageHead, btn, input, fmtDate, MobileStatus } from "./ui";
 import { stageCols, roleTitle } from "./stages";
 
 const criteria = [
@@ -27,7 +27,7 @@ export default function AppPage() {
         <div className="space-y-5">
           <Card title="Application">
             <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
-              <div><dt className="text-muted">Mobile</dt><dd className="font-medium">{a.mobile}</dd></div>
+              <div><dt className="text-muted">Mobile</dt><dd className="font-medium">{a.mobile}<MobileStatus mobile={a.mobile} verified={a.mobileVerified} /></dd></div>
               <div><dt className="text-muted">Email</dt><dd className="font-medium">{a.email || "—"}</dd></div>
               <div><dt className="text-muted">Area</dt><dd className="font-medium">{a.district}, {a.state}</dd></div>
               <div><dt className="text-muted">Voter ID</dt><dd className="font-medium">{a.epic || "—"}</dd></div>

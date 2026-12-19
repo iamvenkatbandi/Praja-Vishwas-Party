@@ -4,7 +4,7 @@ import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import en from "@/content/en";
 import { updateGrievance } from "@/actions";
-import { Badge, Card, PageHead, btn, fmtDate, grvBadge, input } from "./ui";
+import { Badge, Card, PageHead, btn, fmtDate, grvBadge, input, MobileStatus } from "./ui";
 
 const statusLabel = en.grievance.statusNames;
 const catLabel = en.grievance.categories as Record<string, string>;
@@ -26,7 +26,7 @@ export default function GrievanceDetail() {
             <p className="whitespace-pre-line text-[15px] leading-relaxed">{g.description}</p>
             <dl className="mt-6 grid sm:grid-cols-2 gap-4 text-sm">
               <div><dt className="text-muted">Name</dt><dd className="font-semibold">{g.name}</dd></div>
-              <div><dt className="text-muted">Mobile</dt><dd className="font-semibold">{g.mobile}</dd></div>
+              <div><dt className="text-muted">Mobile</dt><dd className="font-semibold">{g.mobile}<MobileStatus mobile={g.mobile} verified={g.mobileVerified} /></dd></div>
               <div><dt className="text-muted">Place</dt><dd className="font-semibold">{[g.village, g.mandal, g.district, g.state].filter(Boolean).join(", ")}</dd></div>
               <div><dt className="text-muted">Language</dt><dd className="font-semibold">{g.language === "te" ? "Telugu" : "English"}</dd></div>
             </dl>

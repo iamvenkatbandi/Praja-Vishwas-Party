@@ -10,6 +10,8 @@ export interface Member {
   kind: MemberKind[];
   name: string;
   mobile: string;
+  /** true = confirmed by SMS code or by a coordinator; false/missing = not confirmed yet. */
+  mobileVerified?: boolean;
   email?: string;
   dob?: string;
   gender?: string;
@@ -46,6 +48,7 @@ export interface Application {
   role: string;
   name: string;
   mobile: string;
+  mobileVerified?: boolean;
   email?: string;
   state: string;
   district: string;
@@ -195,6 +198,7 @@ export interface Grievance {
   ticketNo: string; // GRV-000001
   name: string;
   mobile: string;
+  mobileVerified?: boolean;
   state: string;
   district: string;
   mandal?: string;

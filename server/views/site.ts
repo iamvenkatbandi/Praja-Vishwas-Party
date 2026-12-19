@@ -1,3 +1,4 @@
+import { smsOn } from "../otp";
 import { getDict } from "@/lib/dict";
 import { isLocale, type Locale } from "@/lib/locales";
 import { allPosts, getSettings, publishedEvents } from "../content";
@@ -13,6 +14,8 @@ function lang(q: URLSearchParams): Locale {
 }
 
 export const siteViews = {
+  /** Whether forms ask for an SMS code (only once real SMS is set up). */
+  "site.formMode": async () => ({ sms: smsOn() }),
   /** Notice bar text edited in the control room. */
   "site.layout": async () => {
     const s = await getSettings();

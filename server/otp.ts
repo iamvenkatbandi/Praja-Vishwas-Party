@@ -14,6 +14,22 @@ const hash = (mobile: string, code: string) =>
   crypto.createHmac("sha256", pepper()).update(`${mobile}:${code}`).digest("hex");
 
 export const demoMode = () => !process.env.MSG91_AUTH_KEY;
+/** True once real SMS (MSG91) is set up. Until then forms skip the code step and numbers are confirmed by hand. */
+export const smsOn = () => !demoMode();
+
+/**
+ * Checks the mobile number of a form.
+ *  - SMS on: the one-time-code proof is required (verified = true), as before.
+ *  - SMS off: no code is asked; the record is saved with verified = false and a coordinator confirms the
+ *    number on WhatsApp or a call.
+ */
+export async function checkMobile(mobile: string, token: string | undefined): Promise<{ ok: boolean; verified: boolean }> {
+  if (smsOn()) {
+    const ok = !!token && (await consumeVerifiedToken(mobile, token));
+    return { ok, verified: ok };
+  }
+  return { ok: true, verified: false };
+}
 
 async function deliver(mobile: string, code: string) {
   if (demoMode()) return;

@@ -33,7 +33,7 @@ export const memberSchema = z
   .object({
     name: text(120).refine((s) => s.length >= 2, "name"),
     mobile: mobileSchema,
-    token: z.string().min(10, "otpFirst"),
+    token: z.string().max(100).optional(),
     email: z.union([z.literal(""), z.string().trim().email().max(160)]).optional(),
     dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "age").refine((d) => ageOn(d) >= 18 && ageOn(d) < 120, "age"),
     gender: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["female", "male", "other", "na"]).optional()),
@@ -60,7 +60,7 @@ export const applicationSchema = z
     role: z.string().min(1).max(40),
     name: text(120).refine((s) => s.length >= 2, "name"),
     mobile: mobileSchema,
-    token: z.string().min(10, "otpFirst"),
+    token: z.string().max(100).optional(),
     email: z.union([z.literal(""), z.string().trim().email().max(160)]).optional(),
     state: z.string().min(1, "state"),
     district: z.string(),
@@ -93,7 +93,7 @@ export const grievanceSchema = z
   .object({
     name: text(120).refine((s) => s.length >= 2, "name"),
     mobile: mobileSchema,
-    token: z.string().min(10, "otpFirst"),
+    token: z.string().max(100).optional(),
     state: z.string().min(1, "state"),
     district: z.string(),
     mandal: text(120).optional(),
