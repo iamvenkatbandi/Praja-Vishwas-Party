@@ -13,6 +13,7 @@ import SiteLayout from "@/pages/site/SiteLayout";
 import Home from "@/pages/site/Home";
 import About from "@/pages/site/About";
 import Contact from "@/pages/site/Contact";
+import ApplyForm from "@/pages/site/ApplyForm";
 import CoreTeam from "@/pages/site/CoreTeam";
 import Role from "@/pages/site/Role";
 import Events from "@/pages/site/Events";
@@ -122,6 +123,8 @@ const router = createBrowserRouter(
           <Route path="organisation/committees/:id" lazy={admin("Committee")} />
           <Route path="content" lazy={admin("Content")} />
           <Route path="forms" lazy={admin("Forms")} />
+          <Route path="forms/:id" lazy={admin("FormEdit")} />
+          <Route path="forms/:id/applications/:sid" lazy={admin("FormSubmission")} />
           <Route path="content/posts/:id" lazy={admin("EditPost")} />
           <Route path="membership-card" lazy={admin("MemberCards")} />
           <Route path="letterheads" lazy={admin("Letters")} />
@@ -132,6 +135,7 @@ const router = createBrowserRouter(
         <Route index element={<Home />} />
         <Route path="about" element={<About />} />
         <Route path="contact" element={<Contact />} />
+        <Route path="apply/:slug" element={<ApplyForm />} />
         <Route path="core-team" element={<CoreTeam />} />
         <Route path="core-team/:role" element={<Role />} />
         <Route path="events" element={<Events />} />

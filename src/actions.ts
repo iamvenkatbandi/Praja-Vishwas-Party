@@ -16,6 +16,7 @@ export const submitApplicationAction = a("submitApplicationAction");
 export const submitMessageAction = a("submitMessageAction");
 export const submitGrievanceAction = a("submitGrievanceAction");
 export const lookupGrievanceAction = a("lookupGrievanceAction");
+export const submitAppFormAction = a("submitAppFormAction");
 
 // Control room
 export const loginAction = a("loginAction");
@@ -33,8 +34,12 @@ export const updateGrievance = a("updateGrievance");
 export const savePost = a("savePost");
 export const deletePost = a("deletePost");
 export const saveSettings = a("saveSettings");
-export const setApplicationForm = a("setApplicationForm");
 export const makeFounder = a("makeFounder");
+export const saveAppForm = a("saveAppForm");
+export const setAppFormStatus = a("setAppFormStatus");
+export const deleteAppForm = a("deleteAppForm");
+export const setSubmissionStatus = a("setSubmissionStatus");
+export const addSubmissionNote = a("addSubmissionNote");
 export const saveEvent = a("saveEvent");
 export const assignTask = a("assignTask");
 export const setTaskStatus = a("setTaskStatus");

@@ -4,6 +4,7 @@ import * as content from "./content";
 import * as events from "./events";
 import * as org from "./org";
 import * as committees from "./committees";
+import * as appforms from "./appforms";
 import * as letters from "./letters";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
@@ -15,6 +16,12 @@ export const actions = {
   submitMessageAction: publicActions.submitMessageAction,
   submitGrievanceAction: publicActions.submitGrievanceAction,
   lookupGrievanceAction: publicActions.lookupGrievanceAction,
+  submitAppFormAction: appforms.submitAppFormAction,
+  saveAppForm: appforms.saveAppForm,
+  setAppFormStatus: appforms.setAppFormStatus,
+  deleteAppForm: appforms.deleteAppForm,
+  setSubmissionStatus: appforms.setSubmissionStatus,
+  addSubmissionNote: appforms.addSubmissionNote,
   ...admin,
   ...content,
   ...events,

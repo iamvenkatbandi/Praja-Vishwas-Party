@@ -291,3 +291,48 @@ export interface ChatMessage {
   body: string;
   at: string;
 }
+
+/* ---------- Application forms built in the control room ---------- */
+export type FormFieldType = "text" | "textarea" | "email" | "phone" | "number" | "date" | "url" | "select" | "radio" | "checkboxes";
+
+export interface FormField {
+  id: string;
+  label: string;
+  type: FormFieldType;
+  required: boolean;
+  /** Short help line under the question. */
+  help?: string;
+  /** Choices for select, radio and checkboxes. */
+  options?: string[];
+}
+
+/** An application form the team builds for any role. Each has its own public link while published. */
+export interface AppForm {
+  id: string;
+  /** Random part of the public link: /apply/<slug>. */
+  slug: string;
+  title: string;
+  description?: string;
+  fields: FormField[];
+  /** draft = not on the website yet; published = taking applications; closed = turned off. */
+  status: "draft" | "published" | "closed";
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt?: string;
+  closedAt?: string;
+}
+
+/** One person's application. Questions are copied in, so later edits to the form never change it. */
+export interface AppSubmission {
+  id: string;
+  formId: string;
+  refNo: string;
+  formTitle: string;
+  answers: { fieldId: string; label: string; type: FormFieldType; value: string | string[] }[];
+  consentAt: string;
+  status: "new" | "reviewed" | "shortlisted" | "selected" | "rejected";
+  notes: { at: string; by: string; text: string }[];
+  createdAt: string;
+  updatedAt: string;
+}
