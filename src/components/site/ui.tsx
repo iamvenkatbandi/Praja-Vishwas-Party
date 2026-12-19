@@ -74,3 +74,18 @@ export function Icon({ name, className = "size-6" }: { name: keyof typeof paths 
     </svg>
   );
 }
+
+/** Shown in place of a sign-up form the team has switched off: points people to Member and Volunteer. */
+export function ClosedPanel({ title, text, lang, join, volunteer }: { title: string; text: string; lang: string; join: string; volunteer: string }) {
+  return (
+    <div className="rounded-[32px] bg-white ring-1 ring-line p-8 md:p-10 shadow-xl shadow-teal-900/5">
+      <span className="grid place-items-center size-12 rounded-2xl bg-teal-50 text-teal-700"><Icon name="hands" /></span>
+      <h2 className="font-display mt-6 text-2xl md:text-3xl font-semibold">{title}</h2>
+      <p className="mt-3 text-lg text-muted leading-relaxed">{text}</p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <ButtonLink href={`/${lang}/join`}>{join}</ButtonLink>
+        <ButtonLink href={`/${lang}/volunteer`} variant="outline">{volunteer}</ButtonLink>
+      </div>
+    </div>
+  );
+}

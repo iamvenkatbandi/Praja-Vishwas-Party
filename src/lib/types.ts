@@ -234,6 +234,10 @@ export interface SiteSettings {
   noticeEn?: string;
   founderQuoteTe?: string;
   founderQuoteEn?: string;
+  /** Founding member sign-up form on the website. Off unless the team switches it on. */
+  foundingFormOpen?: boolean;
+  /** Core team roles (slugs) that take applications on the website. None unless the team switches them on. */
+  openRoles?: string[];
   /** Party chart committees already added from src/lib/org-plan.ts, so a removed one is not added back. */
   chartKeys?: string[];
   /** One-time changes already made to the live chart (see admin.orgchart). */

@@ -4,6 +4,7 @@ import { isLocale, type Locale } from "@/lib/locales";
 import { allPosts, getSettings, publishedEvents } from "../content";
 import { publicStats } from "../stats";
 import { notFound } from "../http";
+import { openRoleSlugs } from "../forms";
 
 /* Data for the public website. Only public fields leave the server. */
 
@@ -19,7 +20,13 @@ export const siteViews = {
   /** Notice bar text edited in the control room. */
   "site.layout": async () => {
     const s = await getSettings();
-    return { noticeTe: s.noticeTe || "", noticeEn: s.noticeEn || "" };
+    return {
+      noticeTe: s.noticeTe || "",
+      noticeEn: s.noticeEn || "",
+      // Which sign-up forms beyond Member and Volunteer are open (switched in the control room).
+      foundingOpen: !!s.foundingFormOpen,
+      openRoles: openRoleSlugs(s.openRoles),
+    };
   },
 
   "site.home": async (q: URLSearchParams) => {

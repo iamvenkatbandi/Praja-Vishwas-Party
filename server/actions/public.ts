@@ -1,12 +1,14 @@
 import { headers } from "../http";
 import { mobileSchema, memberSchema, applicationSchema, messageSchema, grievanceSchema } from "@/lib/validation";
 import { sendOtp, verifyOtp, checkMobile, smsOn } from "../otp";
+import { getSettings } from "../content";
+import { openRoleSlugs } from "../forms";
 import { tx, read, now, newId, referralCode, audit, type MemberKind, type GrievanceStatus } from "../db";
 
 export type ErrorKey =
   | "generic" | "name" | "mobile" | "otp" | "otpFirst" | "age" | "state" | "district"
   | "epic" | "consent" | "duplicate" | "rate" | "statement" | "decl" | "message"
-  | "grievance" | "category" | "notFound";
+  | "grievance" | "category" | "notFound" | "closed";
 
 const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "statement", "decl", "message", "grievance", "category", "notFound"];
 
@@ -70,6 +72,7 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
   const parsed = memberSchema.safeParse(formToObject(fd));
   if (!parsed.success) return { ok: false, ...firstError(parsed.error.issues) };
   const v = parsed.data;
+  if (v.kind === "founder" && !(await getSettings()).foundingFormOpen) return { ok: false, error: "closed" };
   if (v.kind === "founder" && !v.epic) return { ok: false, error: "epic", field: "epic" };
   const mob = await checkMobile(v.mobile, v.token);
   if (!mob.ok) return { ok: false, error: "otpFirst", field: "mobile" };
@@ -138,6 +141,7 @@ export async function submitApplicationAction(_: FormResult | null, fd: FormData
   const parsed = applicationSchema.safeParse(formToObject(fd));
   if (!parsed.success) return { ok: false, ...firstError(parsed.error.issues) };
   const v = parsed.data;
+  if (!openRoleSlugs((await getSettings()).openRoles).includes(v.role)) return { ok: false, error: "closed" };
   const mob = await checkMobile(v.mobile, v.token);
   if (!mob.ok) return { ok: false, error: "otpFirst", field: "mobile" };
   return tx((db) => {

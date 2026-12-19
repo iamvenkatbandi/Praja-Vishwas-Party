@@ -7,6 +7,7 @@ import { unreadTotal, staffOf, team } from "../chat";
 import { pathOf, seedBaseUnits, subtreeIds, unitLabels, childTypes } from "../org";
 import { notFound, redirect } from "../http";
 import type { Me } from "@/lib/roles";
+import { applicableRoles, openRoleSlugs } from "../forms";
 
 /*
  * Data for each control-room page. Each view checks the role, keeps to the person's
@@ -423,6 +424,20 @@ export const adminViews = {
       path,
       canEdit: mayEdit(u, c),
     };
+  },
+
+  "admin.forms": async () => {
+    const u = await requireAdmin(["founder"]);
+    if (!can.manageForms(u)) redirect("/admin");
+    return read((db) => {
+      const st = db.settings || {};
+      const open = openRoleSlugs(st.openRoles);
+      const forRole = (slug: string) => db.applications.filter((a) => a.role === slug).length;
+      return {
+        founding: { open: !!st.foundingFormOpen, count: db.members.filter((m) => m.kind.includes("founder")).length },
+        roles: applicableRoles.map((slug) => ({ slug, open: open.includes(slug), count: forRole(slug) })),
+      };
+    });
   },
 
   "admin.content": async () => {

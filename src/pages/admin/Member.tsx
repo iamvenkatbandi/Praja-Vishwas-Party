@@ -4,7 +4,7 @@ import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { can } from "@/lib/roles";
 import { states } from "@/lib/places";
-import { setMemberStatus, addMemberNote, setFounderStage, assignMemberUnit } from "@/actions";
+import { setMemberStatus, addMemberNote, setFounderStage, assignMemberUnit, makeFounder } from "@/actions";
 import { Badge, Card, PageHead, btn, input, fmtDate, MobileStatus } from "./ui";
 
 const founderStages = [
@@ -93,6 +93,15 @@ export default function MemberPage() {
                     {label}
                   </button>
                 ))}
+              </form>
+            </Card>
+          )}
+          {!m.kind.includes("founder") && can.manageForms(u) && (
+            <Card title="Founding member">
+              <p className="text-sm text-muted mb-3">Invite this member to be one of the first 100 founding members. They join the Founding members board at the first step.</p>
+              <form action={makeFounder}>
+                <input type="hidden" name="id" value={m.id} />
+                <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Add to Founding members</button>
               </form>
             </Card>
           )}
