@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
-  Activity, Award, BadgeCheck, Briefcase, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
+  Activity, Award, IdCard, FileText, BadgeCheck, Briefcase, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
   HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, MessagesSquare, Network, Newspaper, Search, ShieldCheck, Users, X,
   type LucideIcon,
 } from "lucide-react";
@@ -42,6 +42,8 @@ export default function Panel() {
     { href: "/admin/grievances", label: "Grievance desk", icon: LifeBuoy, group: "Party work", show: can.grievances(u), badge: counts.grv },
     { href: "/admin/content", label: "News and content", icon: Newspaper, group: "Outreach", show: can.editContent(u) },
     { href: "/admin/messages", label: "Messages", icon: Mail, group: "Outreach", show: can.seeMessages(u), badge: counts.msgs },
+    { href: "/admin/membership-card", label: "Membership card", icon: IdCard, group: "Documents", show: can.memberCards(u) },
+    { href: "/admin/letterheads", label: "Letterheads", icon: FileText, group: "Documents", show: can.letters(u) },
     { href: "/admin/team", label: "Team and roles", icon: ShieldCheck, group: "System", show: can.manageTeam(u) },
     { href: "/admin/audit", label: "Audit log", icon: Activity, group: "System", show: can.seeAudit(u) },
   ] satisfies Item[]).filter((i) => i.show) as Item[];

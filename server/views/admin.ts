@@ -24,6 +24,11 @@ function memberRow(u: AdminUser, m: Member) {
   return { id: m.id, memberNo: m.memberNo, name: m.name, mobile: mask(m.mobile, u), state: m.state, district: m.district, kind: m.kind, status: m.status, createdAt: m.createdAt };
 }
 
+/** What a membership card shows. */
+export function cardOf(m: Member) {
+  return { id: m.id, name: m.name, memberNo: m.memberNo, district: m.district, state: m.state, joined: m.createdAt, kind: m.kind, status: m.status };
+}
+
 const FOUNDER_SEAT = "pac-founder-seat";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
@@ -133,6 +138,7 @@ export const adminViews = {
         epic: m.epic && mask(m.epic, u),
         epicForCheck: can.verify(u) ? m.epic : undefined,
       },
+      card: cardOf(m),
       referred: db.members.filter((x) => x.referredBy === m.referralCode).length,
       unitPath: pathOf(db.units, m.unitId).map((x) => x.name).join(" / "),
       unitChoices: db.units
@@ -454,6 +460,29 @@ export const adminViews = {
     const p = await read((db) => db.posts.find((x) => x.id === id));
     if (!p) notFound();
     return { post: p };
+  },
+
+  /** One member's membership card. Holds no phone, email or voter ID number. */
+  "admin.card": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.memberCards(u)) redirect("/admin");
+    const id = str(q, "id");
+    if (!id) return { card: null };
+    const m = await read((db) => db.members.find((x) => x.id === id));
+    if (!m || !inScope(u, m)) notFound();
+    return { card: cardOf(m) };
+  },
+
+  /** Letters kept on the letterhead, newest first, and the contact lines printed at the foot. */
+  "admin.letters": async () => {
+    const u = await requireAdmin();
+    if (!can.letters(u)) redirect("/admin");
+    return read((db) => ({
+      letters: [...db.letters].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      letterhead: db.settings?.letterhead || {},
+      canManage: can.manageLetters(u),
+      signName: u.name,
+    }));
   },
 
   "admin.teamRoom": async () => {

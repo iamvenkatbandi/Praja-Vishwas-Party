@@ -242,6 +242,32 @@ export interface SiteSettings {
   chartKeys?: string[];
   /** One-time changes already made to the live chart (see admin.orgchart). */
   chartFixes?: string[];
+  /** Contact lines printed at the foot of every letterhead. Empty = not printed. */
+  letterhead?: LetterheadDetails;
+}
+
+export interface LetterheadDetails {
+  address?: string;
+  phone?: string;
+  email?: string;
+  website?: string;
+}
+
+/** A letter written on the party letterhead in the control room. The PDF is drawn again from this text on each download. */
+export interface Letter {
+  id: string;
+  refNo: string; // PVP/2026/0001
+  date: string; // YYYY-MM-DD
+  to: string; // address block, several lines
+  subject: string;
+  body: string; // paragraphs separated by blank lines
+  closing: string; // "Yours sincerely,"
+  signName: string;
+  signTitle: string;
+  createdBy: string;
+  updatedBy?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ChatMessage {

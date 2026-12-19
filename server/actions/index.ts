@@ -4,6 +4,7 @@ import * as content from "./content";
 import * as events from "./events";
 import * as org from "./org";
 import * as committees from "./committees";
+import * as letters from "./letters";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
 export const actions = {
@@ -25,6 +26,9 @@ export const actions = {
   assignSeat: committees.assignSeat,
   addSeat: committees.addSeat,
   removeSeat: committees.removeSeat,
+  saveLetter: letters.saveLetter,
+  deleteLetter: letters.deleteLetter,
+  saveLetterhead: letters.saveLetterhead,
 };
 
 export type Actions = typeof actions;
