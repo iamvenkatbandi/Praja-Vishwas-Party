@@ -4,8 +4,9 @@ import { isLocale, type Locale } from "@/lib/locales";
 import { allPosts, getSettings, publishedEvents } from "../content";
 import { publicStats } from "../stats";
 import { notFound } from "../http";
+import { currentAdmin } from "../auth";
 import { read } from "../db";
-import { openRoleSlugs } from "../forms";
+import { foundingFormOpen, openRoleSlugs } from "../forms";
 
 /* Data for the public website. Only public fields leave the server. */
 
@@ -46,7 +47,7 @@ export const siteViews = {
       noticeTe: s.noticeTe || "",
       noticeEn: s.noticeEn || "",
       // Which sign-up forms beyond Member and Volunteer are open (switched in the control room).
-      foundingOpen: !!s.foundingFormOpen,
+      foundingOpen: foundingFormOpen(s.foundingFormOpen),
       openRoles: openRoleSlugs(s.openRoles),
     };
   },
@@ -71,6 +72,21 @@ export const siteViews = {
     const p = (await allPosts(l, getDict(l).posts)).find((x) => x.slug === q.get("slug"));
     if (!p) notFound();
     return { post: p };
+  },
+
+  /** A form built in the control room, by its link. Drafts show only to signed-in staff (preview). */
+  "site.appForm": async (q: URLSearchParams) => {
+    const slug = q.get("slug") || "";
+    const f = await read((db) => db.appForms.find((x) => x.slug === slug)).catch(() => undefined);
+    if (!f) notFound();
+    if (f.status === "draft" && !(await currentAdmin())) notFound();
+    return {
+      slug: f.slug,
+      title: f.title,
+      description: f.description || "",
+      status: f.status,
+      fields: f.status === "closed" ? [] : f.fields,
+    };
   },
 
   "site.events": async () => {

@@ -254,6 +254,8 @@ const en = {
       category: "Please choose what the problem is about.",
       notFound: "We could not find a complaint with that number and mobile.",
       closed: "This form is closed right now. You can still join as a member or a volunteer.",
+      required: "Please answer this question.",
+      invalid: "This answer does not look right. Please check it.",
     },
   },
   join: {
@@ -310,6 +312,13 @@ const en = {
     title: "Apply",
     successTitle: "Application received.",
     successText: "Thank you. We will review your application and reply within 14 days. Your application number is",
+    kicker: "Application",
+    consent: "I confirm these details are true, and I agree that Praja Vishwas Party may use them to review my application and contact me.",
+    preview: "Preview: this form is not published yet, so only staff can see it.",
+    closedTitle: "This application form is closed.",
+    closedText: "We are no longer taking applications through this form. You can still join as a member or a volunteer.",
+    choose: "Choose one",
+    refLabel: "Your application number",
   },
   news: {
     kicker: "News and press",

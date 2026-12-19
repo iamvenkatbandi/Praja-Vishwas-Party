@@ -7,9 +7,9 @@ import { SANS, SERIF, TELUGU_SERIF, colors as c, ensureFonts, fmtLongDate, loadI
  */
 
 export const A4 = { w: 2480, h: 3508, mmW: 210, mmH: 297 };
-const LEFT = 210;
-const RIGHT = A4.w - 210;
-const WIDTH = RIGHT - LEFT;
+export const LEFT = 210;
+export const RIGHT = A4.w - 210;
+export const WIDTH = RIGHT - LEFT;
 const TOP = 620; // first line of text, under the heading
 const BOTTOM = A4.h - 360; // last line of text, above the foot
 
@@ -29,8 +29,8 @@ export interface LetterText {
 }
 
 /** One line of the page. Text lines are drawn by renderLetter; table rows bring their own paint. A row of a table carries the table's heading row, to repeat it on a new page. */
-type Line = { text: string; font: string; color?: string; lh: number; right?: string; center?: boolean; paint?: (ctx: CanvasRenderingContext2D, y: number) => void; header?: Line };
-type Group = { lines: Line[]; gap: number; keep?: boolean };
+export type Line = { text: string; font: string; color?: string; lh: number; right?: string; center?: boolean; paint?: (ctx: CanvasRenderingContext2D, y: number) => void; header?: Line };
+export type Group = { lines: Line[]; gap: number; keep?: boolean };
 
 const BODY = `400 46px ${SANS}`;
 const BOLD = `600 46px ${SANS}`;
@@ -134,10 +134,10 @@ function tableLines(ctx: CanvasRenderingContext2D, t: LetterTable): Line[] {
   return [header, ...people.map((r, i) => ({ ...makeRow([...(t.serial ? [String(i + 1)] : []), ...r], false, i % 2 === 1), header }))];
 }
 
-type Placed = { line: Line; y: number };
+export type Placed = { line: Line; y: number };
 
 /** Puts the lines on pages. A group marked keep is never split across pages. */
-function paginate(groups: Group[]): Placed[][] {
+export function paginate(groups: Group[]): Placed[][] {
   const pages: Placed[][] = [[]];
   let y = TOP;
   for (const g of groups) {
@@ -167,7 +167,7 @@ function paginate(groups: Group[]): Placed[][] {
   return pages;
 }
 
-function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string) {
+export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string) {
   const W = A4.w;
   const H = A4.h;
   ctx.fillStyle = "#fff";

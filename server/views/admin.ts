@@ -7,7 +7,6 @@ import { unreadTotal, staffOf, team } from "../chat";
 import { pathOf, seedBaseUnits, subtreeIds, unitLabels, childTypes } from "../org";
 import { notFound, redirect } from "../http";
 import type { Me } from "@/lib/roles";
-import { applicableRoles, openRoleSlugs } from "../forms";
 
 /*
  * Data for each control-room page. Each view checks the role, keeps to the person's
@@ -432,18 +431,51 @@ export const adminViews = {
     };
   },
 
+  /** Application forms built in the control room, newest first, with how many people applied. */
   "admin.forms": async () => {
-    const u = await requireAdmin(["founder"]);
-    if (!can.manageForms(u)) redirect("/admin");
+    const u = await requireAdmin();
+    if (!can.seeApplicants(u)) redirect("/admin");
+    return read((db) => ({
+      canManage: can.manageForms(u),
+      forms: [...db.appForms]
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((f) => ({
+          id: f.id, slug: f.slug, title: f.title, status: f.status, questions: f.fields.length, updatedAt: f.updatedAt,
+          applications: db.appSubmissions.filter((x) => x.formId === f.id).length,
+          unread: db.appSubmissions.filter((x) => x.formId === f.id && x.status === "new").length,
+        })),
+    }));
+  },
+
+  /** One form with its questions and every application sent through it (for the list and the PDFs). */
+  "admin.form": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.seeApplicants(u)) redirect("/admin");
+    const id = str(q, "id");
+    if (id === "new") {
+      if (!can.manageForms(u)) redirect("/admin/forms");
+      return { form: null, submissions: [], canManage: true, letterhead: await read((db) => db.settings?.letterhead || {}) };
+    }
     return read((db) => {
-      const st = db.settings || {};
-      const open = openRoleSlugs(st.openRoles);
-      const forRole = (slug: string) => db.applications.filter((a) => a.role === slug).length;
+      const form = db.appForms.find((f) => f.id === id);
+      if (!form) notFound();
       return {
-        founding: { open: !!st.foundingFormOpen, count: db.members.filter((m) => m.kind.includes("founder")).length },
-        roles: applicableRoles.map((slug) => ({ slug, open: open.includes(slug), count: forRole(slug) })),
+        form,
+        canManage: can.manageForms(u),
+        submissions: db.appSubmissions.filter((x) => x.formId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        letterhead: db.settings?.letterhead || {},
       };
     });
+  },
+
+  "admin.formSubmission": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.seeApplicants(u)) redirect("/admin");
+    const id = str(q, "id");
+    const sub = await read((db) => db.appSubmissions.find((x) => x.id === id));
+    if (!sub) notFound();
+    await tx((db) => audit(db, { actor: u.email, action: "appsubmission.view", target: sub.refNo }));
+    return read((db) => ({ submission: sub, formSlug: db.appForms.find((f) => f.id === sub.formId)?.slug || "", letterhead: db.settings?.letterhead || {} }));
   },
 
   "admin.content": async () => {
