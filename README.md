@@ -77,7 +77,7 @@ Everything is made in the browser of the person using it; the server only keeps 
 
 - **Voice:** each line goes from the browser to the free Hugging Face Space `maya-research/maya2-native-studio` (Maya 2 Native, Apache 2.0). A recording or an audio file works too.
 - **Studio man's lips:** the voice and his picture go to the Space `hugging-apps/leaptalk-talking-head` (LeapTalk, Apache 2.0).
-- Both Spaces belong to others and have a small free allowance per internet connection per day. They can change or stop. Recording your own voice over the masked man needs neither.
+- Both Spaces belong to others and have a small free allowance per internet connection per day. A free Hugging Face key with no permissions, pasted on the page and kept in that browser, gives more. The services can change or stop. Recording your own voice over the masked man needs neither.
 - **Masked man:** ready-made AI clips in `public/studio/`; his mouth is covered, so they fit any words.
 - **Label:** every video has a band over the top 10% of the picture saying it is AI-generated, as the Election Commission's October 2025 advisory asks. It cannot be switched off; only real footage with a real voice goes without it.
 - Voices and own footage are kept in that browser only (IndexedDB), so a script opened on another computer needs its voice made again.

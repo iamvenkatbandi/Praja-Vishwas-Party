@@ -16,11 +16,20 @@ export const voices = [
   { id: "Vasant", label: "Vasant (older man, steady)" },
 ];
 
+const KEY = "pvp.studio.hfKey";
+/** An optional key from the person's own free Hugging Face account, for more free time. Kept in this browser only, never on our server. */
+export const savedKey = () => localStorage.getItem(KEY) || "";
+export function saveKey(key: string) {
+  if (key) localStorage.setItem(KEY, key);
+  else localStorage.removeItem(KEY);
+  clients.clear();
+}
+
 const clients = new Map<string, Promise<Client>>();
 function connect(space: { id: string; url: string }) {
   let c = clients.get(space.id);
   if (!c) {
-    c = import("@gradio/client").then((g) => g.Client.connect(space.url));
+    c = import("@gradio/client").then((g) => g.Client.connect(space.url, savedKey().startsWith("hf_") ? { token: savedKey() as `hf_${string}` } : {}));
     c.catch(() => clients.delete(space.id));
     clients.set(space.id, c);
   }
@@ -30,7 +39,7 @@ function connect(space: { id: string; url: string }) {
 /** Turns what a Space answers into something the person can act on. */
 function explain(e: unknown, what: string): Error {
   const m = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String(e.message) : String(e);
-  if (/quota|exceeded/i.test(m)) return new Error(`Today's free ${what} time on this internet connection is used up. Try again tomorrow, or use your own recording.`);
+  if (/quota|exceeded/i.test(m)) return new Error(`Today's free ${what} time is used up. The lines already made are kept. Add a free Hugging Face key under "Voice", try again tomorrow, or record the rest yourself.`);
   if (/fetch|network|connect|resolve|metadata|config/i.test(m)) return new Error(`The free ${what} service is not answering. Try again in a few minutes, or use your own recording.`);
   return new Error(`The free ${what} service could not do this: ${m}`);
 }

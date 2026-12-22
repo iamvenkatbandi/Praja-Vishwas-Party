@@ -7,7 +7,7 @@ import type { VideoLine, VideoProject, VideoSettings } from "@/lib/types";
 import { deleteVideo, recordVideoExport, saveVideo } from "@/actions";
 import { download, fileSafe } from "./docs/canvas";
 import { cleanSpeech, wav, RATE } from "./studio/audio";
-import { MAX_TALK_SECONDS, moveLips, speak, voices } from "./studio/spaces";
+import { MAX_TALK_SECONDS, moveLips, savedKey, saveKey, speak, voices } from "./studio/spaces";
 import { drop, find, keep, type TalkClip, type Take } from "./studio/store";
 import { labelOf, makeVideo, preview, studioFace, type Look, type Made } from "./studio/render";
 import { Card, PageHead, btn, cx, fmtDate, input, primary, secondary, table } from "./ui";
@@ -121,7 +121,7 @@ const fresh = (): VideoSettings & { title: string; lines: VideoLine[] } => ({
 
 const presenters = [
   { id: "masked", name: "Masked man", note: "Works with any words", img: "/studio/masked.jpg" },
-  { id: "studio", name: "Studio man", note: "Lips move with the voice", img: "/studio/studio-man-thumb.jpg" },
+  { id: "studio", name: "Studio man", note: "Lips move with the voice (trial)", img: "/studio/studio-man-thumb.jpg" },
   { id: "own", name: "My own", note: "A picture or clip from this computer", img: "" },
 ] as const;
 
@@ -344,9 +344,10 @@ function Editor({ project, onSaved }: { project: VideoProject | null; onSaved: (
             </select>
           </label>
           <p className="mt-2 text-[13px] text-muted">
-            The lines are sent to a free public voice service (Maya 2, on Hugging Face) to be read out. It gives each internet connection a few minutes a day.
+            The lines are sent to a free public voice service (Maya 2, on Hugging Face) to be read out. It gives each internet connection a small free amount a day.
             A line you record yourself or load from a file is not sent anywhere, unless the studio man speaks it.
           </p>
+          <KeyField />
           <button type="button" disabled={!missing.length} onClick={makeVoices} className={`${btn} ${secondary} mt-3`}>
             <Wand2 className="h-4 w-4" /> {missing.length ? `Make the voice for ${missing.length} line${missing.length > 1 ? "s" : ""}` : spoken.length ? "All lines have a voice" : "Write a line first"}
           </button>
@@ -470,6 +471,33 @@ async function same(a: Blob, b: Blob) {
   if (a.size !== b.size) return false;
   const [x, y] = await Promise.all([a, b].map(async (z) => new Uint8Array(await z.arrayBuffer())));
   return x.every((n, i) => n === y[i]);
+}
+
+function KeyField() {
+  const [key, setKey] = useState(savedKey);
+  return (
+    <details className="mt-3 rounded-lg border border-line bg-surface p-3 text-sm">
+      <summary className="cursor-pointer font-semibold text-ink">{key ? "Your free Hugging Face key is in use" : "Get more free time a day"}</summary>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] text-muted">
+        <li>Make a free account at <a href="https://huggingface.co/join" target="_blank" rel="noopener noreferrer" className="font-semibold text-teal-700 underline">huggingface.co</a>.</li>
+        <li>Open <a href="https://huggingface.co/settings/tokens/new?tokenType=fineGrained" target="_blank" rel="noopener noreferrer" className="font-semibold text-teal-700 underline">new token</a>, choose &ldquo;Fine-grained&rdquo;, tick no permissions, and create it.</li>
+        <li>Paste it here. It stays in this browser and is sent only to the two free services, so never use a key that has permissions.</li>
+      </ol>
+      <input
+        type="password"
+        autoComplete="off"
+        aria-label="Hugging Face key"
+        placeholder="hf_…"
+        value={key}
+        onChange={(e) => {
+          const k = e.target.value.trim();
+          setKey(k);
+          saveKey(k);
+        }}
+        className={field}
+      />
+    </details>
+  );
 }
 
 function PasteScript({ onAdd }: { onAdd: (l: VideoLine[]) => void }) {
