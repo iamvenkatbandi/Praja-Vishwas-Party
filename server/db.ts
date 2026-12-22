@@ -9,7 +9,7 @@ import crypto from "node:crypto";
  * All callers go through this module, so the swap touches one file.
  */
 
-import type { Member, Application, Message, Otp, AuditEntry, AdminUser, OrgUnit, PartyEvent, VolunteerTask, Grievance, Post, SiteSettings, ChatMessage, Committee, Letter, AppForm, AppSubmission } from "@/lib/types";
+import type { Member, Application, Message, Otp, AuditEntry, AdminUser, OrgUnit, PartyEvent, VolunteerTask, Grievance, Post, SiteSettings, ChatMessage, Committee, Letter, AppForm, AppSubmission, VideoProject } from "@/lib/types";
 
 export * from "@/lib/types";
 
@@ -31,13 +31,14 @@ interface DB {
   letters: Letter[];
   appForms: AppForm[];
   appSubmissions: AppSubmission[];
+  videos: VideoProject[];
   chat: ChatMessage[]; // local file store only; Postgres uses table pvp.chat
 }
 
 const empty = (): DB => ({
   members: [], applications: [], messages: [], otps: [], audit: [], admins: [],
   counters: { member: 0, application: 0, grievance: 0 },
-  units: [], committees: [], events: [], tasks: [], grievances: [], posts: [], letters: [], appForms: [], appSubmissions: [], settings: {}, chat: [],
+  units: [], committees: [], events: [], tasks: [], grievances: [], posts: [], letters: [], appForms: [], appSubmissions: [], videos: [], settings: {}, chat: [],
 });
 const collections = Object.keys(empty()) as (keyof DB)[];
 

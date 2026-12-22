@@ -282,6 +282,41 @@ export interface Letter {
   updatedAt: string;
 }
 
+/** One spoken line of a video: the Telugu that is read out and shown, and an optional English caption. */
+export interface VideoLine {
+  id: string;
+  te: string;
+  en: string;
+}
+
+/** What a video looks like, apart from its lines. */
+export interface VideoSettings {
+  /** masked = masked man clips; studio = studio man whose lips are moved to the voice; own = the user's own picture or clip. */
+  presenter: "masked" | "studio" | "own";
+  format: "vertical" | "square";
+  voice: string;
+  /** Own footage that is real, not AI-made. Changes the wording of the label. */
+  realFootage?: boolean;
+  /** Who made the video, written inside the file. */
+  madeBy: string;
+  endCard: boolean;
+  endTitle: string;
+  endText: string;
+  endAction: string;
+}
+
+/** A video script in the Video studio. Sound and picture stay in the browser of the person making it. */
+export interface VideoProject extends VideoSettings {
+  id: string;
+  title: string;
+  lines: VideoLine[];
+  /** Every time a video was made from this script (a record of AI-made material, as the ECI asks parties to keep). */
+  exports: { at: string; by: string; seconds: number; label: string }[];
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ChatMessage {
   id: string;
   room: string;

@@ -58,3 +58,6 @@ export const removeSeat = a("removeSeat");
 export const saveLetter = a("saveLetter");
 export const deleteLetter = a("deleteLetter");
 export const saveLetterhead = a("saveLetterhead");
+export const saveVideo = a("saveVideo");
+export const deleteVideo = a("deleteVideo");
+export const recordVideoExport = a("recordVideoExport");
