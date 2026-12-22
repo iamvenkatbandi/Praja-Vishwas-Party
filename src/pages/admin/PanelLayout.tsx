@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
   Activity, Award, IdCard, FileText, BadgeCheck, Briefcase, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
-  HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, MessagesSquare, Network, Newspaper, Search, ShieldCheck, Users, X,
+  HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, ShieldCheck, Users, X,
   type LucideIcon,
 } from "lucide-react";
 import Image from "@/components/Image";
@@ -41,6 +41,7 @@ export default function Panel() {
     { href: "/admin/events", label: "Events", icon: CalendarDays, group: "Party work", show: can.manageEvents(u) },
     { href: "/admin/grievances", label: "Grievance desk", icon: LifeBuoy, group: "Party work", show: can.grievances(u), badge: counts.grv },
     { href: "/admin/content", label: "News and content", icon: Newspaper, group: "Outreach", show: can.editContent(u) },
+    { href: "/admin/video-studio", label: "Video studio", icon: Clapperboard, group: "Outreach", show: can.makeVideos(u) },
     { href: "/admin/messages", label: "Messages", icon: Mail, group: "Outreach", show: can.seeMessages(u), badge: counts.msgs },
     { href: "/admin/membership-card", label: "Membership card", icon: IdCard, group: "Documents", show: can.memberCards(u) },
     { href: "/admin/letterheads", label: "Letterheads", icon: FileText, group: "Documents", show: can.letters(u) },

@@ -41,6 +41,8 @@ export const can = {
   memberCards: (u: U) => u.role !== "recruitment_panel",
   /** Write, keep and download letters on the party letterhead. */
   letters: (u: U) => ["founder", "state_coordinator"].includes(u.role),
+  /** Write scripts and make videos in the Video studio. */
+  makeVideos: (u: U) => u.role === "founder",
   /** Delete a stored letter, and change the contact lines at the foot of the letterhead. */
   manageLetters: (u: U) => u.role === "founder",
 };

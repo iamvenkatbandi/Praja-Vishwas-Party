@@ -38,6 +38,7 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | Grievance desk | Public complaints with ticket numbers; status, public updates the person can see, internal notes |
 | Membership card | Preview the card design and any member's own card, with a QR code that opens the website's membership check (/verify/MEMBER-NO); download a PNG for WhatsApp or a print PDF once the member is verified |
 | Letterheads | Write a letter, or an appointment order with an adjustable table of people and positions, on the party letterhead with a live A4 preview, save it with a reference number (PVP/2026/0001), download the PDF; every saved letter is kept and can be downloaded again |
+| Video studio | Founder only. Type a Telugu script, get a Telugu voice (or record your own), and make a captioned video with the masked presenter, the studio man or your own footage. The video is put together in the browser, so it costs nothing; see "Video studio" below |
 | News and content | Write news posts and change the notice bar and founder's message without a developer |
 
 Roles: Founder, State coordinator, District coordinator, Verification officer, Recruitment panel.
@@ -69,6 +70,17 @@ npm run typecheck
 
 This launch-phase design suits tens of thousands of records. When membership grows beyond that,
 move to the normalised tables in `supabase/future-normalised-schema.sql`.
+
+## Video studio
+
+Everything is made in the browser of the person using it; the server only keeps the scripts and a record of each video made.
+
+- **Voice:** each line goes from the browser to the free Hugging Face Space `maya-research/maya2-native-studio` (Maya 2 Native, Apache 2.0). A recording or an audio file works too.
+- **Studio man's lips:** the voice and his picture go to the Space `hugging-apps/leaptalk-talking-head` (LeapTalk, Apache 2.0).
+- Both Spaces belong to others and have a small free allowance per internet connection per day. A free Hugging Face key with no permissions, pasted on the page and kept in that browser, gives more. The services can change or stop. Recording your own voice over the masked man needs neither.
+- **Masked man:** ready-made AI clips in `public/studio/`; his mouth is covered, so they fit any words.
+- **Label:** every video has a band over the top 10% of the picture saying it is AI-generated, as the Election Commission's October 2025 advisory asks. It cannot be switched off; only real footage with a real voice goes without it.
+- Voices and own footage are kept in that browser only (IndexedDB), so a script opened on another computer needs its voice made again.
 
 ## Before going live (checklist)
 

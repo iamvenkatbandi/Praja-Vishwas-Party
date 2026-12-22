@@ -517,6 +517,13 @@ export const adminViews = {
     }));
   },
 
+  /** Video scripts, newest change first. */
+  "admin.videos": async () => {
+    const u = await requireAdmin();
+    if (!can.makeVideos(u)) redirect("/admin");
+    return read((db) => ({ videos: [...db.videos].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) }));
+  },
+
   "admin.teamRoom": async () => {
     const u = await requireAdmin();
     return {
