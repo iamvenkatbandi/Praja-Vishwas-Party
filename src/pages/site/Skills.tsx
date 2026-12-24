@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router";
 import { usePage } from "@/lib/page";
 import { SiteMeta } from "@/components/Meta";
 import { Container, PageHero } from "@/components/site/ui";
-import { Check, Field, FormCard, Honeypot, inputCls, OtpField, PlaceFields, Submit, Success, useKeepValuesSubmit, useShowResult } from "@/components/forms/fields";
+import { Check, Field, FormCard, Honeypot, inputCls, Mark, OtpField, PlaceFields, Submit, Success, useKeepValuesSubmit, useShowResult } from "@/components/forms/fields";
 import { submitSkillsAction, type FormResult } from "@/actions";
 import { skillsText } from "@/content/skills";
 
@@ -45,9 +45,9 @@ export default function Skills() {
   );
   const pick = (name: string, label: string, list: Record<string, string>, opts: { hint?: string; type?: "radio" | "checkbox"; required?: boolean } = {}) => (
     <fieldset className="space-y-3">
-      <legend className="flex w-full items-baseline justify-between gap-3 text-[15px] font-semibold text-ink">
+      <legend className="flex w-full flex-wrap items-baseline gap-x-2 text-[15px] font-semibold text-ink">
         {label}
-        <span className="text-[12px] font-normal text-muted">{opts.required ? f.required : f.optional}</span>
+        <Mark f={f} optional={!opts.required} />
       </legend>
       {opts.hint && <p className="text-[13px] text-muted">{opts.hint}</p>}
       <div className={`grid gap-2 ${opts.type === "radio" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>

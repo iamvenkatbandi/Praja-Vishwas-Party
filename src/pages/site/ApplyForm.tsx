@@ -5,7 +5,7 @@ import { useView } from "@/lib/api";
 import { SiteMeta } from "@/components/Meta";
 import { ClosedPanel, Container, PageHero } from "@/components/site/ui";
 import { submitAppFormAction, type FormResult } from "@/actions";
-import { Check, Field, FormCard, Honeypot, inputCls, Submit, Success, useKeepValuesSubmit } from "@/components/forms/fields";
+import { Check, Field, FormCard, Honeypot, inputCls, Mark, Submit, Success, useKeepValuesSubmit } from "@/components/forms/fields";
 import type { FormField } from "@/lib/types";
 
 /** A form built in the control room, reached by its own link (/apply/<code>). */
@@ -91,9 +91,9 @@ function Question({ q, f, choose, error }: { q: FormField; f: Parameters<typeof 
   if (q.type === "radio" || q.type === "checkboxes") {
     return (
       <fieldset className="space-y-3">
-        <legend className="flex w-full items-baseline justify-between gap-3 text-[15px] font-semibold text-ink">
+        <legend className="flex w-full flex-wrap items-baseline gap-x-2 text-[15px] font-semibold text-ink">
           {q.label}
-          <span className="text-[12px] font-normal text-muted">{q.required ? f.required : f.optional}</span>
+          <Mark f={f} optional={!q.required} />
         </legend>
         {q.help && <p className="text-[13px] text-muted">{q.help}</p>}
         <div className="grid sm:grid-cols-2 gap-2">

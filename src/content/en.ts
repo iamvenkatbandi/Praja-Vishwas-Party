@@ -134,6 +134,9 @@ const en = {
   forms: {
     required: "Required",
     optional: "Optional",
+    requiredPart: "Details we need",
+    optionalPart: "Optional details",
+    optionalPartHint: "You can leave any of these empty.",
     fullName: "Full name",
     fullNameHint: "As written on your voter ID",
     mobile: "Mobile number",

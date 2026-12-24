@@ -11,7 +11,7 @@ export type ErrorKey =
   | "epic" | "consent" | "duplicate" | "rate" | "message"
   | "grievance" | "category" | "notFound" | "closed" | "required" | "invalid" | "referral" | "memberMatch" | "email" | "contactWay" | "photo" | "photoConsent" | "photoOff";
 
-const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "message", "grievance", "category", "notFound", "email", "contactWay"];
+const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "message", "grievance", "category", "notFound", "email", "contactWay", "required"];
 
 function firstError(issues: { message: string; path: PropertyKey[] }[]): { error: ErrorKey; field?: string } {
   const i = issues[0];

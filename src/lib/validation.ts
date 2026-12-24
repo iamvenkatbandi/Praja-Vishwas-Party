@@ -34,7 +34,7 @@ export const memberSchema = z
     name: text(120).refine((s) => s.length >= 2, "name"),
     mobile: mobileSchema,
     token: z.string().max(100).optional(),
-    email: z.union([z.literal(""), z.string().trim().email().max(160)]).optional(),
+    email: z.string().trim().max(160, "email").refine((s) => s === "" || z.email().safeParse(s).success, "email").optional(),
     dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "age").refine((d) => ageOn(d) >= 18 && ageOn(d) < 120, "age"),
     gender: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["female", "male", "other", "na"]).optional()),
     state: z.string().min(1, "state"),
@@ -52,6 +52,7 @@ export const memberSchema = z
     kind: z.enum(["member", "volunteer"]),
     website: z.string().max(0).optional(), // honeypot
   })
+  .refine((v) => v.kind !== "volunteer" || v.hours, { path: ["hours"], message: "required" })
   .and(placeSchema);
 
 export const messageSchema = z.object({
