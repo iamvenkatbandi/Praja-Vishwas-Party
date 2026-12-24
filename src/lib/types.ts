@@ -1,5 +1,5 @@
 /* Record shapes shared by the server and the browser. */
-import type { ReleaseKind, Verdict } from "@/content/factcheck";
+import type { Media, ReleaseKind, Verdict } from "@/content/factcheck";
 
 export type MemberKind = "member" | "founder" | "volunteer";
 export type VerifyStatus = "pending" | "verified" | "needs_info" | "rejected";
@@ -499,6 +499,7 @@ export type FactStatus = "draft" | "ready" | "published";
 /** The parts of a release that the person writes. An empty language shows the other one in its place. */
 export interface FactFields {
   kind: ReleaseKind;
+  media: Media; // what was checked; not shown for plain information
   verdict: Verdict; // not shown for plain information
   title: Bilingual;
   claim: Bilingual;

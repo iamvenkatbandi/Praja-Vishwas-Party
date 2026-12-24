@@ -137,7 +137,7 @@ export function FactCheckPage() {
       <SiteMeta title={f.title} description={f.truth || f.points[0]} />
       <Container className="max-w-3xl">
         <Link href={`/${lang}/fact-check`} className="font-semibold text-teal-700">← {t.back}</Link>
-        <div className="mt-10"><Kicker>{t.kinds[f.kind]}</Kicker></div>
+        <div className="mt-10"><Kicker>{t.kinds[f.kind]}{checked ? `: ${t.media[f.media]}` : ""}</Kicker></div>
         <h1 className="font-display mt-4 text-balance text-4xl font-semibold tracking-tight md:text-5xl">{f.title}</h1>
         <p className="mt-4 text-muted"><time dateTime={f.date}>{fmtDay(f.date, lang)}</time> · {f.refNo}</p>
 

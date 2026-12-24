@@ -4,12 +4,12 @@ import { FileDown, ImageDown, Plus, X } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { deleteFactCheck, saveFactCheck } from "@/actions";
-import { factText, releaseKinds, verdictColors, verdictKeys, type ReleaseKind, type Verdict } from "@/content/factcheck";
+import { factText, mediaKeys, releaseKinds, verdictColors, verdictKeys, type Media, type ReleaseKind, type Verdict } from "@/content/factcheck";
 import { useView } from "@/lib/api";
 import type { FactFields, FactStatus } from "@/lib/types";
 import BodyEditor from "./BodyEditor";
 import { download, toBlob } from "./docs/canvas";
-import { cardLooks, drawFactCard, type CardLook, type CardShape, type FactCard } from "./docs/factCard";
+import { drawFactCard, type CardShape, type FactCard } from "./docs/factCard";
 import { downloadRelease } from "./docs/factRelease";
 import { formatNames, formats, type Format } from "./docs/download";
 import { langNames, type Lang } from "./docs/letter-lang";
@@ -21,7 +21,7 @@ const shapes: Record<CardShape, string> = { post: "Upright (Instagram, WhatsApp)
 const two = ["te", "en"] as const;
 
 const none = { te: "", en: "" };
-const blank = (kind: ReleaseKind): FactFields => ({ kind, verdict: "false", title: none, claim: none, truth: none, points: none, body: none, seenOn: none, sources: [], date: today(), correction: none, claimUrl: "", notes: "" });
+const blank = (kind: ReleaseKind): FactFields => ({ kind, media: "message", verdict: "false", title: none, claim: none, truth: none, points: none, body: none, seenOn: none, sources: [], date: today(), correction: none, claimUrl: "", notes: "" });
 
 /** The form as typed. Boxes hidden for this kind of release keep their text. */
 function readForm(form: HTMLFormElement, before: FactFields): FactFields {
@@ -32,6 +32,7 @@ function readForm(form: HTMLFormElement, before: FactFields): FactFields {
   const [te, en, url] = [all("sourceTe"), all("sourceEn"), all("sourceUrl")];
   return {
     kind: v("kind") as ReleaseKind,
+    media: fd.has("media") ? (v("media") as Media) : before.media,
     verdict: fd.has("verdict") ? (v("verdict") as Verdict) : before.verdict,
     title: both("title"), claim: both("claim"), truth: both("truth"), points: both("points"), body: both("body"), seenOn: both("seenOn"), correction: both("correction"),
     sources: te.map((x, i) => ({ te: x, en: en[i], url: url[i] })).filter((s) => s.te || s.en || s.url),
@@ -41,10 +42,10 @@ function readForm(form: HTMLFormElement, before: FactFields): FactFields {
   };
 }
 
-function cardOf(f: FactFields, refNo: string, lang: Lang, look: CardLook, picture: HTMLImageElement | null): FactCard {
+function cardOf(f: FactFields, refNo: string, lang: Lang, picture: HTMLImageElement | null): FactCard {
   const pick = (b: { te: string; en: string }) => b[lang] || b[lang === "te" ? "en" : "te"];
   return {
-    kind: f.kind, look, verdict: f.verdict, refNo, date: f.date, picture,
+    kind: f.kind, media: f.media, verdict: f.verdict, refNo, date: f.date, picture,
     title: pick(f.title), claim: pick(f.claim), truth: pick(f.truth), seenOn: pick(f.seenOn),
     points: pick(f.points).split("\n"),
     sources: f.sources.map(pick),
@@ -143,6 +144,18 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
               {pair("Headline", "title", { max: 200, hint: "Say the truth in the headline, so that people who read nothing else still get it." })}
               {f.kind !== "info" && (
                 <>
+                  <fieldset className="min-w-0">
+                    <legend className="text-sm font-semibold">What did you check?</legend>
+                    {f.kind === "result" && <p className="text-[13px] text-muted">Each kind has its own picture.</p>}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {mediaKeys.map((k) => (
+                        <label key={k} className={cx("cursor-pointer rounded-md border px-3.5 py-2 text-sm font-medium focus-within:ring-2 focus-within:ring-teal-600/40", f.media === k ? "border-teal-800 bg-teal-50 text-teal-900" : "border-line hover:bg-teal-50/50")}>
+                          <input type="radio" name="media" value={k} defaultChecked={start.media === k} className="sr-only" />
+                          {t.media[k]}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                   {pair("The claim", "claim", { rows: 3, max: 600, hint: "The words that are being shared, shortened if needed." })}
                   {pair("Where it was seen", "seenOn", { max: 120, placeholder: ["ఉదా. వాట్సాప్ గ్రూపులు", "e.g. WhatsApp groups"] })}
                   <fieldset className="min-w-0">
@@ -236,12 +249,11 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
 function Pictures({ f, refNo, final, live, read, same, letterhead }: { f: FactFields; refNo: string; final: boolean; live: boolean; read: () => FactFields; same: (f: FactFields) => boolean; letterhead: Parameters<typeof downloadRelease>[2] }) {
   const [lang, setLang] = useState<Lang>("te");
   const [shape, setShape] = useState<CardShape>("post");
-  const [look, setLook] = useState<CardLook>("stamp");
   const [picture, setPicture] = useState<HTMLImageElement | null>(null);
   const [shown, setShown] = useState<{ url: string; cut: boolean } | null>(null);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
-  const card = useMemo(() => cardOf(f, refNo, lang, look, picture), [f, refNo, lang, look, picture]);
+  const card = useMemo(() => cardOf(f, refNo, lang, picture), [f, refNo, lang, picture]);
 
   useEffect(() => {
     let stale = false;
@@ -283,7 +295,7 @@ function Pictures({ f, refNo, final, live, read, same, letterhead }: { f: FactFi
   const savePicture = (l: Lang) =>
     run(`card:${l}`, async () => {
       const now = read();
-      const { canvas } = await drawFactCard(cardOf(now, refNo, l, look, picture), l, shape, !(live && same(now)));
+      const { canvas } = await drawFactCard(cardOf(now, refNo, l, picture), l, shape, !(live && same(now)));
       download(await toBlob(canvas), `${refNo}-${l === "te" ? "telugu" : "english"}-${shape === "post" ? "upright" : "wide"}.png`);
     });
   const saveRelease = (l: Lang, format: Format) => run(`a4:${l}:${format}`, () => downloadRelease(read(), refNo, letterhead, l, format));
@@ -299,11 +311,6 @@ function Pictures({ f, refNo, final, live, read, same, letterhead }: { f: FactFi
           <div role="group" aria-label="Shape" className="flex gap-1 rounded-lg border border-line p-1">
             {(Object.keys(shapes) as CardShape[]).map((s) => <button key={s} type="button" aria-pressed={shape === s} onClick={() => setShape(s)} className={tab(shape === s)}>{shapes[s]}</button>)}
           </div>
-          {f.kind === "result" && (
-            <div role="group" aria-label="Design" className="flex gap-1 rounded-lg border border-line p-1">
-              {(Object.keys(cardLooks) as CardLook[]).map((k) => <button key={k} type="button" aria-pressed={look === k} onClick={() => setLook(k)} className={tab(look === k)}>{cardLooks[k]}</button>)}
-            </div>
-          )}
         </div>
         <div className={cx("mt-4 grid place-items-center overflow-hidden rounded-md bg-surface", shape === "post" ? "aspect-[4/5]" : "aspect-video")}>
           {shown ? <img src={shown.url} alt="Preview of the picture" className="block h-full w-full object-contain" /> : <span className="text-sm text-muted">Drawing…</span>}
@@ -311,10 +318,10 @@ function Pictures({ f, refNo, final, live, read, same, letterhead }: { f: FactFi
         {shown?.cut && <p role="status" className="mt-3 rounded-md bg-gold-50 px-3 py-2 text-[13px]">Some text is too long for this picture and ends in “…”. Make it shorter; put the rest in the full explanation.</p>}
         {f.kind !== "info" && (
           <div className="mt-4">
-            <label className="block text-sm font-semibold">Screenshot of the claim (optional)
+            <label className="block text-sm font-semibold">Your own clipping, photo or screenshot (optional)
               <input type="file" accept="image/*" onChange={(e) => choosePicture(e.target.files?.[0])} className="mt-1 block w-full text-[13px] font-normal text-muted file:mr-3 file:rounded-md file:border-0 file:bg-teal-50 file:px-3 file:py-2 file:font-medium file:text-teal-800" />
             </label>
-            <p className="mt-1 text-[13px] text-muted">It goes on the picture with the result across it. It stays on this computer and is not saved, so hide names and phone numbers first.</p>
+            <p className="mt-1 text-[13px] text-muted">It takes the place of the drawn one, with the result across it. For a video, use a screenshot. It stays on this computer and is not saved, so hide names and phone numbers first.</p>
           </div>
         )}
         <div className="mt-4 grid grid-cols-2 gap-2">

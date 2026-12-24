@@ -14,6 +14,7 @@ function publicFact(f: FactCheck, lang: "te" | "en") {
   return {
     refNo: f.refNo,
     kind: f.kind,
+    media: f.media,
     verdict: f.verdict,
     date: f.date,
     title: pick(f.title),

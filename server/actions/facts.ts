@@ -2,7 +2,7 @@ import { z } from "zod";
 import { redirect } from "../http";
 import { tx, audit, now, newId, type FactCheck, type FactFields, type FactStatus } from "../db";
 import { requireAdmin, can } from "../auth";
-import { releaseKinds, verdictKeys } from "@/content/factcheck";
+import { mediaKeys, releaseKinds, verdictKeys } from "@/content/factcheck";
 
 /* The Fact Check Wing's releases. A fact checker writes and sends for approval; only approvers publish. */
 
@@ -12,6 +12,7 @@ const link = z.string().trim().max(1000).default("").refine((s) => !s || /^https
 
 const schema = z.object({
   kind: z.enum(releaseKinds),
+  media: z.enum(mediaKeys),
   verdict: z.enum(verdictKeys),
   title: both(200),
   claim: both(600),
