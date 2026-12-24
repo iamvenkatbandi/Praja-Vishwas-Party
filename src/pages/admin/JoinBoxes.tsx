@@ -72,7 +72,7 @@ export default function JoinBoxes({ optional, order: saved, canManage }: { optio
                 <span id={`box-${key}`}>{joinFields[key]}</span>
                 {box && volunteerBoxes.includes(box) && <span className="block text-xs font-normal text-muted">Only on the Volunteer form</span>}
               </span>
-              <span className="ml-auto flex shrink-0 items-center gap-2">
+              <span className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
                 <span className={cx("text-xs font-semibold", on ? "text-teal-700" : "text-muted")}>
                   {saving === key ? "Saving…" : box ? (on ? "Required" : "Optional") : on ? "Always required" : "Always optional"}
                 </span>
