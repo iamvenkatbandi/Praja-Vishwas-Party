@@ -5,31 +5,13 @@ import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import type { Letter, LetterHead, LetterTable, LetterTe, LetterheadDetails } from "@/lib/types";
 import { saveLetter, deleteLetter, saveLetterhead } from "@/actions";
-import { A4, renderLetter, type LetterText } from "./docs/letterhead";
-import { canvasesToPdf } from "./docs/pdf";
-import { download, fileSafe, fmtLongDate, toBlob } from "./docs/canvas";
+import { renderLetter, type LetterText } from "./docs/letterhead";
+import { fmtLongDate } from "./docs/canvas";
+import { downloadLetter, formatNames, formats, type Format } from "./docs/download";
 import { addressBook, appointmentText, labelsFor, langNames, type Lang } from "./docs/letter-lang";
 import { Card, PageHead, btn, cx, fmtDate, input, primary, secondary, table } from "./ui";
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // YYYY-MM-DD
-
-type Format = "pdf" | "jpg";
-const formatNames: Record<Format, string> = { pdf: "PDF", jpg: "JPG" };
-
-/** Downloads a letter as one PDF, or as one JPG picture per page. */
-async function downloadLetter(l: LetterText, details: LetterheadDetails, name: string, lang: Lang = "en", format: Format = "pdf") {
-  const pages = await renderLetter(l, details, 1, [], lang);
-  const file = lang === "te" ? `${name} Telugu` : name;
-  if (format === "pdf") {
-    download(await canvasesToPdf(pages, A4.mmW, A4.mmH, file), `${fileSafe(file)}.pdf`);
-    return;
-  }
-  for (const [i, page] of pages.entries()) {
-    download(await toBlob(page, "image/jpeg", 0.92), `${fileSafe(pages.length > 1 ? `${file} page ${i + 1}` : file)}.jpg`);
-    // Browsers may drop downloads that start at the same moment.
-    if (i < pages.length - 1) await new Promise((r) => setTimeout(r, 400));
-  }
-}
 
 /** The choice id of a letterhead header, as the server lists them. */
 const headId = (h?: LetterHead) => (!h ? "" : h.kind === "unit" ? `unit:${h.committeeId}` : `person:${h.committeeId}:${h.seatId}`);
@@ -64,16 +46,14 @@ export default function Letters() {
   const { letters, letterhead, canManage, signName, heads } = useView("admin.letters");
   const current = letters.find((l) => l.id === id) || null;
   const [busy, setBusy] = useState("");
-  const [format, setFormat] = useState<Format>("pdf");
-  const fmt = formatNames[format];
   // A wing, department or person's letterhead can be opened straight from the committee page (?head=...).
   const wantHead = sp.get("head");
   const [picked, setPicked] = useState<{ head?: LetterHead } | null>(null);
   const blankHead = picked ? picked.head : heads.find((o) => o.id === wantHead)?.head;
   const setBlankHead = (head?: LetterHead) => setPicked({ head });
 
-  async function pdfOf(l: Letter, lang: Lang) {
-    setBusy(`${l.id}:${lang}`);
+  async function fileOf(l: Letter, lang: Lang, format: Format) {
+    setBusy(`${l.id}:${lang}:${format}`);
     try {
       await downloadLetter(l, letterhead, docName(l.refNo, l), lang, format);
     } finally {
@@ -97,46 +77,30 @@ export default function Letters() {
       />
 
       <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-line bg-white px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-ink">Download as</span>
-          <div role="tablist" aria-label="File type" className="inline-flex rounded-md border border-line bg-surface p-0.5">
-            {(["pdf", "jpg"] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                role="tab"
-                aria-selected={format === f}
-                onClick={() => setFormat(f)}
-                className={cx("rounded px-3 py-1 text-sm font-semibold", format === f ? "bg-teal-800 text-white" : "text-ink hover:bg-teal-50")}
-              >
-                {formatNames[f]}
-              </button>
-            ))}
-          </div>
-          <span className="text-xs text-muted">{format === "jpg" ? "One picture per page, for WhatsApp." : "For printing and email."}</span>
-        </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold text-ink">Blank letterhead</span>
           <HeadSelect value={blankHead} options={heads} onChange={setBlankHead} className={`${input} max-w-[340px] py-1.5 text-sm`} />
-          {langs.map((lang) => (
-            <button
-              key={lang}
-              type="button"
-              disabled={busy === `blank:${lang}`}
-              onClick={async () => {
-                setBusy(`blank:${lang}`);
-                try {
-                  const who = blankHead ? blankHead.en[0] : "PVP";
-                  await downloadLetter({ head: blankHead }, letterhead, `${who} blank letterhead`, lang, format);
-                } finally {
-                  setBusy("");
-                }
-              }}
-              className={`${btn} ${secondary} min-h-9 py-1.5 text-sm`}
-            >
-              <FileDown className="h-4 w-4" /> {busy === `blank:${lang}` ? "Preparing…" : `${fmt} ${langNames[lang]}`}
-            </button>
-          ))}
+          {langs.flatMap((lang) =>
+            formats.map((format) => (
+              <button
+                key={`${lang}:${format}`}
+                type="button"
+                disabled={busy === `blank:${lang}:${format}`}
+                onClick={async () => {
+                  setBusy(`blank:${lang}:${format}`);
+                  try {
+                    const who = blankHead ? blankHead.en[0] : "PVP";
+                    await downloadLetter({ head: blankHead }, letterhead, `${who} blank letterhead`, lang, format);
+                  } finally {
+                    setBusy("");
+                  }
+                }}
+                className={`${btn} ${secondary} min-h-9 py-1.5 text-sm`}
+              >
+                <FileDown className="h-4 w-4" /> {busy === `blank:${lang}:${format}` ? "Preparing…" : `${formatNames[format]} ${langNames[lang]}`}
+              </button>
+            )),
+          )}
         </div>
       </div>
 
@@ -148,7 +112,6 @@ export default function Letters() {
         details={letterhead}
         signName={signName}
         heads={heads}
-        format={format}
         usedAddresses={usedAddresses(letters)}
         onSaved={(newId) => setSp({ id: newId })}
       />
@@ -159,8 +122,7 @@ export default function Letters() {
             <table className={table.table}>
               <thead className={table.head}>
                 <tr>
-                  <th className={table.th}>Ref no.</th>
-                  <th className={table.th}>Date</th>
+                  <th className={table.th}>Ref no. and date</th>
                   <th className={table.th}>Subject</th>
                   <th className={table.th}>To / people</th>
                   <th className={table.th}>Written by</th>
@@ -170,8 +132,7 @@ export default function Letters() {
               <tbody className={table.body}>
                 {letters.map((l) => (
                   <tr key={l.id} className={cx(table.row, l.id === id && "bg-teal-50/60")}>
-                    <td className={cx(table.td, "whitespace-nowrap font-semibold")}>{l.refNo}</td>
-                    <td className={cx(table.td, "whitespace-nowrap")}>{fmtLongDate(l.date)}</td>
+                    <td className={cx(table.td, "whitespace-nowrap font-semibold")}>{l.refNo}<span className="block text-xs font-normal text-muted">{fmtLongDate(l.date)}</span></td>
                     <td className={table.td}>
                       {l.kind === "appointment" && <span className="mr-2 rounded-full bg-gold-100 px-2 py-0.5 text-[11px] font-semibold text-ink">Appointment</span>}
                       {l.source && <span className="mr-2 rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800">From Party chart</span>}
@@ -182,20 +143,26 @@ export default function Letters() {
                       {l.createdBy}<span className="block text-xs">{fmtDate(l.createdAt)}</span>
                     </td>
                     <td className={cx(table.td, "text-right")}>
-                      <div className="ml-auto flex w-[200px] flex-wrap justify-end gap-1.5">
-                        <button type="button" onClick={() => setSp({ id: l.id })} className={`${btn} ${secondary} min-h-8 py-1 text-xs`}>Open</button>
+                      <div className="ml-auto w-[220px] space-y-1.5">
                         {langs.map((lang) => (
-                          <button
-                            key={lang}
-                            type="button"
-                            disabled={busy === `${l.id}:${lang}`}
-                            onClick={() => pdfOf(l, lang)}
-                            title={`Download the ${fmt} in ${langNames[lang]}`}
-                            className={`${btn} ${primary} min-h-8 px-3 py-1 text-xs`}
-                          >
-                            <FileDown className="h-3.5 w-3.5" /> {busy === `${l.id}:${lang}` ? "…" : langNames[lang]}
-                          </button>
+                          <div key={lang} className="flex items-center justify-end gap-1.5">
+                            <span className="mr-auto text-xs font-semibold text-muted">{langNames[lang]}</span>
+                            {formats.map((format) => (
+                              <button
+                                key={format}
+                                type="button"
+                                disabled={busy === `${l.id}:${lang}:${format}`}
+                                onClick={() => fileOf(l, lang, format)}
+                                title={`Download the ${formatNames[format]} in ${langNames[lang]}`}
+                                className={`${btn} ${format === "pdf" ? primary : secondary} min-h-8 gap-1 px-2 py-1 text-xs`}
+                              >
+                                <FileDown className="h-3.5 w-3.5" /> {busy === `${l.id}:${lang}:${format}` ? "…" : formatNames[format]}
+                              </button>
+                            ))}
+                          </div>
                         ))}
+                        <div className="flex justify-end gap-1.5">
+                          <button type="button" onClick={() => setSp({ id: l.id })} className={`${btn} ${secondary} min-h-8 px-3 py-1 text-xs`}>Open</button>
                         {canManage && (
                           <form
                             action={deleteLetter}
@@ -205,9 +172,10 @@ export default function Letters() {
                             }}
                           >
                             <input type="hidden" name="id" value={l.id} />
-                            <button className={`${btn} min-h-8 border border-red-200 bg-white py-1 text-xs text-red-700 hover:bg-red-50`}>Delete</button>
+                            <button className={`${btn} min-h-8 border border-red-200 bg-white px-3 py-1 text-xs text-red-700 hover:bg-red-50`}>Delete</button>
                           </form>
                         )}
+                        </div>
                       </div>
                     </td>
                   </tr>
@@ -264,7 +232,7 @@ function usedAddresses(letters: Letter[]) {
 const docName = (refNo: string, v: LetterText) => `${refNo} ${v.subject || v.title || "letter"}`;
 
 function Editor({
-  letter, newKind, details, signName, heads, format, usedAddresses, onSaved, startHead,
+  letter, newKind, details, signName, heads, usedAddresses, onSaved, startHead,
 }: {
   startHead?: LetterHead;
   letter: Letter | null;
@@ -272,7 +240,6 @@ function Editor({
   details: LetterheadDetails;
   signName: string;
   heads: HeadOption[];
-  format: Format;
   usedAddresses: { en: string; te?: string }[];
   onSaved: (id: string) => void;
 }) {
@@ -349,11 +316,11 @@ function Editor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  async function save(andDownload: Lang | null) {
+  async function save(andDownload: { lang: Lang; format: Format } | null) {
     if (letter && !changed && andDownload) {
       setState({ busy: true });
       try {
-        await downloadLetter(v, details, docName(letter.refNo, v), andDownload, format);
+        await downloadLetter(v, details, docName(letter.refNo, v), andDownload.lang, andDownload.format);
       } finally {
         setState({});
       }
@@ -373,7 +340,7 @@ function Editor({
         setState({ error: res?.error || "Could not save." });
         return;
       }
-      if (andDownload) await downloadLetter({ ...v, refNo: res.refNo }, details, docName(res.refNo, v), andDownload, format);
+      if (andDownload) await downloadLetter({ ...v, refNo: res.refNo }, details, docName(res.refNo, v), andDownload.lang, andDownload.format);
       setState({ saved: res.refNo });
       if (!letter) onSaved(res.id);
     } catch (e) {
@@ -494,10 +461,22 @@ function Editor({
             </label>
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+            <span className="w-full text-sm font-semibold text-ink">{state.busy ? "Saving…" : letter && !changed ? "Download" : "Save and download"}</span>
             {langs.map((l) => (
-              <button key={l} type="button" disabled={state.busy || !filled} onClick={() => save(l)} className={`${btn} ${l === lang ? primary : secondary}`}>
-                <FileDown className="h-4 w-4" /> {state.busy ? "Saving…" : `${letter && !changed ? "Download" : "Save and download"} ${formatNames[format]} (${langNames[l]})`}
-              </button>
+              <div key={l} className="flex items-center gap-1.5 rounded-lg border border-line bg-surface py-1 pl-3 pr-1">
+                <span className="mr-1 text-sm font-semibold text-muted">{langNames[l]}</span>
+                {formats.map((format) => (
+                  <button
+                    key={format}
+                    type="button"
+                    disabled={state.busy || !filled}
+                    onClick={() => save({ lang: l, format })}
+                    className={`${btn} ${l === lang && format === "pdf" ? primary : secondary} min-h-9 px-3 py-1.5 text-sm`}
+                  >
+                    <FileDown className="h-4 w-4" /> {formatNames[format]}
+                  </button>
+                ))}
+              </div>
             ))}
             <button type="button" disabled={state.busy || !filled || !changed} onClick={() => save(null)} className={`${btn} ${secondary}`}>
               <Save className="h-4 w-4" /> {letter ? "Save changes" : "Save"}

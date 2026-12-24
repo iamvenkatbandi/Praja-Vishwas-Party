@@ -7,9 +7,7 @@ import { useView } from "@/lib/api";
 import { kindLabels, statusLabels } from "@/lib/org-plan";
 import { addSeat, assignSeat, deleteCommittee, makeSeatLetter, removeSeat, updateCommittee } from "@/actions";
 import type { Letter, LetterHead, LetterheadDetails } from "@/lib/types";
-import { A4, renderLetter } from "./docs/letterhead";
-import { canvasesToPdf } from "./docs/pdf";
-import { download, fileSafe } from "./docs/canvas";
+import { downloadLetter, formatNames, formats, type Format } from "./docs/download";
 import { langNames, type Lang } from "./docs/letter-lang";
 import OrgTabs from "./OrgTabs";
 import { Card, PageHead, StatCard, btn, cx, input, primary, secondary } from "./ui";
@@ -176,15 +174,34 @@ export default function Committee() {
 }
 
 /** The appointment letter of the person in a seat: download it, open it under Letterheads, or make one if the seat was filled before letters were automatic. */
+/** PDF and JPG downloads in English and Telugu. */
+function FileButtons({ busy, onGet }: { busy: string; onGet: (lang: Lang, format: Format) => void }) {
+  return (
+    <>
+      {(["en", "te"] as const).flatMap((lang) =>
+        formats.map((format) => (
+          <button
+            key={`${lang}:${format}`}
+            type="button"
+            onClick={() => onGet(lang, format)}
+            disabled={!!busy}
+            className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:text-teal-900 disabled:opacity-50"
+          >
+            <FileDown className="size-3.5" /> {busy === `${lang}:${format}` ? "Preparing…" : `${formatNames[format]} ${langNames[lang]}`}
+          </button>
+        )),
+      )}
+    </>
+  );
+}
+
 /** Downloads of a blank letterhead with a wing, department or person's own lines, in either language. */
 function HeadDownloads({ label, head, letterhead, canOpen }: { label: string; head: LetterHead; letterhead: LetterheadDetails; canOpen: boolean }) {
-  const [busy, setBusy] = useState<Lang | "">("");
-  async function pdf(lang: Lang) {
-    setBusy(lang);
+  const [busy, setBusy] = useState("");
+  async function get(lang: Lang, format: Format) {
+    setBusy(`${lang}:${format}`);
     try {
-      const pages = await renderLetter({ head }, letterhead, 1, [], lang);
-      const name = `${head.en[0]} letterhead${lang === "te" ? " Telugu" : ""}`;
-      download(await canvasesToPdf(pages, A4.mmW, A4.mmH, name), `${fileSafe(name)}.pdf`);
+      await downloadLetter({ head }, letterhead, `${head.en[0]} letterhead`, lang, format);
     } finally {
       setBusy("");
     }
@@ -193,18 +210,14 @@ function HeadDownloads({ label, head, letterhead, canOpen }: { label: string; he
   return (
     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
       <span>{label}</span>
-      {(["en", "te"] as const).map((lang) => (
-        <button key={lang} type="button" onClick={() => pdf(lang)} disabled={!!busy} className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:text-teal-900 disabled:opacity-50">
-          <FileDown className="size-3.5" /> {busy === lang ? "Preparing…" : `PDF ${langNames[lang]}`}
-        </button>
-      ))}
+      <FileButtons busy={busy} onGet={get} />
       {canOpen && <Link href={open} className="font-semibold text-teal-700 hover:text-teal-900">Write a letter on it</Link>}
     </p>
   );
 }
 
 function SeatLetter({ letter, letterhead, canOpen, make }: { letter?: Letter; letterhead: LetterheadDetails; canOpen: boolean; make: { committeeId: string; seatId: string } | null }) {
-  const [busy, setBusy] = useState<Lang | "">("");
+  const [busy, setBusy] = useState("");
   if (!letter) {
     if (!make) return null;
     return (
@@ -215,12 +228,10 @@ function SeatLetter({ letter, letterhead, canOpen, make }: { letter?: Letter; le
       </form>
     );
   }
-  async function pdf(lang: Lang) {
-    setBusy(lang);
+  async function get(lang: Lang, format: Format) {
+    setBusy(`${lang}:${format}`);
     try {
-      const pages = await renderLetter(letter!, letterhead, 1, [], lang);
-      const name = `${letter!.refNo} ${letter!.subject}${lang === "te" ? " Telugu" : ""}`;
-      download(await canvasesToPdf(pages, A4.mmW, A4.mmH, name), `${fileSafe(name)}.pdf`);
+      await downloadLetter(letter!, letterhead, `${letter!.refNo} ${letter!.subject}`, lang, format);
     } finally {
       setBusy("");
     }
@@ -228,11 +239,7 @@ function SeatLetter({ letter, letterhead, canOpen, make }: { letter?: Letter; le
   return (
     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
       <span>Appointment letter {letter.refNo}</span>
-      {(["en", "te"] as const).map((lang) => (
-        <button key={lang} type="button" onClick={() => pdf(lang)} disabled={!!busy} className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:text-teal-900 disabled:opacity-50">
-          <FileDown className="size-3.5" /> {busy === lang ? "Preparing…" : `PDF ${langNames[lang]}`}
-        </button>
-      ))}
+      <FileButtons busy={busy} onGet={get} />
       {canOpen && <Link href={`/admin/letterheads?id=${letter.id}`} className="font-semibold text-teal-700 hover:text-teal-900">Open to edit</Link>}
     </p>
   );
