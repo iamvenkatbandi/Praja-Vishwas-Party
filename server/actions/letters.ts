@@ -1,4 +1,4 @@
-import { tx, audit, now, newId, type AdminUser, type Committee, type CommitteeSeat, type Letter, type LetterTable } from "../db";
+import { tx, audit, now, newId, type AdminUser, type Committee, type CommitteeSeat, type Letter, type LetterTable, type LetterTe } from "../db";
 import { roleLabels } from "../auth";
 import { states } from "@/lib/places";
 import { unitLabels } from "@/lib/org-labels";
@@ -38,6 +38,7 @@ export function makeAppointmentLetter(db: DB, u: AdminUser, c: Committee, seat: 
   const date = t.slice(0, 10);
   const m = seat.memberId ? db.members.find((x) => x.id === seat.memberId) : undefined;
   const unit = c.unitId ? db.units.find((x) => x.id === c.unitId) : undefined;
+  const stateTe = (code?: string) => (code ? states[code as keyof typeof states]?.te ?? code : "");
   const stateName = (code?: string) => (code ? states[code as keyof typeof states]?.en ?? code : "");
   const district = m?.district || c.district || "";
   const state = stateName(m?.state || c.state);
@@ -66,6 +67,11 @@ export function makeAppointmentLetter(db: DB, u: AdminUser, c: Committee, seat: 
     closing: "Yours sincerely,",
     signName: u.name,
     signTitle: roleLabels[u.role],
+    te: {
+      to: [seat.name, m?.memberNo && `సభ్యత్వ నంబర్ ${m.memberNo}`, [district, stateTe(m?.state || c.state)].filter(Boolean).join(", ")].filter(Boolean).join("\n"),
+      subject: `${c.name} – ${seat.title} పదవికి నియామకం`,
+      body: `ప్రజా విశ్వాస్ పార్టీ క్రింద పేర్కొన్న సభ్యులను ${where} ${seat.title} పదవికి తక్షణమే నియమిస్తున్నది. వారు పార్టీ నాయకత్వ మార్గదర్శకత్వంలో పనిచేస్తూ, పార్టీ ప్రవర్తనా నియమావళిని పాటిస్తారు.`,
+    },
     source: { committeeId: c.id, seatId: seat.id },
     createdBy: u.name,
     createdAt: t,
@@ -75,6 +81,24 @@ export function makeAppointmentLetter(db: DB, u: AdminUser, c: Committee, seat: 
   seat.letterId = l.id;
   audit(db, { actor: u.email, action: "letter.create", target: l.refNo, detail: `${l.subject} (made on appointment)` });
   return l;
+}
+
+/** The Telugu version sent with te_* fields. Empty fields are left out, so the English is used for them. */
+function readTe(fd: FormData, columns: number): LetterTe | undefined {
+  const f = (k: string, max: number) => s(fd.get(`te_${k}`), max) || undefined;
+  let cols: string[] | undefined;
+  try {
+    const raw = JSON.parse(String(fd.get("te_columns") || "null")) as unknown;
+    if (Array.isArray(raw)) cols = raw.slice(0, columns).map((x) => String(x ?? "").slice(0, 60));
+  } catch {
+    cols = undefined;
+  }
+  const te: LetterTe = {
+    title: f("title", 120), to: f("to", 1000), subject: f("subject", 300), body: f("body", 20000), after: f("after", 5000),
+    closing: f("closing", 120), signName: f("signName", 120), signTitle: f("signTitle", 160),
+    columns: cols?.some((x) => x.trim()) ? cols : undefined,
+  };
+  return Object.values(te).some(Boolean) ? te : undefined;
 }
 
 export type SaveLetterResult = { ok: true; id: string; refNo: string } | { ok: false; error: string };
@@ -99,7 +123,9 @@ export async function saveLetter(fd: FormData): Promise<SaveLetterResult> {
     closing: s(fd.get("closing"), 120),
     signName: s(fd.get("signName"), 120),
     signTitle: s(fd.get("signTitle"), 160),
+    te: undefined as LetterTe | undefined,
   };
+  v.te = readTe(fd, table?.columns.length ?? 0);
   if (kind === "letter" && !v.body) return { ok: false, error: "Write the letter before saving." };
   if (kind === "appointment" && !table?.rows.some((r) => r.some((c) => c.trim()))) return { ok: false, error: "Add at least one person to the table before saving." };
   return tx((db) => {
