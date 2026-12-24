@@ -3,6 +3,11 @@
 
 export const SANS = `"Inter Variable", "Noto Sans Telugu Variable", ui-sans-serif, system-ui, sans-serif`;
 export const SERIF = `"Fraunces Variable", "Noto Serif Telugu Variable", Georgia, serif`;
+/**
+ * The party name in capitals. Fraunces at large sizes switches to its display cut, whose "J" curls below the line
+ * and looks unlike the other letters. This is Fraunces fixed at a text size (opsz 48, bold, no "wonky" letters).
+ */
+export const WORDMARK = `"PVP Wordmark", ${SERIF}`;
 export const TELUGU_SANS = `"Noto Sans Telugu Variable", "Inter Variable", sans-serif`;
 export const TELUGU_SERIF = `"Noto Serif Telugu Variable", "Fraunces Variable", serif`;
 
@@ -28,14 +33,19 @@ let fontsReady: Promise<unknown> | null = null;
 export function ensureFonts() {
   if (typeof document === "undefined" || !document.fonts) return Promise.resolve();
   const sample = "Aa1 ప్రజా విశ్వాస్";
-  return (fontsReady ??= Promise.all(
-    [
+  const wordmark = async () => {
+    const face = new FontFace("PVP Wordmark", "url(/brand/pvp-wordmark.woff2)", { weight: "700" });
+    document.fonts.add(await face.load());
+  };
+  return (fontsReady ??= Promise.all([
+    wordmark().catch(() => {}),
+    ...[
       `400 20px "Inter Variable"`, `600 20px "Inter Variable"`, `700 20px "Inter Variable"`,
       `600 20px "Fraunces Variable"`, `700 20px "Fraunces Variable"`,
       `400 20px "Noto Sans Telugu Variable"`, `600 20px "Noto Sans Telugu Variable"`, `700 20px "Noto Sans Telugu Variable"`,
       `600 20px "Noto Serif Telugu Variable"`, `700 20px "Noto Serif Telugu Variable"`,
     ].map((f) => document.fonts.load(f, sample).catch(() => [])),
-  ));
+  ]));
 }
 
 const images = new Map<string, Promise<HTMLImageElement>>();

@@ -1,6 +1,6 @@
-import type { LetterheadDetails, LetterTable, LetterTe } from "@/lib/types";
+import type { LetterHead, LetterheadDetails, LetterTable, LetterTe } from "@/lib/types";
 import { labelsFor, type Lang } from "./letter-lang";
-import { SANS, SERIF, TELUGU_SERIF, colors as c, ensureFonts, loadImage, markSilhouette, roundRect, wrap } from "./canvas";
+import { SANS, SERIF, TELUGU_SERIF, WORDMARK, colors as c, ensureFonts, fitFont, loadImage, markSilhouette, roundRect, wrap } from "./canvas";
 
 /*
  * The party letterhead: A4 at 300 dots per inch (2480 × 3508). Long letters run on to more pages,
@@ -11,7 +11,10 @@ export const A4 = { w: 2480, h: 3508, mmW: 210, mmH: 297 };
 export const LEFT = 210;
 export const RIGHT = A4.w - 210;
 export const WIDTH = RIGHT - LEFT;
-const TOP = 620; // first line of text, under the heading
+const BASE_TOP = 620; // first line of text, under the heading
+const HEAD_BAND = 150; // room for a wing, department or person's own lines under the heading
+/** First line of text on this drawing: lower when the letterhead has its own header lines. Set by renderLetter. */
+let TOP = BASE_TOP;
 const BOTTOM = A4.h - 360; // last line of text, above the foot
 
 export interface LetterText {
@@ -28,6 +31,7 @@ export interface LetterText {
   signName?: string;
   signTitle?: string;
   te?: LetterTe;
+  head?: LetterHead;
 }
 
 /** Fixed words on the page, in the language being drawn. Set by renderLetter before each drawing. */
@@ -172,7 +176,7 @@ export function paginate(groups: Group[]): Placed[][] {
   return pages;
 }
 
-export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string, opts: { statusLine?: boolean } = {}) {
+export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string, opts: { statusLine?: boolean; head?: string[] } = {}) {
   const statusLine = opts.statusLine ?? true;
   const W = A4.w;
   const H = A4.h;
@@ -199,7 +203,7 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
   ctx.restore();
   const tx = LEFT + 300;
   ctx.fillStyle = c.teal900;
-  ctx.font = `700 96px ${SERIF}`;
+  ctx.font = `700 96px ${WORDMARK}`;
   ctx.letterSpacing = "3px";
   // Without the registration line, the two names sit centred beside the mark.
   const nudge = statusLine ? 0 : 25;
@@ -220,10 +224,28 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
   ctx.fillStyle = c.teal800;
   ctx.fillRect(LEFT, 470, WIDTH, 4);
 
+  // A wing, department or appointed person's own lines, centred under the rules.
+  const head = (opts.head || []).filter((x) => x.trim()).slice(0, 2);
+  if (head.length) {
+    ctx.textAlign = "center";
+    ctx.fillStyle = c.teal900;
+    fitFont(ctx, head[0], WIDTH, 700, 64, 36, SERIF);
+    ctx.fillText(head[0], W / 2, 556);
+    if (head[1]) {
+      ctx.fillStyle = c.gold600;
+      fitFont(ctx, head[1], WIDTH, 600, 42, 26, SANS);
+      ctx.fillText(head[1], W / 2, 618);
+    }
+    ctx.textAlign = "left";
+    ctx.fillStyle = c.gold500;
+    ctx.fillRect(W / 2 - 160, head[1] ? 648 : 588, 320, 4);
+  }
+  const shift = head.length ? HEAD_BAND : 0;
+
   if (page > 1 && refNo) {
     ctx.fillStyle = c.muted;
     ctx.font = `500 34px ${SANS}`;
-    ctx.fillText(`${T.ref}: ${refNo} ${T.continued}`, LEFT, 540);
+    ctx.fillText(`${T.ref}: ${refNo} ${T.continued}`, LEFT, 540 + shift);
   }
 
   // Foot: contact lines, page number, flag stripe.
@@ -282,6 +304,8 @@ export async function renderLetter(source: LetterText, details: LetterheadDetail
   // From here on everything is drawn without waiting, so the labels stay those of this language.
   T = labelsFor(lang);
   const letter = inLanguage(source, lang);
+  const head = (lang === "te" ? source.head?.te : source.head?.en) || [];
+  TOP = BASE_TOP + (head.some((x) => x.trim()) ? HEAD_BAND : 0);
   const measure = document.createElement("canvas").getContext("2d")!;
   const pages = paginate(flow(measure, letter));
   return pages.map((placed, i) => {
@@ -290,7 +314,7 @@ export async function renderLetter(source: LetterText, details: LetterheadDetail
     canvas.height = Math.round(A4.h * scale);
     const ctx = canvas.getContext("2d")!;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    frame(ctx, mark, details, i + 1, pages.length, letter.refNo);
+    frame(ctx, mark, details, i + 1, pages.length, letter.refNo, { head });
     for (const { line, y } of placed) {
       if (line.paint) {
         line.paint(ctx, y);

@@ -1,0 +1,144 @@
+/*
+ * Telugu names for Party chart committees and seats, for Telugu letters and letterheads.
+ * Drafted by Claude: a native Telugu speaker should check them. A name not listed stays in English.
+ */
+import type { Committee, CommitteeSeat, LetterHead, OrgUnit, UnitType } from "./types";
+
+/** Committee names by their org-plan.ts key. */
+export const committeeTe: Record<string, string> = {
+  "gb-presidium": "జనరల్ బాడీ అధ్యక్ష మండలి",
+  "gb-credentials": "అర్హతల పరిశీలన కమిటీ",
+  "gb-steering": "స్టీరింగ్ కమిటీ",
+  "gb-resolutions": "తీర్మానాల కమిటీ",
+  "founding-committee": "వ్యవస్థాపక కమిటీ",
+  "political-affairs": "రాజకీయ వ్యవహారాల కమిటీ",
+  ethics: "నైతికత మరియు క్రమశిక్షణ కమిటీ",
+  "internal-election": "అంతర్గత ఎన్నికల ప్రాధికార సంస్థ",
+  "party-election-commission": "పార్టీ ఎన్నికల సంఘం",
+  "finance-audit": "ఆర్థిక మరియు ఆడిట్ కమిటీ",
+  "candidate-screening": "అభ్యర్థుల ఎంపిక పరిశీలన కమిటీ",
+  "appeals-tribunal": "అప్పీళ్ల ట్రిబ్యునల్",
+  "promise-tracker": "హామీల పర్యవేక్షణ కమిషన్",
+  "integrity-officer": "సమగ్రతా అధికారి",
+  "central-office": "కేంద్ర కార్యాలయం",
+  finance: "ఆర్థిక విభాగం",
+  organisation: "సంస్థాగత మరియు సభ్యత్వ విభాగం",
+  "election-management": "ఎన్నికల నిర్వహణ విభాగం",
+  "it-team": "సోషల్ మీడియా మరియు సాంకేతిక (ఐటీ) బృందం",
+  research: "పరిశోధన బృందం",
+  training: "శిక్షణ బృందం",
+  "wing-media": "మీడియా మరియు కమ్యూనికేషన్స్ విభాగం",
+  "wing-social": "సోషల్ మీడియా విభాగం",
+  "wing-it": "ఐటీ విభాగం",
+  "wing-legal": "న్యాయ విభాగం",
+  "wing-grievance": "ప్రజా సమస్యల విభాగం",
+  "wing-youth": "యువజన విభాగం",
+  "wing-students": "విద్యార్థి విభాగం",
+  "wing-women": "మహిళా విభాగం",
+  "wing-farmers": "రైతు విభాగం",
+  "wing-workers": "కార్మిక విభాగం",
+  "wing-social-justice": "సామాజిక న్యాయ విభాగం",
+  "wing-professionals": "వృత్తి నిపుణులు మరియు ప్రవాసాంధ్రుల విభాగం",
+  "wing-seniors": "వయోవృద్ధుల విభాగం",
+  "wing-fishermen": "మత్స్యకారుల విభాగం",
+  "wing-weavers": "చేనేత మరియు కళాకారుల విభాగం",
+  "wing-traders": "వ్యాపారులు మరియు చిన్న పరిశ్రమల విభాగం",
+  "wing-ex-servicemen": "మాజీ సైనికుల విభాగం",
+  "wing-divyang": "దివ్యాంగుల విభాగం",
+  "wing-culture": "సాంస్కృతిక మరియు క్రీడా విభాగం",
+};
+
+export const areaCommitteeTe: Record<UnitType, string> = {
+  state: "రాష్ట్ర కమిటీ",
+  district: "జిల్లా కమిటీ",
+  constituency: "నియోజకవర్గ కమిటీ",
+  mandal: "మండల కమిటీ",
+  village: "గ్రామ కమిటీ",
+  booth: "బూత్ కమిటీ",
+};
+
+const seatWords: Record<string, string> = {
+  "Founder (permanent seat)": "వ్యవస్థాపకులు",
+  Founder: "వ్యవస్థాపకులు",
+  "State President": "రాష్ట్ర అధ్యక్షులు",
+  "District President": "జిల్లా అధ్యక్షులు",
+  "Mandal President": "మండల అధ్యక్షులు",
+  "Village President": "గ్రామ అధ్యక్షులు",
+  "Booth President": "బూత్ అధ్యక్షులు",
+  President: "అధ్యక్షులు",
+  "Vice-President": "ఉపాధ్యక్షులు",
+  "General Secretary": "ప్రధాన కార్యదర్శి",
+  "Secretary (General Secretary, ex officio)": "కార్యదర్శి (ప్రధాన కార్యదర్శి, పదవి రీత్యా)",
+  Secretary: "కార్యదర్శి",
+  Treasurer: "కోశాధికారి",
+  "Organisation Secretary": "సంస్థాగత కార్యదర్శి",
+  "Media Secretary": "మీడియా కార్యదర్శి",
+  "IT and Social Media Secretary": "ఐటీ మరియు సోషల్ మీడియా కార్యదర్శి",
+  "Research and Training Secretary": "పరిశోధన మరియు శిక్షణ కార్యదర్శి",
+  "Youth Wing President": "యువజన విభాగం అధ్యక్షులు",
+  "Women's Wing President": "మహిళా విభాగం అధ్యక్షులు",
+  "Farmers' Wing President": "రైతు విభాగం అధ్యక్షులు",
+  "Legal Wing President": "న్యాయ విభాగం అధ్యక్షులు",
+  "Grievance Wing President": "ప్రజా సమస్యల విభాగం అధ్యక్షులు",
+  "Youth Wing": "యువజన విభాగం",
+  "Women's Wing": "మహిళా విభాగం",
+  "Farmers' Wing": "రైతు విభాగం",
+  "Media and Social Media": "మీడియా మరియు సోషల్ మీడియా",
+  "Executive member": "కార్యవర్గ సభ్యులు",
+  "Constituency In-charge": "నియోజకవర్గ ఇన్‌చార్జి",
+  "Booth volunteer": "బూత్ వాలంటీర్",
+  Member: "సభ్యులు",
+  "Outside citizen": "బయటి పౌర సభ్యులు",
+  "Legal member": "న్యాయ సభ్యులు",
+  Head: "అధిపతి",
+  "Head, Andhra Pradesh": "అధిపతి, ఆంధ్రప్రదేశ్",
+  "Head, Telangana": "అధిపతి, తెలంగాణ",
+  "Deputy head": "ఉప అధిపతి",
+  Chair: "అధ్యక్షులు",
+  "Chair (chartered accountant)": "అధ్యక్షులు (చార్టర్డ్ అకౌంటెంట్)",
+  "Chair (retired judge or senior lawyer)": "అధ్యక్షులు (విశ్రాంత న్యాయమూర్తి లేదా సీనియర్ న్యాయవాది)",
+  Chairperson: "చైర్‌పర్సన్",
+  "Deputy Chairperson": "డిప్యూటీ చైర్‌పర్సన్",
+  Convenor: "కన్వీనర్",
+  "Presiding member": "అధ్యక్షత వహించే సభ్యులు",
+  "Chief Election Officer": "ముఖ్య ఎన్నికల అధికారి",
+  "Integrity Officer": "సమగ్రతా అధికారి",
+  "Senior advocate": "సీనియర్ న్యాయవాది",
+  Advocate: "న్యాయవాది",
+  "Chief Spokesperson": "ముఖ్య అధికార ప్రతినిధి",
+  Spokesperson: "అధికార ప్రతినిధి",
+  "Spokesperson (legal matters)": "అధికార ప్రతినిధి (న్యాయ అంశాలు)",
+  "Spokesperson (policy)": "అధికార ప్రతినిధి (విధానాలు)",
+  "Spokesperson (election matters)": "అధికార ప్రతినిధి (ఎన్నికల అంశాలు)",
+  "On-screen presenter": "ఆన్-స్క్రీన్ ప్రజెంటర్",
+  "On-screen presenter (training videos)": "ఆన్-స్క్రీన్ ప్రజెంటర్ (శిక్షణ వీడియోలు)",
+};
+
+/** A seat title in Telugu, or the English title when it is not known. */
+export function seatTe(title: string): string {
+  return seatWords[title.trim()] ?? title;
+}
+
+/** A committee's name in Telugu: by its plan key, with the area's name in front for an area's own committees. */
+export function committeeNameTe(c: Committee, unit?: OrgUnit): string {
+  const base = c.key === "area" && unit ? areaCommitteeTe[unit.type] : c.key ? committeeTe[c.key] : undefined;
+  if (!base) return c.name;
+  return unit ? `${unit.name} ${base}` : base;
+}
+
+/** The header lines of a wing or department's own letterhead. */
+export function unitHead(c: Committee, unit?: OrgUnit): LetterHead {
+  return { kind: "unit", committeeId: c.id, en: [c.name.toUpperCase()], te: [committeeNameTe(c, unit)] };
+}
+
+/** The header lines of an appointed person's own letterhead: their name, then their seat and committee. */
+export function personHead(c: Committee, seat: CommitteeSeat, unit?: OrgUnit): LetterHead {
+  const name = seat.name || "";
+  return {
+    kind: "person",
+    committeeId: c.id,
+    seatId: seat.id,
+    en: [name, `${seat.title}, ${c.name}`],
+    te: [name, `${committeeNameTe(c, unit)} ${seatTe(seat.title)}`],
+  };
+}

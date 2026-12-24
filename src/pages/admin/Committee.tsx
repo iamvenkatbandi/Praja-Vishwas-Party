@@ -6,7 +6,7 @@ import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { kindLabels, statusLabels } from "@/lib/org-plan";
 import { addSeat, assignSeat, deleteCommittee, makeSeatLetter, removeSeat, updateCommittee } from "@/actions";
-import type { Letter, LetterheadDetails } from "@/lib/types";
+import type { Letter, LetterHead, LetterheadDetails } from "@/lib/types";
 import { A4, renderLetter } from "./docs/letterhead";
 import { canvasesToPdf } from "./docs/pdf";
 import { download, fileSafe } from "./docs/canvas";
@@ -16,7 +16,7 @@ import { Card, PageHead, StatCard, btn, cx, input, primary, secondary } from "./
 
 export default function Committee() {
   const { id } = useParams();
-  const { committee: c, path, canEdit, letters, letterhead, canOpenLetters } = useView("admin.committee", { id });
+  const { committee: c, path, canEdit, letters, letterhead, canOpenLetters, unitHead, personHeads } = useView("admin.committee", { id });
   const empty = c.seats - c.filled;
   const anyFilled = c.filled > 0;
 
@@ -47,6 +47,11 @@ export default function Committee() {
         actions={<span className={cx("rounded-full border px-3 py-1 text-xs font-semibold", c.status === "suggested" ? "border-gold-400 bg-gold-50 text-gold-600" : c.status === "planned" ? "border-line bg-surface text-muted" : "border-teal-600/30 bg-teal-50 text-teal-800")}>{c.phase && c.status === "planned" ? c.phase : statusLabels[c.status]}</span>}
       />
       <OrgTabs />
+      {unitHead && (
+        <div className="mb-4 rounded-xl border border-line bg-white px-4 py-3">
+          <HeadDownloads label={`${c.kind === "wing" ? "Wing" : "Department"} letterhead (blank)`} head={unitHead} letterhead={letterhead} canOpen={canOpenLetters} />
+        </div>
+      )}
 
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_340px]">
         <div className="space-y-6">
@@ -83,6 +88,7 @@ export default function Committee() {
                         make={canEdit ? { committeeId: c.id, seatId: s.id } : null}
                       />
                     )}
+                    {personHeads[s.id] && <HeadDownloads label="Personal letterhead" head={personHeads[s.id]} letterhead={letterhead} canOpen={canOpenLetters} />}
                   </div>
                   {canEdit && (
                     <form key={`${s.id}:${s.memberNo || s.name || ""}`} action={assignSeat} className="flex w-full gap-2 sm:w-auto">
@@ -172,6 +178,33 @@ export default function Committee() {
 }
 
 /** The appointment letter of the person in a seat: download it, open it under Letterheads, or make one if the seat was filled before letters were automatic. */
+/** Downloads of a blank letterhead with a wing, department or person's own lines, in either language. */
+function HeadDownloads({ label, head, letterhead, canOpen }: { label: string; head: LetterHead; letterhead: LetterheadDetails; canOpen: boolean }) {
+  const [busy, setBusy] = useState<Lang | "">("");
+  async function pdf(lang: Lang) {
+    setBusy(lang);
+    try {
+      const pages = await renderLetter({ head }, letterhead, 1, [], lang);
+      const name = `${head.en[0]} letterhead${lang === "te" ? " Telugu" : ""}`;
+      download(await canvasesToPdf(pages, A4.mmW, A4.mmH, name), `${fileSafe(name)}.pdf`);
+    } finally {
+      setBusy("");
+    }
+  }
+  const open = `/admin/letterheads?head=${encodeURIComponent(head.kind === "unit" ? `unit:${head.committeeId}` : `person:${head.committeeId}:${head.seatId}`)}`;
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+      <span>{label}</span>
+      {(["en", "te"] as const).map((lang) => (
+        <button key={lang} type="button" onClick={() => pdf(lang)} disabled={!!busy} className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:text-teal-900 disabled:opacity-50">
+          <FileDown className="size-3.5" /> {busy === lang ? "Preparing…" : `PDF ${langNames[lang]}`}
+        </button>
+      ))}
+      {canOpen && <Link href={open} className="font-semibold text-teal-700 hover:text-teal-900">Write a letter on it</Link>}
+    </p>
+  );
+}
+
 function SeatLetter({ letter, letterhead, canOpen, make }: { letter?: Letter; letterhead: LetterheadDetails; canOpen: boolean; make: { committeeId: string; seatId: string } | null }) {
   const [busy, setBusy] = useState<Lang | "">("");
   if (!letter) {

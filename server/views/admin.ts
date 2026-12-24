@@ -4,6 +4,8 @@ import { read, tx, audit, newId, now, type AdminUser, type Member, type Voluntee
 import { areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees } from "@/lib/org-plan";
 import { states as places } from "@/lib/places";
 import { mayEdit } from "../actions/committees";
+import { letterHeads } from "../actions/letters";
+import { personHead, unitHead } from "@/lib/org-te";
 import { unreadTotal, staffOf, team } from "../chat";
 import { pathOf, seedBaseUnits, subtreeIds, unitLabels, childTypes } from "../org";
 import { fillVolunteerApps, withoutApp } from "../volunteers";
@@ -543,6 +545,9 @@ export const adminViews = {
       letters,
       letterhead,
       canOpenLetters: can.letters(u),
+      /** The committee's own letterhead (wings and departments), and each seated person's personal letterhead. */
+      unitHead: c.kind === "wing" || c.kind === "department" ? unitHead(c, unit) : undefined,
+      personHeads: Object.fromEntries(c.seats.filter((x) => x.name?.trim()).map((x) => [x.id, personHead(c, x, unit)])),
     };
   },
 
@@ -636,6 +641,7 @@ export const adminViews = {
     return read((db) => ({
       letters: [...db.letters].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       letterhead: db.settings?.letterhead || {},
+      heads: letterHeads(db),
       canManage: can.manageLetters(u),
       signName: u.name,
     }));

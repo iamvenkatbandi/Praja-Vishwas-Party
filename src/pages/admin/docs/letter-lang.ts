@@ -91,3 +91,53 @@ const labels = {
 };
 
 export const labelsFor = (lang: Lang) => labels[lang];
+
+/**
+ * Offices letters often go to, in English and Telugu. Words in [brackets] are filled in by the writer.
+ * Check an office's address before sending: offices move.
+ */
+export const addressBook: { label: string; en: string; te: string }[] = [
+  {
+    label: "Chief Electoral Officer, Andhra Pradesh",
+    // From a document on ceoandhra.nic.in (its contact page could not be opened), checked 24 Dec 2026.
+    en: "The Chief Electoral Officer\nAndhra Pradesh\nGround Floor, 5th Building, A.P. Secretariat\nVelagapudi, Amaravati 522238",
+    te: "ముఖ్య ఎన్నికల అధికారి గారు\nఆంధ్రప్రదేశ్\nగ్రౌండ్ ఫ్లోర్, 5వ భవనం, ఆం.ప్ర. సచివాలయం\nవెలగపూడి, అమరావతి 522238",
+  },
+  {
+    label: "Chief Electoral Officer, Telangana",
+    // ceotelangana.nic.in/ContactUs.html, checked 24 Dec 2026.
+    en: "The Chief Electoral Officer\nTelangana\n9th Floor, B.R.K.R. Building, Adarsh Nagar\nHyderabad 500063",
+    te: "ముఖ్య ఎన్నికల అధికారి గారు\nతెలంగాణ\n9వ అంతస్తు, బి.ఆర్.కె.ఆర్. భవనం, ఆదర్శ్ నగర్\nహైదరాబాద్ 500063",
+  },
+  {
+    label: "Secretary, Election Commission of India",
+    // eci.gov.in contact page, checked 24 Dec 2026.
+    en: "The Secretary\nElection Commission of India\nNirvachan Sadan, Ashoka Road\nNew Delhi 110001",
+    te: "కార్యదర్శి గారు\nభారత ఎన్నికల సంఘం\nనిర్వాచన్ సదన్, అశోకా రోడ్\nన్యూ ఢిల్లీ 110001",
+  },
+  {
+    label: "District Collector and District Election Officer",
+    en: "The District Collector and District Election Officer\n[District] District\n[Town]",
+    te: "జిల్లా కలెక్టర్ మరియు జిల్లా ఎన్నికల అధికారి గారు\n[జిల్లా] జిల్లా\n[పట్టణం]",
+  },
+  {
+    label: "Superintendent of Police (district)",
+    en: "The Superintendent of Police\n[District] District\n[Town]",
+    te: "జిల్లా పోలీసు సూపరింటెండెంట్ గారు\n[జిల్లా] జిల్లా\n[పట్టణం]",
+  },
+  { label: "Commissioner of Police (city)", en: "The Commissioner of Police\n[City]", te: "పోలీసు కమిషనర్ గారు\n[నగరం]" },
+  {
+    label: "Station House Officer (police station)",
+    en: "The Station House Officer\n[Name] Police Station\n[Town]",
+    te: "స్టేషన్ హౌస్ ఆఫీసర్ గారు\n[పేరు] పోలీస్ స్టేషన్\n[పట్టణం]",
+  },
+  {
+    label: "Municipal Commissioner",
+    en: "The Commissioner\n[Town] Municipal Corporation\n[Town]",
+    te: "కమిషనర్ గారు\n[పట్టణం] మున్సిపల్ కార్పొరేషన్\n[పట్టణం]",
+  },
+  { label: "Revenue Divisional Officer", en: "The Revenue Divisional Officer\n[Division] Revenue Division\n[Town]", te: "రెవెన్యూ డివిజనల్ అధికారి గారు\n[డివిజన్] రెవెన్యూ డివిజన్\n[పట్టణం]" },
+  { label: "Tahsildar (mandal)", en: "The Tahsildar\n[Mandal] Mandal\n[District] District", te: "తహసీల్దార్ గారు\n[మండలం] మండలం\n[జిల్లా] జిల్లా" },
+  { label: "Editor (newspaper or TV channel)", en: "The Editor\n[Newspaper or channel]\n[City]", te: "సంపాదకులు గారు\n[పత్రిక లేదా ఛానల్]\n[నగరం]" },
+  { label: "All party members", en: "All members of Praja Vishwas Party", te: "ప్రజా విశ్వాస్ పార్టీ సభ్యులందరికీ" },
+];

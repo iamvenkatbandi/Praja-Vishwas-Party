@@ -292,6 +292,15 @@ export interface LetterTable {
 }
 
 /** Telugu text of a letter. Table cells are shared; only the column names have their own Telugu. */
+/** A letterhead's own header lines, in English and Telugu, for a wing, department or appointed person. */
+export interface LetterHead {
+  kind: "unit" | "person";
+  committeeId: string;
+  seatId?: string;
+  en: string[];
+  te: string[];
+}
+
 export interface LetterTe {
   title?: string;
   to?: string;
@@ -314,6 +323,8 @@ export interface Letter {
   after?: string; // text under the table
   /** The Telugu version. An empty field falls back to the English one when the Telugu PDF is made. */
   te?: LetterTe;
+  /** Printed under the party name: a wing or department, or an appointed person. Empty = the party's own letterhead. */
+  head?: LetterHead;
   /** Made automatically when someone was put in a Party chart seat. */
   source?: { committeeId: string; seatId: string };
   date: string; // YYYY-MM-DD

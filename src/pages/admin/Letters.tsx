@@ -3,20 +3,55 @@ import { useSearchParams } from "react-router";
 import { ArrowDown, ArrowUp, FileDown, FilePlus2, Plus, Save, UserPlus, X } from "lucide-react";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
-import type { Letter, LetterTable, LetterTe, LetterheadDetails } from "@/lib/types";
+import type { Letter, LetterHead, LetterTable, LetterTe, LetterheadDetails } from "@/lib/types";
 import { saveLetter, deleteLetter, saveLetterhead } from "@/actions";
 import { A4, renderLetter, type LetterText } from "./docs/letterhead";
 import { canvasesToPdf } from "./docs/pdf";
-import { download, fileSafe, fmtLongDate } from "./docs/canvas";
-import { appointmentText, labelsFor, langNames, type Lang } from "./docs/letter-lang";
+import { download, fileSafe, fmtLongDate, toBlob } from "./docs/canvas";
+import { addressBook, appointmentText, labelsFor, langNames, type Lang } from "./docs/letter-lang";
 import { Card, PageHead, btn, cx, fmtDate, input, primary, secondary, table } from "./ui";
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // YYYY-MM-DD
 
-async function downloadLetter(l: LetterText, details: LetterheadDetails, name: string, lang: Lang = "en") {
+type Format = "pdf" | "jpg";
+const formatNames: Record<Format, string> = { pdf: "PDF", jpg: "JPG" };
+
+/** Downloads a letter as one PDF, or as one JPG picture per page. */
+async function downloadLetter(l: LetterText, details: LetterheadDetails, name: string, lang: Lang = "en", format: Format = "pdf") {
   const pages = await renderLetter(l, details, 1, [], lang);
   const file = lang === "te" ? `${name} Telugu` : name;
-  download(await canvasesToPdf(pages, A4.mmW, A4.mmH, file), `${fileSafe(file)}.pdf`);
+  if (format === "pdf") {
+    download(await canvasesToPdf(pages, A4.mmW, A4.mmH, file), `${fileSafe(file)}.pdf`);
+    return;
+  }
+  for (const [i, page] of pages.entries()) {
+    download(await toBlob(page, "image/jpeg", 0.92), `${fileSafe(pages.length > 1 ? `${file} page ${i + 1}` : file)}.jpg`);
+    // Browsers may drop downloads that start at the same moment.
+    if (i < pages.length - 1) await new Promise((r) => setTimeout(r, 400));
+  }
+}
+
+/** The choice id of a letterhead header, as the server lists them. */
+const headId = (h?: LetterHead) => (!h ? "" : h.kind === "unit" ? `unit:${h.committeeId}` : `person:${h.committeeId}:${h.seatId}`);
+
+type HeadOption = { id: string; group: string; label: string; head: LetterHead };
+
+/** A list to choose the letterhead: the party's own, a wing or department, or an appointed person. */
+function HeadSelect({ value, options, onChange, className }: { value?: LetterHead; options: HeadOption[]; onChange: (h?: LetterHead) => void; className?: string }) {
+  const groups = [...new Set(options.map((o) => o.group))];
+  const id = headId(value);
+  return (
+    <select value={options.some((o) => o.id === id) ? id : ""} onChange={(e) => onChange(options.find((o) => o.id === e.target.value)?.head)} className={className}>
+      <option value="">Praja Vishwas Party (main letterhead)</option>
+      {groups.map((g) => (
+        <optgroup key={g} label={g}>
+          {options.filter((o) => o.group === g).map((o) => (
+            <option key={o.id} value={o.id}>{o.label}</option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
 }
 
 const langs: Lang[] = ["en", "te"];
@@ -26,14 +61,21 @@ export default function Letters() {
   const [sp, setSp] = useSearchParams();
   const id = sp.get("id") || "";
   const newKind = sp.get("new") === "appointment" ? "appointment" : "letter";
-  const { letters, letterhead, canManage, signName } = useView("admin.letters");
+  const { letters, letterhead, canManage, signName, heads } = useView("admin.letters");
   const current = letters.find((l) => l.id === id) || null;
   const [busy, setBusy] = useState("");
+  const [format, setFormat] = useState<Format>("pdf");
+  const fmt = formatNames[format];
+  // A wing, department or person's letterhead can be opened straight from the committee page (?head=...).
+  const wantHead = sp.get("head");
+  const [picked, setPicked] = useState<{ head?: LetterHead } | null>(null);
+  const blankHead = picked ? picked.head : heads.find((o) => o.id === wantHead)?.head;
+  const setBlankHead = (head?: LetterHead) => setPicked({ head });
 
   async function pdfOf(l: Letter, lang: Lang) {
     setBusy(`${l.id}:${lang}`);
     try {
-      await downloadLetter(l, letterhead, docName(l.refNo, l), lang);
+      await downloadLetter(l, letterhead, docName(l.refNo, l), lang, format);
     } finally {
       setBusy("");
     }
@@ -50,29 +92,66 @@ export default function Letters() {
           <>
             <button type="button" onClick={() => setSp({})} className={`${btn} ${secondary}`}><FilePlus2 className="h-4 w-4" /> New letter</button>
             <button type="button" onClick={() => setSp({ new: "appointment" })} className={`${btn} ${secondary}`}><UserPlus className="h-4 w-4" /> New appointment order</button>
-            {langs.map((lang) => (
-              <button
-                key={lang}
-                type="button"
-                disabled={busy === `blank:${lang}`}
-                onClick={async () => {
-                  setBusy(`blank:${lang}`);
-                  try {
-                    await downloadLetter({}, letterhead, "PVP blank letterhead", lang);
-                  } finally {
-                    setBusy("");
-                  }
-                }}
-                className={`${btn} ${secondary}`}
-              >
-                <FileDown className="h-4 w-4" /> {busy === `blank:${lang}` ? "Preparing…" : `Blank letterhead (${langNames[lang]})`}
-              </button>
-            ))}
           </>
         }
       />
 
-      <Editor key={current?.id || `new-${newKind}`} letter={current} newKind={newKind} details={letterhead} signName={signName} onSaved={(newId) => setSp({ id: newId })} />
+      <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-line bg-white px-4 py-3">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-semibold text-ink">Download as</span>
+          <div role="tablist" aria-label="File type" className="inline-flex rounded-md border border-line bg-surface p-0.5">
+            {(["pdf", "jpg"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                role="tab"
+                aria-selected={format === f}
+                onClick={() => setFormat(f)}
+                className={cx("rounded px-3 py-1 text-sm font-semibold", format === f ? "bg-teal-800 text-white" : "text-ink hover:bg-teal-50")}
+              >
+                {formatNames[f]}
+              </button>
+            ))}
+          </div>
+          <span className="text-xs text-muted">{format === "jpg" ? "One picture per page, for WhatsApp." : "For printing and email."}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold text-ink">Blank letterhead</span>
+          <HeadSelect value={blankHead} options={heads} onChange={setBlankHead} className={`${input} max-w-[340px] py-1.5 text-sm`} />
+          {langs.map((lang) => (
+            <button
+              key={lang}
+              type="button"
+              disabled={busy === `blank:${lang}`}
+              onClick={async () => {
+                setBusy(`blank:${lang}`);
+                try {
+                  const who = blankHead ? blankHead.en[0] : "PVP";
+                  await downloadLetter({ head: blankHead }, letterhead, `${who} blank letterhead`, lang, format);
+                } finally {
+                  setBusy("");
+                }
+              }}
+              className={`${btn} ${secondary} min-h-9 py-1.5 text-sm`}
+            >
+              <FileDown className="h-4 w-4" /> {busy === `blank:${lang}` ? "Preparing…" : `${fmt} ${langNames[lang]}`}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <Editor
+        key={current?.id || `new-${newKind}-${wantHead || ""}`}
+        startHead={current ? undefined : heads.find((o) => o.id === wantHead)?.head}
+        letter={current}
+        newKind={newKind}
+        details={letterhead}
+        signName={signName}
+        heads={heads}
+        format={format}
+        usedAddresses={usedAddresses(letters)}
+        onSaved={(newId) => setSp({ id: newId })}
+      />
 
       <Card title={`Saved letters (${letters.length})`} className="mt-6" bodyClassName="p-0">
         {letters.length ? (
@@ -111,7 +190,7 @@ export default function Letters() {
                             type="button"
                             disabled={busy === `${l.id}:${lang}`}
                             onClick={() => pdfOf(l, lang)}
-                            title={`Download the PDF in ${langNames[lang]}`}
+                            title={`Download the ${fmt} in ${langNames[lang]}`}
                             className={`${btn} ${primary} min-h-8 px-3 py-1 text-xs`}
                           >
                             <FileDown className="h-3.5 w-3.5" /> {busy === `${l.id}:${lang}` ? "…" : langNames[lang]}
@@ -168,18 +247,44 @@ const appointmentDefaults = (): Pick<LetterText, "title" | "body" | "after" | "t
 /** A Telugu version with its empty parts left out, to compare for unsaved changes. */
 const clean = (te?: LetterTe) => Object.fromEntries(Object.entries(te || {}).filter(([, x]) => (Array.isArray(x) ? x.some((y) => y?.trim()) : !!x?.trim())));
 
+/** Addresses of earlier letters, newest first, each once, to pick again. */
+function usedAddresses(letters: Letter[]) {
+  const seen = new Set<string>();
+  const out: { en: string; te?: string }[] = [];
+  for (const l of letters) {
+    const en = l.to?.trim();
+    if (!en || l.kind === "appointment" || seen.has(en)) continue;
+    seen.add(en);
+    out.push({ en, te: l.te?.to });
+    if (out.length >= 20) break;
+  }
+  return out;
+}
+
 const docName = (refNo: string, v: LetterText) => `${refNo} ${v.subject || v.title || "letter"}`;
 
-function Editor({ letter, newKind, details, signName, onSaved }: { letter: Letter | null; newKind: "letter" | "appointment"; details: LetterheadDetails; signName: string; onSaved: (id: string) => void }) {
+function Editor({
+  letter, newKind, details, signName, heads, format, usedAddresses, onSaved, startHead,
+}: {
+  startHead?: LetterHead;
+  letter: Letter | null;
+  newKind: "letter" | "appointment";
+  details: LetterheadDetails;
+  signName: string;
+  heads: HeadOption[];
+  format: Format;
+  usedAddresses: { en: string; te?: string }[];
+  onSaved: (id: string) => void;
+}) {
   const [v, setV] = useState<LetterText>(() =>
     letter
       ? {
           kind: letter.kind || "letter", title: letter.title, table: letter.table, after: letter.after, refNo: letter.refNo, date: letter.date,
           to: letter.to, subject: letter.subject, body: letter.body, closing: letter.closing, signName: letter.signName, signTitle: letter.signTitle,
-          te: letter.te,
+          te: letter.te, head: letter.head,
         }
       : {
-          kind: newKind, date: today(), to: "", subject: "", body: "", closing: "Yours sincerely,", signName, signTitle: "",
+          kind: newKind, head: startHead, date: today(), to: "", subject: "", body: "", closing: "Yours sincerely,", signName, signTitle: "",
           ...(newKind === "appointment" ? appointmentDefaults() : {}),
         },
   );
@@ -223,7 +328,8 @@ function Editor({ letter, newKind, details, signName, onSaved }: { letter: Lette
     !letter ||
     FIELDS.some((k) => (v[k] || "") !== ((k === "kind" ? letter.kind || "letter" : letter[k]) || "")) ||
     JSON.stringify(v.table ?? null) !== JSON.stringify(letter.table ?? null) ||
-    JSON.stringify(clean(v.te)) !== JSON.stringify(clean(letter.te));
+    JSON.stringify(clean(v.te)) !== JSON.stringify(clean(letter.te)) ||
+    headId(v.head) !== headId(letter.head);
 
   // Redraw the preview shortly after typing stops.
   const key = JSON.stringify([v, details, lang]);
@@ -247,7 +353,7 @@ function Editor({ letter, newKind, details, signName, onSaved }: { letter: Lette
     if (letter && !changed && andDownload) {
       setState({ busy: true });
       try {
-        await downloadLetter(v, details, docName(letter.refNo, v), andDownload);
+        await downloadLetter(v, details, docName(letter.refNo, v), andDownload, format);
       } finally {
         setState({});
       }
@@ -260,13 +366,14 @@ function Editor({ letter, newKind, details, signName, onSaved }: { letter: Lette
     if (appt && v.table) fd.set("table", JSON.stringify(v.table));
     for (const k of teKeys) fd.set(`te_${k}`, v.te?.[k] || "");
     if (v.te?.columns) fd.set("te_columns", JSON.stringify(v.te.columns));
+    fd.set("head", headId(v.head));
     try {
       const res = await saveLetter(fd);
       if (!res?.ok) {
         setState({ error: res?.error || "Could not save." });
         return;
       }
-      if (andDownload) await downloadLetter({ ...v, refNo: res.refNo }, details, docName(res.refNo, v), andDownload);
+      if (andDownload) await downloadLetter({ ...v, refNo: res.refNo }, details, docName(res.refNo, v), andDownload, format);
       setState({ saved: res.refNo });
       if (!letter) onSaved(res.id);
     } catch (e) {
@@ -301,6 +408,10 @@ function Editor({ letter, newKind, details, signName, onSaved }: { letter: Lette
               {lang === "en" ? "Switch to తెలుగు to write the Telugu version. Both are kept with the letter." : "Grey text shows what the Telugu PDF uses when a box is left empty."}
             </span>
           </div>
+          <label className={label}>
+            Letterhead <span className="font-normal text-muted">(the party&rsquo;s own, a wing or department, or a person appointed in the Party chart)</span>
+            <HeadSelect value={v.head} options={heads} onChange={(head) => { setV((x) => ({ ...x, head })); setState({}); }} className={field} />
+          </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className={label}>
               Reference no.
@@ -317,8 +428,38 @@ function Editor({ letter, newKind, details, signName, onSaved }: { letter: Lette
               <input {...text("title")} className={field} />
             </label>
           )}
-          <label className={label}>
-            To <span className="font-normal text-muted">({appt ? "optional; " : ""}name and address, one per line)</span>
+          <div>
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <span className={label}>
+                To <span className="font-normal text-muted">({appt ? "optional; " : ""}name and address, one per line)</span>
+              </span>
+              <select
+                value=""
+                aria-label="Choose an address"
+                onChange={(e) => {
+                  const [from, i] = e.target.value.split(":");
+                  const a = from === "book" ? addressBook[Number(i)] : usedAddresses[Number(i)];
+                  if (!a) return;
+                  setV((x) => ({ ...x, to: a.en, te: { ...x.te, to: a.te || "" } }));
+                  setState({});
+                }}
+                className={`${input} max-w-[300px] py-1.5 text-sm`}
+              >
+                <option value="">Choose an address…</option>
+                <optgroup label="Offices">
+                  {addressBook.map((a, i) => <option key={a.label} value={`book:${i}`}>{a.label}</option>)}
+                </optgroup>
+                {usedAddresses.length > 0 && (
+                  <optgroup label="Used in earlier letters">
+                    {usedAddresses.map((a, i) => <option key={a.en} value={`used:${i}`}>{a.en.split("\n").slice(0, 2).join(", ")}</option>)}
+                  </optgroup>
+                )}
+              </select>
+            </div>
+            {/\[[^\]]+\]/.test((lang === "te" ? v.te?.to : v.to) || "") && <p className="mt-1 text-xs text-gold-600">Replace the words in [brackets] with the real names.</p>}
+          </div>
+          <label className={cx(label, "-mt-3")}>
+            <span className="sr-only">To</span>
             <textarea rows={appt ? 2 : 4} {...text("to", "The District Collector\nGuntur District\nGuntur, Andhra Pradesh")} className={field} />
           </label>
           <label className={label}>
@@ -355,7 +496,7 @@ function Editor({ letter, newKind, details, signName, onSaved }: { letter: Lette
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
             {langs.map((l) => (
               <button key={l} type="button" disabled={state.busy || !filled} onClick={() => save(l)} className={`${btn} ${l === lang ? primary : secondary}`}>
-                <FileDown className="h-4 w-4" /> {state.busy ? "Saving…" : `${letter && !changed ? "Download" : "Save and download"} PDF (${langNames[l]})`}
+                <FileDown className="h-4 w-4" /> {state.busy ? "Saving…" : `${letter && !changed ? "Download" : "Save and download"} ${formatNames[format]} (${langNames[l]})`}
               </button>
             ))}
             <button type="button" disabled={state.busy || !filled || !changed} onClick={() => save(null)} className={`${btn} ${secondary}`}>

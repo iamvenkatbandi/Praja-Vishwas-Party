@@ -1,4 +1,5 @@
-import { tx, audit, now, newId, type AdminUser, type Committee, type CommitteeSeat, type Letter, type LetterTable, type LetterTe } from "../db";
+import { tx, audit, now, newId, type AdminUser, type Committee, type CommitteeSeat, type Letter, type LetterHead, type LetterTable, type LetterTe } from "../db";
+import { committeeNameTe, personHead, seatTe, unitHead } from "@/lib/org-te";
 import { roleLabels } from "../auth";
 import { states } from "@/lib/places";
 import { unitLabels } from "@/lib/org-labels";
@@ -69,9 +70,11 @@ export function makeAppointmentLetter(db: DB, u: AdminUser, c: Committee, seat: 
     signTitle: roleLabels[u.role],
     te: {
       to: [seat.name, m?.memberNo && `సభ్యత్వ నంబర్ ${m.memberNo}`, [district, stateTe(m?.state || c.state)].filter(Boolean).join(", ")].filter(Boolean).join("\n"),
-      subject: `${c.name} – ${seat.title} పదవికి నియామకం`,
-      body: `ప్రజా విశ్వాస్ పార్టీ క్రింద పేర్కొన్న సభ్యులను ${where} ${seat.title} పదవికి తక్షణమే నియమిస్తున్నది. వారు పార్టీ నాయకత్వ మార్గదర్శకత్వంలో పనిచేస్తూ, పార్టీ ప్రవర్తనా నియమావళిని పాటిస్తారు.`,
+      subject: `${committeeNameTe(c, unit)} ${seatTe(seat.title)} పదవికి నియామకం`,
+      body: `ప్రజా విశ్వాస్ పార్టీ క్రింద పేర్కొన్న సభ్యులను ${committeeNameTe(c, unit)} ${seatTe(seat.title)} పదవికి తక్షణమే నియమిస్తున్నది. వారు పార్టీ నాయకత్వ మార్గదర్శకత్వంలో పనిచేస్తూ, పార్టీ ప్రవర్తనా నియమావళిని పాటిస్తారు.`,
     },
+    // A wing or department's appointments go out on its own letterhead.
+    head: c.kind === "wing" || c.kind === "department" ? unitHead(c, unit) : undefined,
     source: { committeeId: c.id, seatId: seat.id },
     createdBy: u.name,
     createdAt: t,
@@ -103,6 +106,31 @@ function readTe(fd: FormData, columns: number): LetterTe | undefined {
 
 export type SaveLetterResult = { ok: true; id: string; refNo: string } | { ok: false; error: string };
 
+export interface HeadOption {
+  id: string; // "unit:<committee id>" or "person:<committee id>:<seat id>"
+  group: string;
+  label: string;
+  head: LetterHead;
+}
+
+/**
+ * Letterheads besides the party's own: one for each wing and department (party-wide and local), and a personal one
+ * for each person seated in the Party chart, ready as soon as they are seated.
+ */
+export function letterHeads(db: DB): HeadOption[] {
+  const unitOf = (c: Committee) => (c.unitId ? db.units.find((x) => x.id === c.unitId) : undefined);
+  const units: HeadOption[] = db.committees
+    .filter((c) => c.kind === "wing" || c.kind === "department")
+    .sort((a, b) => Number(!!a.unitId) - Number(!!b.unitId) || a.order - b.order)
+    .map((c) => ({ id: `unit:${c.id}`, group: c.kind === "wing" ? "Wings" : "Departments", label: c.name, head: unitHead(c, unitOf(c)) }));
+  const people: HeadOption[] = db.committees.flatMap((c) =>
+    c.seats
+      .filter((seat) => seat.name?.trim())
+      .map((seat) => ({ id: `person:${c.id}:${seat.id}`, group: "Appointed people", label: `${seat.name} · ${seat.title}, ${c.name}`, head: personHead(c, seat, unitOf(c)) })),
+  );
+  return [...units, ...people];
+}
+
 /** Creates a letter with the next reference number, or saves changes to one already kept. */
 export async function saveLetter(fd: FormData): Promise<SaveLetterResult> {
   const u = await requireAdmin();
@@ -124,12 +152,15 @@ export async function saveLetter(fd: FormData): Promise<SaveLetterResult> {
     signName: s(fd.get("signName"), 120),
     signTitle: s(fd.get("signTitle"), 160),
     te: undefined as LetterTe | undefined,
+    head: undefined as LetterHead | undefined,
   };
+  const headChoice = s(fd.get("head"), 120);
   v.te = readTe(fd, table?.columns.length ?? 0);
   if (kind === "letter" && !v.body) return { ok: false, error: "Write the letter before saving." };
   if (kind === "appointment" && !table?.rows.some((r) => r.some((c) => c.trim()))) return { ok: false, error: "Add at least one person to the table before saving." };
   return tx((db) => {
     const t = now();
+    v.head = headChoice ? letterHeads(db).find((o) => o.id === headChoice)?.head : undefined;
     if (id) {
       const l = db.letters.find((x) => x.id === id);
       if (!l) return { ok: false as const, error: "That letter no longer exists." };
