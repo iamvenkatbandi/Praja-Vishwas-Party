@@ -49,16 +49,17 @@ function cardOf(f: FactFields, refNo: string, lang: Lang): FactCard {
 export interface ProofFile extends Piece { source: number; media: ProofKind }
 
 function draw(r: Release | null, card: FactCard, lang: Lang, shape: CardShape, draft: boolean) {
-  return r ? originalPicture(r) : drawFactCard(card, lang, shape === "wide" ? "wide" : "post", draft);
+  return r ? originalPicture(r) : drawFactCard(card, lang, shape, draft);
 }
 
 /**
  * The preview and the downloads. With files uploaded, the templates that show them open up, and a video or audio comes out
- * as a video that plays it. Until the saved text is published, everything carries a DRAFT mark.
+ * as a video that plays it. For someone who may not publish, everything carries a DRAFT mark until the saved text is on the
+ * website, so that nothing goes out without approval.
  */
-export default function FactPictures({ f, refNo, final, live, read, same, letterhead, fake, proofs }: { f: FactFields; refNo: string; final: boolean; live: boolean; read: () => FactFields; same: (f: FactFields) => boolean; letterhead: Parameters<typeof downloadRelease>[2]; fake: Piece | null; proofs: ProofFile[] }) {
+export default function FactPictures({ f, refNo, final, live, canApprove, read, same, letterhead, fake, proofs }: { f: FactFields; refNo: string; final: boolean; live: boolean; canApprove: boolean; read: () => FactFields; same: (f: FactFields) => boolean; letterhead: Parameters<typeof downloadRelease>[2]; fake: Piece | null; proofs: ProofFile[] }) {
   const [lang, setLang] = useState<Lang>("te");
-  const [wantedShape, setShape] = useState<CardShape>("post");
+  const [shape, setShape] = useState<CardShape>("post");
   const [wanted, setWanted] = useState<Choice | null>(null);
   const [wantedPage, setPage] = useState(0);
   const [shown, setShown] = useState<{ url: string; cut: boolean } | null>(null);
@@ -73,7 +74,6 @@ export default function FactPictures({ f, refNo, final, live, read, same, letter
   // Until a template is picked, the one that shows the most of what was uploaded.
   const choice: Choice = wanted && usable(wanted) ? wanted : (["board", "halves", "one"] as const).find(usable) ?? "text";
   const design = choice === "text" ? null : choice;
-  const shape = !design && wantedShape === "story" ? "post" : wantedShape;
   const page = Math.min(wantedPage, Math.max(0, proofs.length - 1));
 
   const releaseOf = (now: FactFields, l: Lang, draft: boolean, at = page): Release | null => {
@@ -81,13 +81,14 @@ export default function FactPictures({ f, refNo, final, live, read, same, letter
     const pick = (b?: { te: string; en: string }) => b?.[l] || b?.[l === "te" ? "en" : "te"] || "";
     return { card: cardOf(now, refNo, l), lang: l, shape, draft, design, fake, page: at, proofs: proofs.map((p) => ({ ...p, from: pick(now.sources[p.source]), shows: pick(now.sources[p.source]?.shows) })) };
   };
-  const release = releaseOf(f, lang, !final);
+  const marked = !final && !canApprove;
+  const release = releaseOf(f, lang, marked);
   const played = release ? playedIn(release) : [];
   const tooLong = played.reduce((n, x) => n + x.part.to - x.part.from, 0) > LONGEST;
   // Draws again only when something in the picture has changed.
   const latest = useRef<() => ReturnType<typeof draw>>(null);
   useEffect(() => {
-    latest.current = () => draw(release, cardOf(f, refNo, lang), lang, shape, !final);
+    latest.current = () => draw(release, cardOf(f, refNo, lang), lang, shape, marked);
   });
   useEffect(() => {
     let stale = false;
@@ -104,7 +105,7 @@ export default function FactPictures({ f, refNo, final, live, read, same, letter
       stale = true;
       clearTimeout(timer);
     };
-  }, [f, refNo, lang, shape, final, design, page, fake, proofs]);
+  }, [f, refNo, lang, shape, marked, design, page, fake, proofs]);
 
   useEffect(() => () => {
     if (made) URL.revokeObjectURL(made.url);
@@ -122,12 +123,12 @@ export default function FactPictures({ f, refNo, final, live, read, same, letter
       setBusy("");
     }
   };
-  const nameOf = (l: Lang, end: string, at?: number) => `${refNo}-${l === "te" ? "telugu" : "english"}-${sizeNames[shape]}${at === undefined ? "" : `-proof-${at + 1}`}.${end}`;
+  const nameOf = (l: Lang, end: string, at?: number) => `${refNo || "fact-check"}-${l === "te" ? "telugu" : "english"}-${sizeNames[shape]}${at === undefined ? "" : `-proof-${at + 1}`}.${end}`;
   const many = choice === "page" && proofs.length > 1;
   const savePicture = (l: Lang) =>
     run(`card:${l}`, async () => {
       const now = read();
-      const draft = !(live && same(now));
+      const draft = !canApprove && !(live && same(now));
       for (const at of many ? proofs.keys() : [page]) {
         const { canvas } = await draw(releaseOf(now, l, draft, at), cardOf(now, refNo, l), l, shape, draft);
         download(await toBlob(canvas), nameOf(l, "png", many ? at : undefined));
@@ -136,7 +137,7 @@ export default function FactPictures({ f, refNo, final, live, read, same, letter
   const saveVideo = (l: Lang) =>
     run(`video:${l}`, async () => {
       const now = read();
-      const r = releaseOf(now, l, !(live && same(now)));
+      const r = releaseOf(now, l, !canApprove && !(live && same(now)));
       if (!r) return;
       setPart(0);
       stop.current = new AbortController();
@@ -171,7 +172,7 @@ export default function FactPictures({ f, refNo, final, live, read, same, letter
             {two.map((l) => <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={tab(lang === l)}>{langNames[l]}</button>)}
           </div>
           <div role="group" aria-label="Shape" className="flex flex-1 gap-1 rounded-lg border border-line p-1">
-            {(Object.keys(shapes) as CardShape[]).filter((s) => design || s !== "story").map((s) => <button key={s} type="button" aria-pressed={shape === s} disabled={making} onClick={() => setShape(s)} className={tab(shape === s)}>{shapes[s]}</button>)}
+            {(Object.keys(shapes) as CardShape[]).map((s) => <button key={s} type="button" aria-pressed={shape === s} disabled={making} onClick={() => setShape(s)} className={tab(shape === s)}>{shapes[s]}</button>)}
           </div>
         </div>
         {(choice === "halves" || choice === "page") && proofs.length > 1 && (
@@ -223,12 +224,16 @@ export default function FactPictures({ f, refNo, final, live, read, same, letter
             {two.map((l) => (
               <div key={l} className={row}>
                 <span className="text-sm">{langNames[l]}</span>
-                {formats.map((x) => <button key={x} type="button" disabled={!!busy || !final} onClick={() => saveRelease(l, x)} className={cx(btn, secondary, "min-w-0 px-2")}><FileDown className="size-4" /> {busy === `a4:${l}:${x}` ? "Making…" : formatNames[x]}</button>)}
+                {formats.map((x) => <button key={x} type="button" disabled={!!busy || !(final || (canApprove && refNo))} onClick={() => saveRelease(l, x)} className={cx(btn, secondary, "min-w-0 px-2")}><FileDown className="size-4" /> {busy === `a4:${l}:${x}` ? "Making…" : formatNames[x]}</button>)}
               </div>
             ))}
           </div>
         </div>
-        {!final && <p className="rounded-md bg-gold-50 px-3 py-2 text-[13px]">{live ? "You have changes that are not saved." : "Not published yet."} Until the saved text is on the website, pictures and videos carry a DRAFT mark and the press release stays closed.</p>}
+        {marked ? (
+          <p className="rounded-md bg-gold-50 px-3 py-2 text-[13px]">{live ? "You have changes that are not saved." : "Not approved yet."} Until the saved text is on the website, pictures and videos carry a DRAFT mark and the press release stays closed.</p>
+        ) : !final && (
+          <p className="rounded-md bg-gold-50 px-3 py-2 text-[13px]">{live ? "You have changes that are not saved, so the website still shows the old text." : refNo ? "This is not on the website yet." : "This is not saved yet. Save it once to give the pictures their FC number and to open the press release."}</p>
+        )}
       </Card>
     </div>
   );

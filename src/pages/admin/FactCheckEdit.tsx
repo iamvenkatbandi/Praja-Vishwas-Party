@@ -41,7 +41,7 @@ function readForm(form: HTMLFormElement, before: FactFields): FactFields {
   const all = (n: string) => fd.getAll(n).map((x) => String(x).trim());
   const [te, en, url, showsTe, showsEn] = ["sourceTe", "sourceEn", "sourceUrl", "sourceShowsTe", "sourceShowsEn"].map(all);
   return {
-    kind: v("kind") as ReleaseKind,
+    kind: v("kind") === "info" ? "info" : fd.has("warn") ? "counter" : "result",
     media: fd.has("media") ? (v("media") as Media) : before.media,
     verdict: fd.has("verdict") ? (v("verdict") as Verdict) : before.verdict,
     title: both("title"), claim: both("claim"), truth: both("truth"), points: both("points"), body: both("body"), seenOn: both("seenOn"), correction: both("correction"),
@@ -198,10 +198,10 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
               <fieldset disabled={locked} className="min-w-0">
                 <legend className="text-sm font-semibold">Kind of release</legend>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {releaseKinds.map((k) => (
-                    <label key={k} className={cx("cursor-pointer rounded-md border px-4 py-2 text-sm font-medium focus-within:ring-2 focus-within:ring-teal-600/40", f.kind === k ? "border-teal-800 bg-teal-800 text-white" : "border-line hover:bg-teal-50")}>
-                      <input type="radio" name="kind" value={k} defaultChecked={start.kind === k} className="sr-only" />
-                      {k === "counter" ? "Answer to false news" : t.kinds[k]}
+                  {(["result", "info"] as const).map((k) => (
+                    <label key={k} className={cx("cursor-pointer rounded-md border px-4 py-2 text-sm font-medium focus-within:ring-2 focus-within:ring-teal-600/40", (f.kind === "info") === (k === "info") ? "border-teal-800 bg-teal-800 text-white" : "border-line hover:bg-teal-50")}>
+                      <input type="radio" name="kind" value={k} defaultChecked={(start.kind === "info") === (k === "info")} className="sr-only" />
+                      {t.kinds[k]}
                     </label>
                   ))}
                 </div>
@@ -246,6 +246,12 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
                       ))}
                     </div>
                   </fieldset>
+                  {f.verdict !== "true" && (
+                    <label className="flex cursor-pointer gap-3 text-sm">
+                      <input type="checkbox" name="warn" defaultChecked={start.kind === "counter"} className="mt-1 accent-teal-800" />
+                      <span><span className="font-semibold">Warn people not to forward it</span><span className="block text-[13px] text-muted">For false news that is spreading fast. The picture gets the heading “{t.card.counter}” ({factText.te.card.counter}).</span></span>
+                    </label>
+                  )}
                 </fieldset>
               </Step>
             )}
@@ -274,8 +280,8 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
                     <div className="flex min-h-9 items-center gap-3">
                       <h3 className="flex-1 text-sm font-semibold">Proof {i + 1}</h3>
                       {r.file && f.kind !== "info" && (
-                        <label className="flex items-center gap-2 text-[13px] text-muted"><span className="sr-only sm:not-sr-only">Name on the picture</span>
-                          <select value={r.file.kind} onChange={(e) => setRows(rows.map((x) => (x.key === r.key && x.file ? { ...x, file: { ...x.file, kind: e.target.value as ProofKind } } : x)))} className={cx(input, "min-h-9 py-1")}>
+                        <label className="flex items-center gap-2 text-[13px] text-muted"><span className="sr-only sm:not-sr-only">Shown on the picture as</span>
+                          <select value={r.file.kind} onInput={(e) => e.stopPropagation() /* else the form draws again and puts the old choice back before onChange */} onChange={(e) => setRows(rows.map((x) => (x.key === r.key && x.file ? { ...x, file: { ...x.file, kind: e.target.value as ProofKind } } : x)))} className={cx(input, "min-h-9 py-1")}>
                             {proofKindsOf[r.file.original.kind].map((k) => <option key={k} value={k}>{t.media[k]}</option>)}
                           </select>
                         </label>
@@ -350,7 +356,7 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
             </form>
           )}
         </div>
-        <FactPictures f={f} refNo={fact?.refNo ?? "FC-00000"} final={live && same(f)} live={live} read={read} same={same} letterhead={letterhead} fake={fakePiece} proofs={proofFiles} />
+        <FactPictures f={f} refNo={fact?.refNo ?? ""} final={live && same(f)} live={live} canApprove={canApprove} read={read} same={same} letterhead={letterhead} fake={fakePiece} proofs={proofFiles} />
       </div>
     </div>
   );

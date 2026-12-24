@@ -16,7 +16,7 @@ export const accepts: Record<Media, Original["kind"][]> = {
 };
 /** What a proof from each kind of file can be called. */
 export const proofKindsOf: Record<Original["kind"], ProofKind[]> = {
-  image: ["document", "news", "photo", "press"],
+  image: ["document", "news", "photo", "press", "video"],
   video: ["video", "press", "audio"],
   audio: ["audio", "press"],
 };

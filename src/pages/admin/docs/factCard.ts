@@ -5,12 +5,12 @@ import type { Lang } from "./letter-lang";
 
 /*
  * Ready-to-share pictures for the Fact Check Wing: a checked claim, an answer to false news, and plain information.
- * Each comes upright (Instagram, WhatsApp) and wide (X, Facebook, YouTube). Everything is drawn on a canvas,
+ * Each comes upright (Instagram, WhatsApp), in the full height of a phone (Status, Stories, Reels) and wide (X, Facebook, YouTube). Everything is drawn on a canvas,
  * so the preview and the download are the same picture. Releases that show the original clipping, photo, video or audio
  * are drawn in evidence.ts.
  */
 
-/** story = the full height of a phone, for Status, Stories and Reels; only for releases that show the original. */
+/** story = the full height of a phone, for Status, Stories and Reels. */
 export type CardShape = "post" | "story" | "wide";
 export const cardSizes: Record<CardShape, { w: number; h: number }> = { post: { w: 1080, h: 1350 }, story: { w: 1080, h: 1920 }, wide: { w: 1600, h: 900 } };
 
@@ -31,33 +31,37 @@ const objects: Record<Media, { w: number; h: number; dx: number; dy: number; tur
 export type { FactCard };
 
 /** Draws one card. `cut` is true when some text was too long and had to be shortened. A draft gets a mark across it. */
-export async function drawFactCard(f: FactCard, lang: Lang, shape: Exclude<CardShape, "story">, draft = false) {
+export async function drawFactCard(f: FactCard, lang: Lang, shape: CardShape, draft = false) {
   const r = await draw(f, lang, shape);
   if (draft) draftMark(r.canvas);
   return r;
 }
 
-async function draw(f: FactCard, lang: Lang, shape: Exclude<CardShape, "story">, canvas = document.createElement("canvas")) {
+async function draw(f: FactCard, lang: Lang, shape: CardShape, canvas = document.createElement("canvas")) {
   await Promise.all([ensureFonts(), ensureHeadFont()]);
   const mark = await loadImage("/brand/mark.png");
-  const { w: W, h: H } = cardSizes[shape];
+  const { w: W } = cardSizes[shape];
   canvas.width = W;
-  canvas.height = H;
+  canvas.height = cardSizes[shape].h;
   const ctx = canvas.getContext("2d")!;
   const t = factText[lang];
   const te = lang === "te";
   const { state, fitted, head, big, emblem, topBar, sourceLine, rect, tab, truthLabel, plate } = brush(ctx, f, lang, mark);
   const color = verdictColors[f.verdict];
-  const post = shape === "post";
+  const post = shape !== "wide";
+  // A story is the post moved down, with more room for the words, clear of the buttons that WhatsApp and Instagram put on it.
+  const [down, more] = shape === "story" ? [150, 170] : [0, 0];
+  const H = post ? cardSizes.post.h : cardSizes.wide.h;
   const M = post ? 84 : 76;
   const scene = f.kind === "result" ? f.media : f.kind;
-  ctx.drawImage(await loadImage(`/factcheck/${scene}-${shape}.webp`), 0, 0, W, H);
+  ctx.drawImage(await loadImage(`/factcheck/${scene}-${shape}.webp`), 0, 0, W, canvas.height);
+  ctx.translate(0, down);
 
   const fade = (x0: number, y0: number, x1: number, y1: number, stops: [number, number][]) => {
     const g = ctx.createLinearGradient(x0, y0, x1, y1);
     for (const [at, alpha] of stops) g.addColorStop(at, `rgba(4,36,38,${alpha})`);
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, -down, W, canvas.height);
   };
   if (f.kind === "result") {
     if (post) {
@@ -200,8 +204,8 @@ async function draw(f: FactCard, lang: Lang, shape: Exclude<CardShape, "story">,
     if (post) {
       big(t.card.result, M, 170, 76, "#fff", 700);
       truthLabel(M, 1016, W - M * 2);
-      paint(ctx, fitted(ctx, f.truth, W - M * 2, 196, { size: 54, min: 27, weight: 600, lh: te ? 1.46 : 1.3 }), M, 1054, "#fff");
-      sourceLine(M, 1302, W - M * 2, GOLD, "rgba(255,255,255,.85)");
+      paint(ctx, fitted(ctx, f.truth, W - M * 2, 196 + more, { size: more ? 74 : 54, min: 27, weight: 600, lh: te ? 1.46 : 1.3 }), M, 1054, "#fff");
+      sourceLine(M, 1302 + more, W - M * 2, GOLD, "rgba(255,255,255,.85)");
     } else {
       const x = 1000;
       const tw2 = W - M - x;
@@ -232,9 +236,9 @@ async function draw(f: FactCard, lang: Lang, shape: Exclude<CardShape, "story">,
     if (post) {
       topBar(M, W - M, 84, true);
       falseSide(M, 222, W - M * 2, 384);
-      trueSide(M, 706, W - M * 2, 408);
-      sourceLine(M, 1158, W - M * 2, GOLD, "rgba(255,255,255,.9)");
-      big(t.card.dont, W / 2, 1292, 46, c.teal950, W - 130, "center");
+      trueSide(M, 706, W - M * 2, 408 + more);
+      sourceLine(M, 1158 + more, W - M * 2, GOLD, "rgba(255,255,255,.9)");
+      big(t.card.dont, W / 2, 1292 + more, 46, c.teal950, W - 130, "center");
     } else {
       const x = 724;
       topBar(x, W - M, 80, true);
@@ -281,17 +285,17 @@ async function draw(f: FactCard, lang: Lang, shape: Exclude<CardShape, "story">,
     topBar(M, W - M, 80, true);
     const b = fitted(ctx, f.title, W - M * 2, 202, { ...head(80, 38) });
     paint(ctx, b, M, 134 + (202 - b.h) / 2, "#fff");
-    facts(134, 476, 800, 636);
-    rect(134, 1156, 812, 2, LINE);
-    sourceLine(134, 1200, 800, c.teal700, c.muted);
-    text(ctx, t.card.foot, W / 2, 1316, 27, GOLD, { weight: 700, align: "center" });
+    facts(134, 476, 800, 636 + more);
+    rect(134, 1156 + more, 812, 2, LINE);
+    sourceLine(134, 1200 + more, 800, c.teal700, c.muted);
+    text(ctx, t.card.foot, W / 2, 1316 + more, 27, GOLD, { weight: 700, align: "center" });
   } else {
     emblem(M, 90, 40);
     text(ctx, "PRAJA VISHWAS", M + 98, 88, 26, "#fff", { weight: 700, spacing: 3 });
     text(ctx, t.card.wing, M + 98, 119, 22, "rgba(255,255,255,.8)", { weight: 500 });
     text(ctx, t.card.info, M, 246, 32, GOLD, { weight: 700 });
     paint(ctx, fitted(ctx, f.title, 520, 480, { ...head(80, 36) }), M, 272, "#fff");
-    text(ctx, `${f.refNo}   ${day(f.date, lang)}`, M, 834, 24, "rgba(255,255,255,.8)", { weight: 500 });
+    text(ctx, [f.refNo, day(f.date, lang)].filter(Boolean).join("   "), M, 834, 24, "rgba(255,255,255,.8)", { weight: 500 });
     facts(720, 212, 730, 500);
     rect(720, 752, 750, 2, LINE);
     sourceLine(720, 796, 750, c.teal700, c.muted);
