@@ -35,7 +35,7 @@ export default function Panel() {
     { href: "/admin/referrals", label: "Referrals", icon: Share2, group: "People", show: can.seeMembers(u) },
     { href: "/admin/verification", label: "Verification desk", icon: BadgeCheck, group: "People", show: can.verify(u), badge: counts.pending },
     { href: "/admin/forms", label: "Application forms", icon: ClipboardList, group: "People", show: can.seeApplicants(u) },
-    { href: "/admin/volunteers", label: "Volunteers", icon: HandHeart, group: "People", show: can.manageVolunteers(u) },
+    { href: "/admin/volunteers", label: "Volunteers", icon: HandHeart, group: "People", show: can.manageVolunteers(u), badge: counts.vols },
     { href: "/admin/organisation", label: "Organisation", icon: Network, group: "Party work", show: can.seeOrg(u) },
     { href: "/admin/events", label: "Events", icon: CalendarDays, group: "Party work", show: can.manageEvents(u) },
     { href: "/admin/grievances", label: "Grievance desk", icon: LifeBuoy, group: "Party work", show: can.grievances(u), badge: counts.grv },

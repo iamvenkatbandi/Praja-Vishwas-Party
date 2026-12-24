@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router";
-import { ArrowDown, ArrowUp, Eye, FileDown, Keyboard, Plus, Power, Printer, Save, Send, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, Keyboard, Plus, Power, Printer, Save, Send, Trash2, X } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
-import type { AppSubmission, FormField, FormFieldType, LetterheadDetails } from "@/lib/types";
+import type { FormField, FormFieldType } from "@/lib/types";
 import { saveAppForm, setAppFormStatus, deleteAppForm } from "@/actions";
-import { renderApplication, renderBlankForm } from "./docs/application";
+import { renderBlankForm } from "./docs/application";
 import { canvasesToPdf } from "./docs/pdf";
 import { A4 } from "./docs/letterhead";
 import { download, fileSafe } from "./docs/canvas";
-import { Badge, Card, PageHead, btn, cx, fmtDate, input, primary, secondary, table } from "./ui";
+import { Badge, Card, PageHead, btn, cx, fmtDate, input, primary, secondary } from "./ui";
 import { CopyLink, formLink, statusLabel, statusTone } from "./formParts";
+import { SubmissionsCard } from "./submissions";
 
 export const typeLabels: Record<FormFieldType, string> = {
   text: "Short answer",
@@ -36,13 +37,6 @@ const starter: FormField[] = [
   { id: uid(), label: "District", type: "text", required: true },
   { id: uid(), label: "Why do you want this role? What have you done before?", type: "textarea", required: true },
 ];
-
-/** Puts every application into one PDF, one after another, each starting on a new page. */
-export async function pdfOfAll(list: AppSubmission[], details: LetterheadDetails, name: string) {
-  const pages: HTMLCanvasElement[] = [];
-  for (const s of list) pages.push(...(await renderApplication(s, details, 1)));
-  download(await canvasesToPdf(pages, A4.mmW, A4.mmH, name), `${fileSafe(name)}.pdf`);
-}
 
 export default function FormEdit() {
   const { id = "new" } = useParams();
@@ -69,22 +63,6 @@ function Editor({ id }: { id: string }) {
   );
   const title = form?.title || "New application form";
 
-  async function downloadAll() {
-    setBusy("all");
-    try {
-      await pdfOfAll([...submissions].reverse(), letterhead, `${title} applications`);
-    } finally {
-      setBusy("");
-    }
-  }
-  async function downloadOne(s: AppSubmission) {
-    setBusy(s.id);
-    try {
-      await pdfOfAll([s], letterhead, `${s.refNo} ${s.formTitle}`);
-    } finally {
-      setBusy("");
-    }
-  }
   async function paperForm() {
     if (!form) return;
     setBusy("paper");
@@ -95,11 +73,6 @@ function Editor({ id }: { id: string }) {
       setBusy("");
     }
   }
-  const nameOf = (s: AppSubmission) => {
-    const a = s.answers.find((x) => /name|పేరు/i.test(x.label) && typeof x.value === "string" && x.value) || s.answers.find((x) => typeof x.value === "string" && x.value);
-    return (a?.value as string) || s.refNo;
-  };
-
   return (
     <div className="pb-8">
       <AdminTitle title={title} />
@@ -179,37 +152,13 @@ function Editor({ id }: { id: string }) {
 
           {form && (
             <div id="applications" className="scroll-mt-24">
-              <Card
-                title={`Applications (${submissions.length})`}
-                actions={submissions.length > 0 && (
-                  <button type="button" onClick={downloadAll} disabled={!!busy} className={cx(btn, secondary, "min-h-8 py-1 text-xs")}><FileDown className="size-4" />{busy === "all" ? "Making PDF…" : "All as one PDF"}</button>
-                )}
-              >
-                {submissions.length ? (
-                  <div className={table.wrap}>
-                    <table className={table.table}>
-                      <thead className={table.head}>
-                        <tr>{["No.", "Applicant", "Received", "Status", "PDF"].map((h) => <th key={h} className={table.th}>{h}</th>)}</tr>
-                      </thead>
-                      <tbody className={table.body}>
-                        {submissions.map((s) => (
-                          <tr key={s.id} className={table.row}>
-                            <td className={table.td}><Link href={`/admin/forms/${form.id}/applications/${s.id}`} className="font-semibold text-teal-800 hover:underline">{s.refNo}</Link></td>
-                            <td className={table.td}>{nameOf(s)}{s.source === "paper" && <span className="ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800">paper</span>}</td>
-                            <td className={`${table.td} text-muted`}>{fmtDate(s.createdAt)}</td>
-                            <td className={table.td}><Badge value={s.status === "new" ? "new" : s.status === "rejected" ? "rejected" : s.status === "selected" ? "verified" : "pending"} label={s.status} /></td>
-                            <td className={table.td}>
-                              <button type="button" onClick={() => downloadOne(s)} disabled={!!busy} className={cx(btn, primary, "min-h-8 py-1 text-xs")}><FileDown className="size-4" />{busy === s.id ? "Making…" : "PDF"}</button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p className="text-muted">No applications yet.{form.status === "draft" ? " Publish the form and share its link." : ""}</p>
-                )}
-              </Card>
+              <SubmissionsCard
+                submissions={submissions}
+                letterhead={letterhead}
+                title={title}
+                hrefOf={(s) => `/admin/forms/${form.id}/applications/${s.id}`}
+                empty={`No applications yet.${form.status === "draft" ? " Publish the form and share its link." : ""}`}
+              />
             </div>
           )}
         </div>

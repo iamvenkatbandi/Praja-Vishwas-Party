@@ -4,7 +4,7 @@ import { submitMemberAction, type FormResult } from "@/actions";
 import type { Dict } from "@/content/en";
 import { useInvite } from "@/lib/referral";
 import ShareLink from "@/components/site/ShareLink";
-import { Check, Field, FormCard, Honeypot, inputCls, OtpField, PlaceFields, Submit, Success, useKeepValuesSubmit } from "./fields";
+import { Check, Field, FormCard, Honeypot, inputCls, OtpField, PlaceFields, Submit, Success, useKeepValuesSubmit, useShowResult } from "./fields";
 
 type Kind = "member" | "volunteer";
 
@@ -16,6 +16,7 @@ export default function MemberForm({
   successTitle,
   successText,
   refCode,
+  applicationLabel,
 }: {
   kind: Kind;
   lang: "te" | "en";
@@ -24,10 +25,13 @@ export default function MemberForm({
   successTitle: string;
   successText: string;
   refCode?: string;
+  /** Heading over the volunteer application number on the thank-you screen. */
+  applicationLabel?: string;
 }) {
   const f = t.forms;
   const [state, action, pending] = useActionState<FormResult | null, FormData>(submitMemberAction, null);
   const onSubmit = useKeepValuesSubmit(action);
+  const formRef = useShowResult(state);
   const invite = useInvite(refCode);
   // Filled from the link they opened, unless they type something else. A code nobody owns is left out.
   const [typedRef, setTypedRef] = useState<string | null>(null);
@@ -39,8 +43,9 @@ export default function MemberForm({
     return (
       <Success title={successTitle} text={successText}>
         <div className="mt-8 rounded-2xl bg-white/10 ring-1 ring-white/15 p-6">
-          <p className="text-[13px] uppercase tracking-[0.14em] text-gold-400 font-semibold">{t.join.memberNo}</p>
+          <p className="text-[13px] uppercase tracking-[0.14em] text-gold-400 font-semibold">{state.referral ? t.join.memberNo : applicationLabel}</p>
           <p className="font-display text-3xl font-semibold mt-1 tracking-wide">{state.ref}</p>
+          {state.referral && state.application && <p className="mt-3 text-teal-100/85">{applicationLabel}: <strong>{state.application}</strong></p>}
         </div>
         {state.referral && (
           <div className="mt-8">
@@ -55,7 +60,7 @@ export default function MemberForm({
 
   const skills = Object.entries(f.skillList);
   return (
-    <FormCard title={title}>
+    <FormCard title={title} ref={formRef}>
       <form onSubmit={onSubmit} action={action} className="space-y-6" noValidate={false}>
         <input type="hidden" name="kind" value={kind} />
         <input type="hidden" name="language" value={lang} />

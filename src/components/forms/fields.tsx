@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode, type Ref } from "react";
 import { useFormStatus } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { requestOtpAction, verifyOtpAction, type ErrorKey } from "@/actions";
@@ -270,9 +270,9 @@ export function Honeypot() {
   );
 }
 
-export function FormCard({ title, children }: { title?: string; children: ReactNode }) {
+export function FormCard({ title, children, ref }: { title?: string; children: ReactNode; ref?: Ref<HTMLDivElement> }) {
   return (
-    <div className="relative rounded-[32px] bg-white p-6 sm:p-10 ring-1 ring-line shadow-xl shadow-teal-900/5">
+    <div ref={ref} className="relative rounded-[32px] bg-white p-6 sm:p-10 ring-1 ring-line shadow-xl shadow-teal-900/5">
       {title && <h2 className="font-display text-2xl md:text-3xl font-semibold mb-8">{title}</h2>}
       {children}
     </div>

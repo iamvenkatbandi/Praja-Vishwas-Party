@@ -5,6 +5,7 @@ import * as events from "./events";
 import * as org from "./org";
 import * as committees from "./committees";
 import * as appforms from "./appforms";
+import * as volunteers from "./volunteers";
 import * as letters from "./letters";
 import * as videos from "./videos";
 
@@ -23,6 +24,9 @@ export const actions = {
   deleteAppForm: appforms.deleteAppForm,
   setSubmissionStatus: appforms.setSubmissionStatus,
   addSubmissionNote: appforms.addSubmissionNote,
+  setVolunteerAppStatus: volunteers.setVolunteerAppStatus,
+  addVolunteerAppNote: volunteers.addVolunteerAppNote,
+  acceptVolunteer: volunteers.acceptVolunteer,
   ...admin,
   ...content,
   ...events,

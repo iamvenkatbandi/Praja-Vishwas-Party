@@ -17,6 +17,7 @@ import GrievanceDetail from "./GrievanceDetail";
 import Events from "./Events";
 import EventDetail from "./EventDetail";
 import Volunteers from "./Volunteers";
+import { VolunteerApplications, VolunteerApplication } from "./VolunteerApplications";
 import Organisation from "./Organisation";
 import OrgChart from "./OrgChart";
 import Committee from "./Committee";
@@ -66,6 +67,6 @@ export function AdminNotFound() {
 /** The pages, by name, for the router in src/main.tsx. This whole module loads only when someone opens /admin. */
 export const pages = {
   Dashboard, Members, Member, Referrals, Verification, Audit, Messages, Team,
-  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, Organisation, OrgChart, Committee, Content, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio,
+  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, VolunteerApplications, VolunteerApplication, Organisation, OrgChart, Committee, Content, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio,
   AdminNotFound,
 };

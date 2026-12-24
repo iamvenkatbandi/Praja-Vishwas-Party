@@ -13,7 +13,7 @@ export default function Forms() {
       <AdminTitle title="Application forms" />
       <PageHead
         title="Application forms"
-        sub="Make a separate application form for any role, choose its questions, and publish it to get a link you can share. Turn it off when you have enough applications. Member and Volunteer sign-up on the website stay as they are."
+        sub="Make a separate application form for any role, choose its questions, and publish it to get a link you can share. Turn it off when you have enough applications. Volunteer applications are kept under Volunteers."
         actions={canManage && <Link href="/admin/forms/new" className={`${btn} ${primary}`}><FilePlus2 className="size-4" />New application form</Link>}
       />
       <Card title={`Forms (${forms.length})`}>

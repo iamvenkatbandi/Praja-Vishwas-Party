@@ -127,6 +127,12 @@ function parts(ctx: CanvasRenderingContext2D) {
     })],
   });
 
+  /** A heading and the box under it, always on the same page. */
+  const withHeading = (title: string, content: Line): Group => {
+    const s = section(title);
+    return { ...s, lines: [...s.lines, content] };
+  };
+
   /** A short question and its answer side by side. */
   const pairRow = (label: string, answer: string[], answerColor: string, minH = 0): Group => {
     const ls = measure(label, LBL, LABEL_W - PAD * 2);
@@ -159,13 +165,10 @@ function parts(ctx: CanvasRenderingContext2D) {
   const declarationText = "I confirm that the details given in this application are true and complete, and I agree that Praja Vishwas Party may use them to review my application and to contact me.";
 
   /** The declaration box. Filled: ticked, with when it was agreed. Blank: an empty box and lines to sign. */
-  const declaration = (filled: { note: string; name: string } | null): Group[] => {
-    const decl = measure(declarationText, `400 38px ${SANS}`, WIDTH - PAD * 2 - 110);
+  const declaration = (filled: { note: string; name: string; text?: string } | null): Group[] => {
+    const decl = measure(filled?.text || declarationText, `400 38px ${SANS}`, WIDTH - PAD * 2 - 110);
     const dh = decl.length * 54 + PAD * 2 + (filled ? 110 : 190);
-    return [section("Declaration"), {
-      gap: 0,
-      keep: true,
-      lines: [row(dh, (g, y) => {
+    return [withHeading("Declaration", row(dh, (g, y) => {
         box(g, LEFT, y, WIDTH, dh, "#fff");
         tick(g, LEFT + PAD + 10, y + PAD + 14, 56, !!filled);
         text(g, decl, `400 38px ${SANS}`, c.ink, LEFT + PAD + 110, y, 54);
@@ -188,18 +191,14 @@ function parts(ctx: CanvasRenderingContext2D) {
         rule(g, LEFT + PAD + 380, mid - 60, by + 6);
         g.fillText("Signature of applicant", mid, by);
         rule(g, mid + 380, LEFT + WIDTH - PAD, by + 6);
-      })],
-    }];
+      }))];
   };
 
   const officeUse = (): Group[] => {
     const office = ["Received by", "Decision", "Remarks", "", "Signature and date"];
     const rowH = 96;
     const oh = office.length * rowH + PAD;
-    return [section("For office use only"), {
-      gap: 0,
-      keep: true,
-      lines: [row(oh, (g, y) => {
+    return [withHeading("For office use only", row(oh, (g, y) => {
         box(g, LEFT, y, WIDTH, oh, c.teal50);
         office.forEach((k, i) => {
           const ly = y + PAD + (i + 1) * rowH - 24;
@@ -218,8 +217,7 @@ function parts(ctx: CanvasRenderingContext2D) {
           }
           rule(g, LEFT + 420, LEFT + WIDTH - PAD, ly);
         });
-      })],
-    }];
+      }))];
   };
 
   return { measure, titleBand, metaBoxes, section, pairRow, fullRow, declaration, officeUse };
@@ -269,7 +267,7 @@ function applicationFlow(ctx: CanvasRenderingContext2D, s: AppSubmission): Group
   const note = paper
     ? `Signed on the paper form${s.enteredBy ? ` · entered by ${s.enteredBy}` : ""} on ${when(s.consentAt)}`
     : `Agreed online on ${when(s.consentAt)}`;
-  groups.push(...p.declaration({ note, name }), ...p.officeUse());
+  groups.push(...p.declaration({ note, name, text: s.declaration }), ...p.officeUse());
   return groups;
 }
 
