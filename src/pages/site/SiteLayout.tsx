@@ -12,7 +12,7 @@ import NotFound from "./NotFound";
 export default function SiteLayout() {
   const { lang } = useParams();
   const ok = !!lang && isLocale(lang);
-  // Notice bar text and open forms set in the control room; the built-in text shows until it loads.
+  // Notice bar text set in the control room; the built-in text shows until it loads.
   const settings = useSiteLayout(ok);
   useEffect(() => {
     if (ok) document.documentElement.lang = lang;
@@ -27,13 +27,13 @@ export default function SiteLayout() {
       </a>
       <link rel="alternate" hrefLang="te" href="/te" />
       <link rel="alternate" hrefLang="en" href="/en" />
-      <Header lang={l} t={t} notice={(l === "te" ? settings.noticeTe : settings.noticeEn) || undefined} coreTeamOpen={settings.openRoles.length > 0} />
+      <Header lang={l} t={t} notice={(l === "te" ? settings.noticeTe : settings.noticeEn) || undefined} />
       <main id="main" className="flex-1">
         <Boundary notFound={<NotFound />}>
           <Outlet />
         </Boundary>
       </main>
-      <Footer lang={l} t={t} foundingOpen={settings.foundingOpen} coreTeamOpen={settings.openRoles.length > 0} />
+      <Footer lang={l} t={t} />
     </div>
   );
 }

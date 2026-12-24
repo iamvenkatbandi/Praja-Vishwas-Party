@@ -5,12 +5,10 @@ import type { Locale } from "@/lib/locales";
 import LanguageSwitch from "./LanguageSwitch";
 import MobileMenu from "./MobileMenu";
 
-export default function Header({ lang, t, notice, coreTeamOpen }: { lang: Locale; t: Dict; notice?: string; coreTeamOpen?: boolean }) {
+export default function Header({ lang, t, notice }: { lang: Locale; t: Dict; notice?: string }) {
   const links = [
     { href: `/${lang}/about`, label: t.nav.about },
     { href: `/${lang}/ideas`, label: t.nav.ideas },
-    // Shown only while at least one core team role takes applications.
-    ...(coreTeamOpen ? [{ href: `/${lang}/core-team`, label: t.nav.coreTeam }] : []),
     { href: `/${lang}/news`, label: t.nav.news },
     { href: `/${lang}/events`, label: t.nav.events },
     { href: `/${lang}/grievance`, label: t.nav.grievance },

@@ -1,6 +1,6 @@
 import { redirect } from "../http";
 import { z } from "zod";
-import { tx, read, audit, now, newId, type VerifyStatus, type FounderStage, type AppStage } from "../db";
+import { tx, read, audit, now, newId, type VerifyStatus, type FounderStage } from "../db";
 import { createSession, destroySession, ensureFounderSeed, hashPassword, requireAdmin, verifyPassword, can, inScope, type Role } from "../auth";
 
 const loginAttempts = new Map<string, number[]>();
@@ -86,65 +86,6 @@ export async function addMemberNote(fd: FormData) {
   });
 }
 
-const stages: AppStage[] = ["applied", "eligibility", "panel", "interview", "background", "approval", "onboarded", "talent_pool", "rejected"];
-
-export async function moveApplication(fd: FormData) {
-  const u = await requireAdmin();
-  if (!can.seeApplicants(u)) return;
-  const id = String(fd.get("id"));
-  const stage = String(fd.get("stage")) as AppStage;
-  if (!stages.includes(stage)) return;
-  if ((stage === "onboarded" || stage === "rejected") && !can.decideApplicants(u)) return;
-  await tx((db) => {
-    const a = db.applications.find((x) => x.id === id);
-    if (!a) return;
-    a.stage = stage;
-    a.updatedAt = now();
-    a.notes.unshift({ at: now(), by: u.name, text: `Moved to ${stage}` });
-    audit(db, { actor: u.email, action: "application.stage", target: a.appNo, detail: stage });
-  });
-}
-
-const scoreSchema = z.object({
-  id: z.string(),
-  commitment: z.coerce.number().int().min(1).max(5),
-  experience: z.coerce.number().int().min(1).max(5),
-  communication: z.coerce.number().int().min(1).max(5),
-  integrity: z.coerce.number().int().min(1).max(5),
-  network: z.coerce.number().int().min(1).max(5),
-  comment: z.string().max(1000).optional(),
-});
-
-export async function scoreApplication(fd: FormData) {
-  const u = await requireAdmin();
-  if (!can.seeApplicants(u)) return;
-  const parsed = scoreSchema.safeParse(Object.fromEntries(fd));
-  if (!parsed.success) return;
-  const { id, ...s } = parsed.data;
-  await tx((db) => {
-    const a = db.applications.find((x) => x.id === id);
-    if (!a) return;
-    a.scores = a.scores.filter((x) => x.by !== u.name);
-    a.scores.push({ by: u.name, at: now(), ...s });
-    a.updatedAt = now();
-    audit(db, { actor: u.email, action: "application.score", target: a.appNo });
-  });
-}
-
-export async function addApplicationNote(fd: FormData) {
-  const u = await requireAdmin();
-  if (!can.seeApplicants(u)) return;
-  const id = String(fd.get("id"));
-  const text = String(fd.get("text") || "").trim().slice(0, 1000);
-  if (!text) return;
-  await tx((db) => {
-    const a = db.applications.find((x) => x.id === id);
-    if (!a) return;
-    a.notes.unshift({ at: now(), by: u.name, text });
-    audit(db, { actor: u.email, action: "application.note", target: a.appNo });
-  });
-}
-
 export async function setMessageStatus(fd: FormData) {
   const u = await requireAdmin();
   if (!can.seeMessages(u)) return;
@@ -201,7 +142,7 @@ export async function toggleTeamMember(fd: FormData) {
   });
 }
 
-/** Puts a member on the Founding members board directly, without the public form. */
+/** Marks a member as a founding member; their affidavit steps are then tracked on the member page. */
 export async function makeFounder(fd: FormData) {
   const u = await requireAdmin(["founder"]);
   if (!can.manageForms(u)) return;

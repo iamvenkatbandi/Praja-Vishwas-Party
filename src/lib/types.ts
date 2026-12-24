@@ -127,7 +127,7 @@ export interface OrgUnit {
 
 /** A committee in the party chart: a body at the top of the party, or the committee of one area unit. */
 export type CommitteeKind = "general" | "leadership" | "independent" | "department" | "wing" | "area";
-/** active = formed or being formed now; planned = a later phase; suggested = proposed, not yet agreed. */
+/** active = formed or being formed now; planned = a later phase; suggested = an idea, not yet agreed. */
 export type CommitteeStatus = "active" | "planned" | "suggested";
 
 export interface CommitteeSeat {
@@ -234,10 +234,6 @@ export interface SiteSettings {
   noticeEn?: string;
   founderQuoteTe?: string;
   founderQuoteEn?: string;
-  /** Founding member sign-up form on the website. Off unless the team switches it on. */
-  foundingFormOpen?: boolean;
-  /** Core team roles (slugs) that take applications on the website. None unless the team switches them on. */
-  openRoles?: string[];
   /** Built-in launch posts (slugs) that the team deleted in the control room. */
   hiddenPosts?: string[];
   /** Party chart committees already added from src/lib/org-plan.ts, so a removed one is not added back. */

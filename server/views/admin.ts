@@ -74,7 +74,6 @@ export const adminViews = {
     const u = await requireAdmin();
     const counts = await read((db) => ({
       pending: db.members.filter((m) => m.status === "pending").length,
-      apps: db.applications.filter((a) => a.stage === "applied").length,
       msgs: db.messages.filter((m) => m.status === "new").length,
       grv: db.grievances.filter((g) => g.status === "new" && inScope(u, g)).length,
       vols: db.volunteerApps.filter((a) => a.status === "new" && inScope(u, a)).length,
@@ -106,8 +105,6 @@ export const adminViews = {
         founders: members.filter((m) => m.kind.includes("founder")).length,
         foundersAccepted: members.filter((m) => m.founderStage === "accepted").length,
         volunteers: members.filter((m) => m.kind.includes("volunteer")).length,
-        apps: db.applications.length,
-        appsNew: db.applications.filter((a) => a.stage === "applied").length,
         msgsNew: db.messages.filter((m) => m.status === "new").length,
         ap: members.filter((m) => m.state === "AP").length,
         tg: members.filter((m) => m.state === "TG").length,
@@ -223,38 +220,6 @@ export const adminViews = {
       codes: byCode(db.members),
     }));
     return { queue: queue.map((m) => ({ ...memberRow(u, m), referredBy: referrerOut(u, codes, m), dob: m.dob, epic: m.epic, statusNote: m.statusNote, mobileVerified: m.mobileVerified })) };
-  },
-
-  "admin.founders": async () => {
-    const u = await requireAdmin(["founder", "state_coordinator", "district_coordinator", "verification_officer"]);
-    const list = await read((db) => db.members.filter((m) => m.kind.includes("founder") && inScope(u, m)));
-    return { list: list.map((m) => ({ id: m.id, name: m.name, district: m.district, createdAt: m.createdAt, founderStage: m.founderStage || "registered" })) };
-  },
-
-  "admin.applicants": async (q: URLSearchParams) => {
-    await requireAdmin(["founder", "state_coordinator", "recruitment_panel"]);
-    const role = str(q, "role");
-    const apps = await read((db) => db.applications.filter((a) => !role || a.role === role));
-    return {
-      apps: apps.map((a) => ({
-        id: a.id, name: a.name, role: a.role, district: a.district, stage: a.stage, updatedAt: a.updatedAt,
-        avg: a.scores.length ? (a.scores.reduce((s, x) => s + x.commitment + x.experience + x.communication + x.integrity + x.network, 0) / (a.scores.length * 5)).toFixed(1) : null,
-      })),
-    };
-  },
-
-  "admin.application": async (q: URLSearchParams) => {
-    const u = await requireAdmin(["founder", "state_coordinator", "recruitment_panel"]);
-    const id = str(q, "id");
-    const a = await read((db) => db.applications.find((x) => x.id === id));
-    if (!a) notFound();
-    await tx((db) => audit(db, { actor: u.email, action: "application.view", target: a.appNo }));
-    const allIn = a.scores.length >= 2 || can.decideApplicants(u);
-    return {
-      app: { ...a, mobile: mask(a.mobile, u), email: a.email && mask(a.email, u), scores: allIn ? a.scores : [] },
-      mine: a.scores.find((s) => s.by === u.name) ?? null,
-      allIn,
-    };
   },
 
   "admin.audit": async () => {

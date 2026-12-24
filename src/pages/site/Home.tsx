@@ -2,7 +2,6 @@ import Image from "@/components/Image";
 import Link from "@/components/Link";
 import { usePage } from "@/lib/page";
 import { useView } from "@/lib/api";
-import { useSiteLayout } from "@/lib/site-layout";
 import { SiteMeta } from "@/components/Meta";
 import { ButtonLink, Container, Icon, Kicker } from "@/components/site/ui";
 
@@ -13,18 +12,10 @@ export default function Home() {
   const data = useView("site.home", { lang });
   const { stats, posts } = data;
   const founderQuote = data.founderQuote || t.home.founderQuote;
-  // Member and Volunteer always; Founding member and Core team only while the team has those forms switched on.
-  const { foundingOpen, openRoles } = useSiteLayout();
-  const paths = (
-    [
-      ["member", "join", "user", true],
-      ["volunteer", "volunteer", "hands", true],
-      ["founder", "founding-members", "star", foundingOpen],
-      ["core", "core-team", "crown", openRoles.length > 0],
-    ] as const
-  ).filter((p) => p[3]);
-  const featuredKey = foundingOpen ? "founder" : "member";
-  const cols = { 2: "lg:grid-cols-2 max-w-4xl", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" }[paths.length] || "lg:grid-cols-4";
+  const paths = [
+    ["member", "join", "user"],
+    ["volunteer", "volunteer", "hands"],
+  ] as const;
   const fmt = new Intl.NumberFormat(lang === "te" ? "te-IN" : "en-IN");
 
   return (
@@ -66,18 +57,6 @@ export default function Home() {
             <figure className="relative rounded-[28px] overflow-hidden ring-1 ring-white/20 shadow-2xl shadow-black/40 rotate-[1.5deg]">
               <Image src="/brand/flag-large.webp" alt={`${t.brand.name} flag`} width={1536} height={1024} priority className="w-full h-auto" />
             </figure>
-            <div className="absolute -bottom-7 left-6 md:-left-8 bg-white text-ink rounded-2xl shadow-xl px-5 py-4 flex items-center gap-4">
-              <span className="grid place-items-center size-11 rounded-xl bg-gold-100 text-gold-600">
-                <Icon name="hands" />
-              </span>
-              <span>
-                <span className="block font-display text-2xl font-semibold leading-none">
-                  {fmt.format(stats.founders)}
-                  <span className="text-muted text-base font-sans"> / 100</span>
-                </span>
-                <span className="block text-[13px] text-muted mt-1">{t.founding.kicker}</span>
-              </span>
-            </div>
           </div>
         </Container>
         <div className="h-1.5 bg-gradient-to-r from-gold-600 via-gold-400 to-gold-600" />
@@ -125,10 +104,10 @@ export default function Home() {
               <Kicker>{t.home.joinKicker}</Kicker>
               <h2 className="font-display mt-4 text-4xl md:text-5xl font-semibold tracking-tight text-balance">{t.home.joinTitle}</h2>
             </div>
-            <div className={`relative mt-12 grid sm:grid-cols-2 ${cols} gap-5`}>
+            <div className="relative mt-12 grid sm:grid-cols-2 max-w-4xl gap-5">
               {paths.map(([key, href, icon]) => {
                 const p = t.home.paths[key];
-                const featured = key === featuredKey;
+                const featured = key === "member";
                 return (
                   <Link
                     key={key}
@@ -198,10 +177,9 @@ export default function Home() {
       <section className="pb-24 md:pb-32">
         <Container>
           <h2 className="sr-only">{t.home.statsTitle}</h2>
-          <dl className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-3xl overflow-hidden bg-line ring-1 ring-line">
+          <dl className="grid sm:grid-cols-3 gap-px rounded-3xl overflow-hidden bg-line ring-1 ring-line">
             {[
               [fmt.format(stats.members), t.home.stats.members],
-              [`${fmt.format(stats.founders)}`, t.home.stats.founders],
               [fmt.format(stats.districts), t.home.stats.districts],
               [fmt.format(stats.volunteers), t.home.stats.volunteers],
             ].map(([n, label]) => (

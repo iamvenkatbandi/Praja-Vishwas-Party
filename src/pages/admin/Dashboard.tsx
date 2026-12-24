@@ -17,7 +17,7 @@ export default function Dashboard() {
   const kpis = [
     { label: "Members", value: data.total, hint: `${data.today} today · ${data.week} this week`, icon: Users, href: can.seeMembers(u) ? "/admin/members" : undefined },
     { label: "Verified", value: data.verified, hint: `${data.pending} waiting for verification`, icon: BadgeCheck, href: "/admin/verification" },
-    { label: "Founding members", value: `${data.foundersAccepted} / 100`, hint: `${data.founders} registered`, icon: Award, href: "/admin/founders", dark: true },
+    { label: "Founding members", value: `${data.foundersAccepted} / 100`, hint: `${data.founders} registered`, icon: Award, href: can.seeMembers(u) ? "/admin/members?kind=founder" : undefined, dark: true },
     { label: "Volunteers", value: data.volunteers, hint: "signed up to help", icon: HandHeart, href: "/admin/members?kind=volunteer" },
   ];
   return (
@@ -86,7 +86,6 @@ export default function Dashboard() {
           <Card title="Work waiting">
             <ul className="space-y-3 text-sm">
               <li className="flex justify-between"><Link className="text-teal-700 font-semibold" href="/admin/verification">Members to verify</Link><span>{data.pending}</span></li>
-              {can.seeApplicants(u) && <li className="flex justify-between"><Link className="text-teal-700 font-semibold" href="/admin/applicants">New core-team applications</Link><span>{data.appsNew}</span></li>}
               {can.seeMessages(u) && <li className="flex justify-between"><Link className="text-teal-700 font-semibold" href="/admin/messages">Unread messages</Link><span>{data.msgsNew}</span></li>}
             </ul>
           </Card>

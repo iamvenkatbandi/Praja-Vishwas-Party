@@ -19,7 +19,6 @@ export const can = {
   seeMembers: (u: U) => u.role !== "recruitment_panel",
   verify: (u: U) => ["founder", "state_coordinator", "district_coordinator", "verification_officer"].includes(u.role),
   seeApplicants: (u: U) => ["founder", "state_coordinator", "recruitment_panel"].includes(u.role),
-  decideApplicants: (u: U) => u.role === "founder",
   export: (u: U) => u.role === "founder",
   manageTeam: (u: U) => u.role === "founder",
   seeAudit: (u: U) => u.role === "founder",
@@ -33,7 +32,7 @@ export const can = {
   manageEvents: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
   manageVolunteers: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
   grievances: (u: U) => ["founder", "state_coordinator", "district_coordinator", "verification_officer"].includes(u.role),
-  /** Switch the Founding member and core team application forms on or off, and pick people directly. */
+  /** Mark a member as a founding member. */
   manageForms: (u: U) => u.role === "founder",
   editContent: (u: U) => ["founder", "state_coordinator"].includes(u.role),
   teamRoom: () => true,

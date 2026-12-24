@@ -49,32 +49,8 @@ export const memberSchema = z
     ref: text(12).optional(),
     consentMember: z.literal("on", { message: "consent" }),
     consentUpdates: z.string().optional(),
-    consentPublic: z.string().optional(),
-    kind: z.enum(["member", "founder", "volunteer"]),
+    kind: z.enum(["member", "volunteer"]),
     website: z.string().max(0).optional(), // honeypot
-  })
-  .and(placeSchema);
-
-export const applicationSchema = z
-  .object({
-    role: z.string().min(1).max(40),
-    name: text(120).refine((s) => s.length >= 2, "name"),
-    mobile: mobileSchema,
-    token: z.string().max(100).optional(),
-    email: z.union([z.literal(""), z.string().trim().email().max(160)]).optional(),
-    state: z.string().min(1, "state"),
-    district: z.string(),
-    epic: epicSchema.optional(),
-    occupation: text(160).optional(),
-    experience: text(3000).optional(),
-    statement: text(4000).refine((s) => s.length >= 150, "statement"),
-    profileUrl: z.union([z.literal(""), z.string().trim().url().max(300)]).optional(),
-    videoUrl: z.union([z.literal(""), z.string().trim().url().max(300)]).optional(),
-    declCases: z.literal("on", { message: "decl" }),
-    declParty: z.literal("on", { message: "decl" }),
-    declTruth: z.literal("on", { message: "decl" }),
-    consentMember: z.literal("on", { message: "consent" }),
-    website: z.string().max(0).optional(),
   })
   .and(placeSchema);
 

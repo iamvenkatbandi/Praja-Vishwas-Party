@@ -3,7 +3,7 @@ import Image from "@/components/Image";
 import type { Dict } from "@/content/en";
 import type { Locale } from "@/lib/locales";
 
-export default function Footer({ lang, t, foundingOpen, coreTeamOpen }: { lang: Locale; t: Dict; foundingOpen?: boolean; coreTeamOpen?: boolean }) {
+export default function Footer({ lang, t }: { lang: Locale; t: Dict }) {
   const col = (title: string, items: { href: string; label: string }[]) => (
     <div>
       <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-gold-400">{title}</h2>
@@ -44,8 +44,6 @@ export default function Footer({ lang, t, foundingOpen, coreTeamOpen }: { lang: 
           { href: `/${lang}/join`, label: t.nav.join },
           { href: `/${lang}/volunteer`, label: t.nav.volunteer },
           { href: `/${lang}/invite`, label: t.invite.kicker },
-          ...(foundingOpen ? [{ href: `/${lang}/founding-members`, label: t.home.paths.founder.title }] : []),
-          ...(coreTeamOpen ? [{ href: `/${lang}/core-team`, label: t.nav.coreTeam }] : []),
         ])}
         {col(t.footer.legalTitle, [
           { href: `/${lang}/transparency`, label: t.nav.transparency },

@@ -6,7 +6,7 @@ import { useInvite } from "@/lib/referral";
 import ShareLink from "@/components/site/ShareLink";
 import { Check, Field, FormCard, Honeypot, inputCls, OtpField, PlaceFields, Submit, Success, useKeepValuesSubmit, useShowResult } from "./fields";
 
-type Kind = "member" | "founder" | "volunteer";
+type Kind = "member" | "volunteer";
 
 export default function MemberForm({
   kind,
@@ -109,8 +109,8 @@ export default function MemberForm({
           </Field>
         </div>
 
-        <Field label={f.epic} hint={f.epicHint} f={f} htmlFor="epic" optional={kind !== "founder"} error={fieldError("epic")}>
-          <input id="epic" name="epic" required={kind === "founder"} maxLength={20} autoCapitalize="characters" className={`${inputCls} uppercase tracking-wider`} />
+        <Field label={f.epic} hint={f.epicHint} f={f} htmlFor="epic" optional error={fieldError("epic")}>
+          <input id="epic" name="epic" maxLength={20} autoCapitalize="characters" className={`${inputCls} uppercase tracking-wider`} />
         </Field>
 
         {kind === "volunteer" && (
@@ -161,7 +161,6 @@ export default function MemberForm({
             </a>
           </Check>
           <Check name="consentUpdates">{f.consentUpdates}</Check>
-          {kind === "founder" && <Check name="consentPublic">{f.consentPublic}</Check>}
           {fieldError("consentMember") && <p className="text-[13px] font-medium text-red-700">{fieldError("consentMember")}</p>}
         </div>
 

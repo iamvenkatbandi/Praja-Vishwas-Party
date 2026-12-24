@@ -1,6 +1,6 @@
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { Outlet, Route, RouterProvider, createBrowserRouter, createRoutesFromElements, useLocation, useNavigate } from "react-router";
+import { Navigate, Outlet, Route, RouterProvider, createBrowserRouter, createRoutesFromElements, useLocation, useNavigate } from "react-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/fraunces/full.css";
@@ -14,10 +14,7 @@ import Home from "@/pages/site/Home";
 import About from "@/pages/site/About";
 import Contact from "@/pages/site/Contact";
 import ApplyForm from "@/pages/site/ApplyForm";
-import CoreTeam from "@/pages/site/CoreTeam";
-import Role from "@/pages/site/Role";
 import Events from "@/pages/site/Events";
-import Founding from "@/pages/site/Founding";
 import Grievance from "@/pages/site/Grievance";
 import Ideas from "@/pages/site/Ideas";
 import Invite from "@/pages/site/Invite";
@@ -108,9 +105,6 @@ const router = createBrowserRouter(
           <Route path="members/:id" lazy={admin("Member")} />
           <Route path="referrals" lazy={admin("Referrals")} />
           <Route path="verification" lazy={admin("Verification")} />
-          <Route path="founders" lazy={admin("Founders")} />
-          <Route path="applicants" lazy={admin("Applicants")} />
-          <Route path="applicants/:id" lazy={admin("Application")} />
           <Route path="audit" lazy={admin("Audit")} />
           <Route path="messages" lazy={admin("Messages")} />
           <Route path="team" lazy={admin("Team")} />
@@ -141,10 +135,7 @@ const router = createBrowserRouter(
         <Route path="about" element={<About />} />
         <Route path="contact" element={<Contact />} />
         <Route path="apply/:slug" element={<ApplyForm />} />
-        <Route path="core-team" element={<CoreTeam />} />
-        <Route path="core-team/:role" element={<Role />} />
         <Route path="events" element={<Events />} />
-        <Route path="founding-members" element={<Founding />} />
         <Route path="grievance" element={<Grievance />} />
         <Route path="ideas" element={<Ideas />} />
         <Route path="join" element={<Join />} />
@@ -158,6 +149,9 @@ const router = createBrowserRouter(
         <Route path="volunteer" element={<Volunteer />} />
         <Route path="verify" element={<Verify />} />
         <Route path="verify/:no" element={<Verify />} />
+        {/* Pages that were removed: old shared links go to the join page. */}
+        <Route path="core-team/*" element={<Navigate to="../join" replace />} />
+        <Route path="founding-members" element={<Navigate to="../join" replace />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       <Route path="*" element={<LangRedirect />} />
