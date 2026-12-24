@@ -17,6 +17,7 @@ import ApplyForm from "@/pages/site/ApplyForm";
 import Events from "@/pages/site/Events";
 import Grievance from "@/pages/site/Grievance";
 import Ideas from "@/pages/site/Ideas";
+import Invite from "@/pages/site/Invite";
 import Join from "@/pages/site/Join";
 import News from "@/pages/site/News";
 import Post from "@/pages/site/Post";
@@ -102,6 +103,7 @@ const router = createBrowserRouter(
           <Route index lazy={admin("Dashboard")} />
           <Route path="members" lazy={admin("Members")} />
           <Route path="members/:id" lazy={admin("Member")} />
+          <Route path="referrals" lazy={admin("Referrals")} />
           <Route path="verification" lazy={admin("Verification")} />
           <Route path="audit" lazy={admin("Audit")} />
           <Route path="messages" lazy={admin("Messages")} />
@@ -135,6 +137,8 @@ const router = createBrowserRouter(
         <Route path="grievance" element={<Grievance />} />
         <Route path="ideas" element={<Ideas />} />
         <Route path="join" element={<Join />} />
+        <Route path="join/:code" element={<Join />} />
+        <Route path="invite" element={<Invite />} />
         <Route path="news" element={<News />} />
         <Route path="news/:slug" element={<Post />} />
         <Route path="privacy" element={<Privacy />} />

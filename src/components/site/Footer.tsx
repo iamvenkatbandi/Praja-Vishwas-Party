@@ -43,6 +43,7 @@ export default function Footer({ lang, t }: { lang: Locale; t: Dict }) {
         {col(t.footer.getInvolved, [
           { href: `/${lang}/join`, label: t.nav.join },
           { href: `/${lang}/volunteer`, label: t.nav.volunteer },
+          { href: `/${lang}/invite`, label: t.invite.kicker },
         ])}
         {col(t.footer.legalTitle, [
           { href: `/${lang}/transparency`, label: t.nav.transparency },

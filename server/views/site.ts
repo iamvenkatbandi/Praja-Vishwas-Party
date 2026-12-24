@@ -6,6 +6,7 @@ import { publicStats } from "../stats";
 import { notFound } from "../http";
 import { currentAdmin } from "../auth";
 import { read } from "../db";
+import { memberByCode } from "../referrals";
 
 /* Data for the public website. Only public fields leave the server. */
 
@@ -35,6 +36,12 @@ export const siteViews = {
         since: m.createdAt.slice(0, 7),
       },
     };
+  },
+
+  /** Whether a referral link belongs to a member. Says nothing about who. */
+  "site.referral": async (q: URLSearchParams) => {
+    const code = (q.get("code") || "").slice(0, 12);
+    return { valid: await read((db) => !!memberByCode(db.members, code)) };
   },
 
   /** Whether forms ask for an SMS code (only once real SMS is set up). */

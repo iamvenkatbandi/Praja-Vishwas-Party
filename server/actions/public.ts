@@ -1,12 +1,13 @@
 import { headers } from "../http";
 import { mobileSchema, memberSchema, messageSchema, grievanceSchema } from "@/lib/validation";
 import { sendOtp, verifyOtp, checkMobile, smsOn } from "../otp";
+import { broughtInBy, memberByCode } from "../referrals";
 import { tx, read, now, newId, referralCode, audit, type MemberKind, type GrievanceStatus } from "../db";
 
 export type ErrorKey =
   | "generic" | "name" | "mobile" | "otp" | "otpFirst" | "age" | "state" | "district"
   | "epic" | "consent" | "duplicate" | "rate" | "message"
-  | "grievance" | "category" | "notFound" | "closed" | "required" | "invalid";
+  | "grievance" | "category" | "notFound" | "closed" | "required" | "invalid" | "referral" | "memberMatch";
 
 const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "message", "grievance", "category", "notFound"];
 
@@ -94,9 +95,13 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
       audit(db, { actor: "public", action: `${kind}.update`, target: existing.memberNo });
       return { ok: true, ref: existing.memberNo, referral: existing.referralCode };
     }
+    // A mistyped code is pointed out, so the member who invited them is not left uncounted.
+    const referrer = memberByCode(db.members, v.ref);
+    if (v.ref && !referrer) return { ok: false, error: "referral", field: "ref" };
     db.counters.member += 1;
     const memberNo = `PVP-${v.state === "TG" ? "TG" : v.state === "AP" ? "AP" : "IN"}-${String(db.counters.member).padStart(6, "0")}`;
-    const code = referralCode();
+    let code = referralCode();
+    while (db.members.some((m) => m.referralCode === code)) code = referralCode();
     db.members.push({
       id: newId(),
       memberNo,
@@ -116,7 +121,7 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
       occupation: v.occupation || undefined,
       skills: v.skills,
       hours: v.hours,
-      referredBy: v.ref && /^[A-Z0-9]{6}$/.test(v.ref.toUpperCase()) ? v.ref.toUpperCase() : undefined,
+      referredBy: referrer?.referralCode,
       referralCode: code,
       consent: { membership: t, updates: v.consentUpdates === "on" ? t : null, publicListing: null },
       status: "pending",
@@ -125,7 +130,7 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
       createdAt: t,
       updatedAt: t,
     });
-    audit(db, { actor: "public", action: `${kind}.create`, target: memberNo });
+    audit(db, { actor: "public", action: `${kind}.create`, target: memberNo, detail: referrer && `referred by ${referrer.memberNo}` });
     return { ok: true, ref: memberNo, referral: code };
   });
 }
@@ -177,3 +182,20 @@ export async function lookupGrievanceAction(_: GrievanceLookup | null, fd: FormD
   return { ok: true, ticketNo: g.ticketNo, status: g.status, category: g.category, district: g.district, publicUpdate: g.publicUpdate, createdAt: g.createdAt, updatedAt: g.updatedAt };
 }
 
+export type ReferralLookup =
+  | { ok: true; code: string; joined: number; verified: number }
+  | { ok: false; error: ErrorKey };
+
+/** A member's own link and counts. Needs the member number and the mobile together, and never names anyone. */
+export async function lookupReferralAction(_: ReferralLookup | null, fd: FormData): Promise<ReferralLookup> {
+  if (await limited("referral", 10, 15 * 60 * 1000)) return { ok: false, error: "rate" };
+  const memberNo = String(fd.get("memberNo") || "").trim().toUpperCase().slice(0, 30);
+  const mobile = mobileSchema.safeParse(String(fd.get("mobile") || ""));
+  if (!mobile.success) return { ok: false, error: "mobile" };
+  return read((db): ReferralLookup => {
+    const m = db.members.find((x) => x.memberNo === memberNo && x.mobile === mobile.data && x.status !== "rejected");
+    if (!m) return { ok: false, error: "memberMatch" };
+    const people = broughtInBy(db.members, m);
+    return { ok: true, code: m.referralCode, joined: people.length, verified: people.filter((x) => x.status === "verified").length };
+  });
+}

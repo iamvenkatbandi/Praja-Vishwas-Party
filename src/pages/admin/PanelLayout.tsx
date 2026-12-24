@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
   Activity, IdCard, FileText, BadgeCheck, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
-  HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, ShieldCheck, Users, X,
+  HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, Share2, ShieldCheck, Users, X,
   type LucideIcon,
 } from "lucide-react";
 import Image from "@/components/Image";
@@ -32,6 +32,7 @@ export default function Panel() {
     { href: "/admin", label: "Dashboard", icon: LayoutDashboard, group: "Overview", show: true },
     { href: "/admin/team-room", label: "Team room", icon: MessagesSquare, group: "Overview", show: can.teamRoom(), badge: chatUnread },
     { href: "/admin/members", label: "Members", icon: Users, group: "People", show: can.seeMembers(u) },
+    { href: "/admin/referrals", label: "Referrals", icon: Share2, group: "People", show: can.seeMembers(u) },
     { href: "/admin/verification", label: "Verification desk", icon: BadgeCheck, group: "People", show: can.verify(u), badge: counts.pending },
     { href: "/admin/forms", label: "Application forms", icon: ClipboardList, group: "People", show: can.seeApplicants(u) },
     { href: "/admin/volunteers", label: "Volunteers", icon: HandHeart, group: "People", show: can.manageVolunteers(u) },

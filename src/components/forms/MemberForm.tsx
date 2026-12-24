@@ -2,6 +2,8 @@
 import { useActionState, useState } from "react";
 import { submitMemberAction, type FormResult } from "@/actions";
 import type { Dict } from "@/content/en";
+import { useInvite } from "@/lib/referral";
+import ShareLink from "@/components/site/ShareLink";
 import { Check, Field, FormCard, Honeypot, inputCls, OtpField, PlaceFields, Submit, Success, useKeepValuesSubmit } from "./fields";
 
 type Kind = "member" | "volunteer";
@@ -26,13 +28,14 @@ export default function MemberForm({
   const f = t.forms;
   const [state, action, pending] = useActionState<FormResult | null, FormData>(submitMemberAction, null);
   const onSubmit = useKeepValuesSubmit(action);
-  const [copied, setCopied] = useState(false);
+  const invite = useInvite(refCode);
+  // Filled from the link they opened, unless they type something else. A code nobody owns is left out.
+  const [typedRef, setTypedRef] = useState<string | null>(null);
+  const refValue = typedRef ?? (invite.valid === false ? "" : invite.code);
   const err = state && !state.ok ? state : null;
   const fieldError = (name: string) => (err && err.field === name ? f.errors[err.error] : undefined);
 
   if (state?.ok) {
-    const link = typeof window !== "undefined" ? `${window.location.origin}/${lang}/join?ref=${state.referral}` : "";
-    const wa = `https://wa.me/?text=${encodeURIComponent(`${t.join.shareMessage} ${link}`)}`;
     return (
       <Success title={successTitle} text={successText}>
         <div className="mt-8 rounded-2xl bg-white/10 ring-1 ring-white/15 p-6">
@@ -43,18 +46,7 @@ export default function MemberForm({
           <div className="mt-8">
             <h3 className="font-display text-2xl font-semibold">{t.join.shareTitle}</h3>
             <p className="mt-2 text-teal-100/85">{t.join.shareText}</p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <a href={wa} target="_blank" rel="noopener noreferrer" className="rounded-full bg-gold-500 text-teal-950 px-6 py-3.5 font-semibold hover:bg-gold-400 transition">
-                {t.join.shareWhatsapp}
-              </a>
-              <button
-                type="button"
-                onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))}
-                className="rounded-full ring-1 ring-white/40 px-6 py-3.5 font-semibold hover:bg-white/10 transition"
-              >
-                {copied ? t.join.copied : t.join.copy}
-              </button>
-            </div>
+            <ShareLink code={state.referral} message={t.join.shareMessage} t={t.join} />
           </div>
         )}
       </Success>
@@ -72,6 +64,12 @@ export default function MemberForm({
           <p role="alert" className="rounded-2xl bg-red-50 text-red-800 px-4 py-3 text-[15px]">
             {f.errors[err.error]}
           </p>
+        )}
+        {invite.valid && refValue === invite.code && (
+          <p className="rounded-2xl bg-teal-50 px-4 py-3 text-[15px] font-medium text-teal-800 ring-1 ring-teal-100">✓ {t.join.invited}</p>
+        )}
+        {invite.valid === false && refCode && typedRef === null && (
+          <p className="rounded-2xl bg-gold-50 px-4 py-3 text-[15px] ring-1 ring-gold-100">{t.join.invitedUnknown}</p>
         )}
         <Field label={f.fullName} hint={f.fullNameHint} f={f} htmlFor="name" error={fieldError("name")}>
           <input id="name" name="name" required autoComplete="name" maxLength={120} className={inputCls} />
@@ -145,8 +143,8 @@ export default function MemberForm({
           <Field label={f.email} f={f} htmlFor="email" optional>
             <input id="email" name="email" type="email" autoComplete="email" maxLength={160} className={inputCls} />
           </Field>
-          <Field label={f.referral} hint={f.referralHint} f={f} htmlFor="ref" optional>
-            <input id="ref" name="ref" defaultValue={refCode} maxLength={12} className={`${inputCls} uppercase`} />
+          <Field label={f.referral} hint={f.referralHint} f={f} htmlFor="ref" optional error={fieldError("ref")}>
+            <input id="ref" name="ref" value={refValue} onChange={(e) => setTypedRef(e.target.value)} maxLength={12} autoCapitalize="characters" autoComplete="off" className={`${inputCls} uppercase`} />
           </Field>
         </div>
 

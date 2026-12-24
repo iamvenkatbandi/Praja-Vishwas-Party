@@ -1,5 +1,6 @@
-import { useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { usePage } from "@/lib/page";
+import Link from "@/components/Link";
 import { SiteMeta } from "@/components/Meta";
 import { Container, Icon, Kicker } from "@/components/site/ui";
 import MemberForm from "@/components/forms/MemberForm";
@@ -7,7 +8,9 @@ import MemberForm from "@/components/forms/MemberForm";
 export default function Join() {
   const { lang, t } = usePage();
   const [sp] = useSearchParams();
-  const ref = sp.get("ref")?.slice(0, 12) || undefined;
+  const { code } = useParams();
+  // Personal links are /join/<code>; ?ref=<code> is the older form and still works.
+  const ref = code || sp.get("ref") || undefined;
   return (
     <>
       <SiteMeta title={t.join.title} description={t.join.lead} />
@@ -28,6 +31,10 @@ export default function Join() {
                 </li>
               ))}
             </ul>
+            <p className="mt-6 text-[15px] text-ink/80">
+              {t.invite.already}{" "}
+              <Link href={`/${lang}/invite`} className="font-semibold text-teal-700 underline">{t.invite.getLink}</Link>
+            </p>
           </div>
           <MemberForm kind="member" lang={lang} t={{ forms: t.forms, join: t.join }} successTitle={t.join.successTitle} successText={t.join.successText} refCode={ref} />
         </Container>
