@@ -21,7 +21,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 
 /** The frame: paper for a clipping, a white print for a photo, a phone for a message, a screen for video and sound. */
 export type Frame = "paper" | "print" | "phone" | "screen";
-export const frameOf = (media: ProofKind, kind: Showing["kind"]): Frame => (kind !== "image" ? "screen" : media === "news" ? "paper" : media === "message" ? "phone" : media === "video" ? "screen" : "print");
+export const frameOf = (media: ProofKind, kind: Showing["kind"]): Frame => (kind !== "image" ? "screen" : media === "news" ? "paper" : media === "message" ? "phone" : media === "video" || media === "press" ? "screen" : "print");
 export const frames: Record<Frame, { edge: number; round: number; turn: number }> = {
   paper: { edge: 26, round: 0, turn: -1 },
   print: { edge: 24, round: 0, turn: 1 },
@@ -160,7 +160,7 @@ export function drawSound(ctx: CanvasRenderingContext2D, b: Box, s: Extract<Show
 export async function evidence(f: FactCard, lang: Lang, shape: CardShape, showing: Showing, draft = false) {
   await Promise.all([ensureFonts(), ensureHeadFont()]);
   const dark = f.media === "video" || f.media === "audio" || f.media === "press";
-  const prop = { news: "magnifier", message: "magnifier", video: "magnifier", audio: "phones", press: "mics", photo: "camera" }[f.media];
+  const prop = { news: "magnifier", message: "magnifier", video: "magnifier", audio: "phones", press: "magnifier", photo: "camera" }[f.media];
   const [mark, desk, thing, clip] = await Promise.all(["/brand/mark.png", `/factcheck/desk-${dark ? "teal" : "wood"}-${shape}.webp`, `/factcheck/${prop}.webp`, "/factcheck/clip.webp"].map(loadImage));
   const t = factText[lang];
   const te = lang === "te";
@@ -226,12 +226,6 @@ export async function evidence(f: FactCard, lang: Lang, shape: CardShape, showin
   });
   if (prop === "magnifier" && !L.beside) place(ctx, thing, right + 22, low + 34, 400);
   if (prop === "phones") place(ctx, thing, right - (L.beside ? 124 : 84), frame.y + 54, 330, 24);
-  if (prop === "mics" && !(shape === "post" && L.beside)) {
-    // Large enough for the stems to run off the top of the picture.
-    const size = Math.max(330, frame.y / 0.6);
-    place(ctx, thing, shape === "wide" ? Math.max(640, right - 170) : shape === "story" ? 750 : 690, frame.y - size * 0.2, size);
-  }
-
   const head = { post: 88, story: 206, wide: 88 }[shape];
   b.header(M, head, W - M);
   b.tab(t.media[f.media], frame.x + 22, frame.y - 32);

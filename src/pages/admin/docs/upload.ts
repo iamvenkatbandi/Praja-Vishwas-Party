@@ -11,7 +11,7 @@ export const accepts: Record<Media, Original["kind"][]> = {
   message: ["image", "video"],
   video: ["video", "image"],
   audio: ["audio", "video"],
-  press: ["video", "image", "audio"],
+  press: ["video", "image"],
   photo: ["image"],
 };
 /** What a proof from each kind of file can be called. */

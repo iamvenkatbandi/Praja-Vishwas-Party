@@ -26,7 +26,7 @@ const uploadLabel: Record<Media, string> = {
   message: "Upload the screenshot of the message",
   video: "Upload the video",
   audio: "Upload the audio",
-  press: "Upload the press meet video, photo or audio",
+  press: "Upload the press meet video",
   photo: "Upload the photo",
 };
 /** The same text for the same values, in whatever order the database gives the parts back. */
@@ -42,7 +42,7 @@ function readForm(form: HTMLFormElement, before: FactFields): FactFields {
   const [te, en, url, showsTe, showsEn] = ["sourceTe", "sourceEn", "sourceUrl", "sourceShowsTe", "sourceShowsEn"].map(all);
   return {
     kind: v("kind") === "info" ? "info" : fd.has("warn") ? "counter" : "result",
-    media: fd.has("media") ? (v("media") as Media) : before.media,
+    media: !fd.has("media") ? before.media : v("media") === "video" && v("shows") === "press" ? "press" : (v("media") as Media),
     verdict: fd.has("verdict") ? (v("verdict") as Verdict) : before.verdict,
     title: both("title"), claim: both("claim"), truth: both("truth"), points: both("points"), body: both("body"), seenOn: both("seenOn"), correction: both("correction"),
     // Empty rows stay for now, so that each uploaded proof keeps its place.
@@ -211,13 +211,26 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
                   <fieldset disabled={locked} className="min-w-0">
                     <legend className="text-sm font-semibold">What did you check?</legend>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {mediaKeys.map((k) => (
-                        <label key={k} className={cx("cursor-pointer rounded-md border px-3.5 py-2 text-sm font-medium focus-within:ring-2 focus-within:ring-teal-600/40", f.media === k ? "border-teal-800 bg-teal-50 text-teal-900" : "border-line hover:bg-teal-50/50")}>
-                          <input type="radio" name="media" value={k} defaultChecked={start.media === k} className="sr-only" />
-                          {t.media[k]}
+                      {mediaKeys.filter((k) => k !== "press").map((k) => (
+                        <label key={k} className={cx("cursor-pointer rounded-md border px-3.5 py-2 text-sm font-medium focus-within:ring-2 focus-within:ring-teal-600/40", (f.media === "press" ? "video" : f.media) === k ? "border-teal-800 bg-teal-50 text-teal-900" : "border-line hover:bg-teal-50/50")}>
+                          <input type="radio" name="media" value={k} defaultChecked={(start.media === "press" ? "video" : start.media) === k} className="sr-only" />
+                          {k === "video" ? "Video" : t.media[k]}
                         </label>
                       ))}
                     </div>
+                    {(f.media === "video" || f.media === "press") && (
+                      <fieldset className="mt-4 min-w-0">
+                        <legend className="text-sm font-semibold">Name shown on the video</legend>
+                        <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+                          {(["video", "press"] as const).map((k) => (
+                            <label key={k} className="flex cursor-pointer items-center gap-2 text-sm">
+                              <input type="radio" name="shows" value={k} defaultChecked={f.media === k} className="accent-teal-800" />
+                              {t.media[k]} · {factText.te.media[k]}
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
+                    )}
                   </fieldset>
                   <div>
                     <FactUpload label={uploadLabel[f.media]} media={f.media} kind={f.media} value={fake} onChange={setFake} />
