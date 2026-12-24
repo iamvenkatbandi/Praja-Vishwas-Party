@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import { FileDown, ImageDown, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { deleteFactCheck, saveFactCheck } from "@/actions";
@@ -8,16 +8,11 @@ import { factText, mediaKeys, releaseKinds, verdictColors, verdictKeys, type Med
 import { useView } from "@/lib/api";
 import type { FactFields, FactStatus } from "@/lib/types";
 import BodyEditor from "./BodyEditor";
-import { download, toBlob } from "./docs/canvas";
-import { drawFactCard, type CardShape, type FactCard } from "./docs/factCard";
-import { downloadRelease } from "./docs/factRelease";
-import { formatNames, formats, type Format } from "./docs/download";
-import { langNames, type Lang } from "./docs/letter-lang";
+import FactPictures from "./FactPictures";
 import { Card, PageHead, btn, cx, input, primary, secondary } from "./ui";
 
 const t = factText.en;
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-const shapes: Record<CardShape, string> = { post: "Upright (Instagram, WhatsApp)", wide: "Wide (X, Facebook)" };
 const two = ["te", "en"] as const;
 
 const none = { te: "", en: "" };
@@ -39,16 +34,6 @@ function readForm(form: HTMLFormElement, before: FactFields): FactFields {
     date: v("date"),
     claimUrl: v("claimUrl"),
     notes: v("notes"),
-  };
-}
-
-function cardOf(f: FactFields, refNo: string, lang: Lang, picture: HTMLImageElement | null): FactCard {
-  const pick = (b: { te: string; en: string }) => b[lang] || b[lang === "te" ? "en" : "te"];
-  return {
-    kind: f.kind, media: f.media, verdict: f.verdict, refNo, date: f.date, picture,
-    title: pick(f.title), claim: pick(f.claim), truth: pick(f.truth), seenOn: pick(f.seenOn),
-    points: pick(f.points).split("\n"),
-    sources: f.sources.map(pick),
   };
 }
 
@@ -146,7 +131,7 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
                 <>
                   <fieldset className="min-w-0">
                     <legend className="text-sm font-semibold">What did you check?</legend>
-                    {f.kind === "result" && <p className="text-[13px] text-muted">Each kind has its own picture.</p>}
+                    {f.kind === "result" && <p className="text-[13px] text-muted">Each kind has its own template. Upload the original beside the preview.</p>}
                     <div className="mt-2 flex flex-wrap gap-2">
                       {mediaKeys.map((k) => (
                         <label key={k} className={cx("cursor-pointer rounded-md border px-3.5 py-2 text-sm font-medium focus-within:ring-2 focus-within:ring-teal-600/40", f.media === k ? "border-teal-800 bg-teal-50 text-teal-900" : "border-line hover:bg-teal-50/50")}>
@@ -239,109 +224,8 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
             </form>
           )}
         </Card>
-        <Pictures f={f} refNo={fact?.refNo ?? "FC-00000"} final={live && same(f)} live={live} read={read} same={same} letterhead={letterhead} />
+        <FactPictures f={f} refNo={fact?.refNo ?? "FC-00000"} final={live && same(f)} live={live} read={read} same={same} letterhead={letterhead} />
       </div>
-    </div>
-  );
-}
-
-/** The live picture and the downloads. Until the saved text is published, pictures carry a DRAFT mark. */
-function Pictures({ f, refNo, final, live, read, same, letterhead }: { f: FactFields; refNo: string; final: boolean; live: boolean; read: () => FactFields; same: (f: FactFields) => boolean; letterhead: Parameters<typeof downloadRelease>[2] }) {
-  const [lang, setLang] = useState<Lang>("te");
-  const [shape, setShape] = useState<CardShape>("post");
-  const [picture, setPicture] = useState<HTMLImageElement | null>(null);
-  const [shown, setShown] = useState<{ url: string; cut: boolean } | null>(null);
-  const [busy, setBusy] = useState("");
-  const [note, setNote] = useState("");
-  const card = useMemo(() => cardOf(f, refNo, lang, picture), [f, refNo, lang, picture]);
-
-  useEffect(() => {
-    let stale = false;
-    // Waits for a pause in the typing before drawing again.
-    const timer = setTimeout(async () => {
-      const r = await drawFactCard(card, lang, shape, !final);
-      if (!stale) setShown({ url: r.canvas.toDataURL("image/jpeg", 0.85), cut: r.cut });
-    }, 200);
-    return () => {
-      stale = true;
-      clearTimeout(timer);
-    };
-  }, [card, lang, shape, final]);
-
-  const choosePicture = (file?: File) => {
-    setNote("");
-    if (!file) return setPicture(null);
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => setPicture(img);
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      setNote("That file could not be opened as a picture. Use a JPG or PNG screenshot.");
-    };
-    img.src = url;
-  };
-
-  const run = async (key: string, work: () => Promise<unknown>) => {
-    setBusy(key);
-    setNote("");
-    try {
-      await work();
-    } catch {
-      setNote("The file could not be made. Please try again.");
-    } finally {
-      setBusy("");
-    }
-  };
-  const savePicture = (l: Lang) =>
-    run(`card:${l}`, async () => {
-      const now = read();
-      const { canvas } = await drawFactCard(cardOf(now, refNo, l, picture), l, shape, !(live && same(now)));
-      download(await toBlob(canvas), `${refNo}-${l === "te" ? "telugu" : "english"}-${shape === "post" ? "upright" : "wide"}.png`);
-    });
-  const saveRelease = (l: Lang, format: Format) => run(`a4:${l}:${format}`, () => downloadRelease(read(), refNo, letterhead, l, format));
-
-  const tab = (on: boolean) => cx("min-h-9 flex-1 rounded-md px-3 text-[13px] font-medium", on ? "bg-teal-800 text-white" : "text-ink hover:bg-teal-50");
-  return (
-    <div className="space-y-5 xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto">
-      <Card title="Picture to share">
-        <div className="space-y-2">
-          <div role="group" aria-label="Language of the preview" className="flex gap-1 rounded-lg border border-line p-1">
-            {two.map((l) => <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={tab(lang === l)}>{langNames[l]}</button>)}
-          </div>
-          <div role="group" aria-label="Shape" className="flex gap-1 rounded-lg border border-line p-1">
-            {(Object.keys(shapes) as CardShape[]).map((s) => <button key={s} type="button" aria-pressed={shape === s} onClick={() => setShape(s)} className={tab(shape === s)}>{shapes[s]}</button>)}
-          </div>
-        </div>
-        <div className={cx("mt-4 grid place-items-center overflow-hidden rounded-md bg-surface", shape === "post" ? "aspect-[4/5]" : "aspect-video")}>
-          {shown ? <img src={shown.url} alt="Preview of the picture" className="block h-full w-full object-contain" /> : <span className="text-sm text-muted">Drawing…</span>}
-        </div>
-        {shown?.cut && <p role="status" className="mt-3 rounded-md bg-gold-50 px-3 py-2 text-[13px]">Some text is too long for this picture and ends in “…”. Make it shorter; put the rest in the full explanation.</p>}
-        {f.kind !== "info" && (
-          <div className="mt-4">
-            <label className="block text-sm font-semibold">Your own clipping, photo or screenshot (optional)
-              <input type="file" accept="image/*" onChange={(e) => choosePicture(e.target.files?.[0])} className="mt-1 block w-full text-[13px] font-normal text-muted file:mr-3 file:rounded-md file:border-0 file:bg-teal-50 file:px-3 file:py-2 file:font-medium file:text-teal-800" />
-            </label>
-            <p className="mt-1 text-[13px] text-muted">It takes the place of the drawn one, with the result across it. For a video, use a screenshot. It stays on this computer and is not saved, so hide names and phone numbers first.</p>
-          </div>
-        )}
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          {two.map((l) => <button key={l} type="button" disabled={!!busy} onClick={() => savePicture(l)} className={cx(btn, primary)}><ImageDown className="size-4" /> {busy === `card:${l}` ? "Making…" : langNames[l]}</button>)}
-        </div>
-        {!final && <p className="mt-3 text-[13px] text-muted">{live ? "You have changes that are not saved." : "Not published yet."} Pictures carry a DRAFT mark until the saved text is on the website.</p>}
-      </Card>
-      <Card title="Press release (A4)">
-        <p className="text-sm text-muted">On the Fact Check Wing letterhead, with the full explanation and every source.</p>
-        <div className="mt-3 space-y-2">
-          {two.map((l) => (
-            <div key={l} className="flex items-center gap-2">
-              <span className="w-20 text-sm font-semibold">{langNames[l]}</span>
-              {formats.map((x) => <button key={x} type="button" disabled={!!busy || !final} onClick={() => saveRelease(l, x)} className={cx(btn, secondary, "flex-1")}><FileDown className="size-4" /> {busy === `a4:${l}:${x}` ? "Making…" : formatNames[x]}</button>)}
-            </div>
-          ))}
-        </div>
-        {!final && <p className="mt-3 text-[13px] text-muted">Opens once the saved text is on the website.</p>}
-      </Card>
-      {note && <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">{note}</p>}
     </div>
   );
 }
