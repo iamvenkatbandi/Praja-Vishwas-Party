@@ -32,7 +32,7 @@ const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));
  * Take or choose a photo, then move and zoom it so the face fills the circle. Only the cut-out square leaves the
  * phone, as the hidden field "photo" (without the place and time a camera stores in the file).
  */
-export default function PhotoField({ t, consent, error }: { t: Dict["photo"]; consent: string; error?: string }) {
+export default function PhotoField({ t, consent, error, required }: { t: Dict["photo"]; consent: string; error?: string; required?: boolean }) {
   const [source, setSource] = useState<HTMLCanvasElement | null>(null);
   // The part shown: zoom, and the centre as a share of the picture's width and height.
   const [view, setView] = useState({ zoom: 1, x: 0.5, y: 0.5 });
@@ -125,7 +125,7 @@ export default function PhotoField({ t, consent, error }: { t: Dict["photo"]; co
         </label>
         <label className={`${pick} bg-white text-teal-800 ring-line hover:bg-teal-50`}>
           {source ? t.change : t.choose}
-          <input type="file" accept="image/*" onChange={choose} className="sr-only" />
+          <input type="file" accept="image/*" required={required && !source} onChange={choose} className="sr-only" />
         </label>
         {source && (
           <button type="button" onClick={() => { setSource(null); setValue(""); }} className={`${pick} bg-white text-muted ring-line hover:bg-paper`}>{t.remove}</button>

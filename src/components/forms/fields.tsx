@@ -11,6 +11,15 @@ export type F = Dict["forms"];
 export const inputCls =
   "w-full rounded-2xl bg-white px-4 py-3.5 text-[16px] ring-1 ring-line placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-teal-600 transition aria-[invalid=true]:ring-red-500";
 
+/** Says beside a label whether it must be filled in. Required stands out, optional stays quiet. */
+export function Mark({ f, optional }: { f: F; optional?: boolean }) {
+  return optional ? (
+    <span className="shrink-0 text-[13px] font-normal text-muted">({f.optional})</span>
+  ) : (
+    <span className="shrink-0 text-[13px] font-semibold text-red-700"><span aria-hidden>* </span>{f.required}</span>
+  );
+}
+
 export function Field({
   label,
   hint,
@@ -30,9 +39,9 @@ export function Field({
 }) {
   return (
     <div className="space-y-2">
-      <label htmlFor={htmlFor} className="flex items-baseline justify-between gap-3 text-[15px] font-semibold text-ink">
+      <label htmlFor={htmlFor} className="flex flex-wrap items-baseline gap-x-2 text-[15px] font-semibold text-ink">
         {label}
-        <span className="text-[12px] font-normal text-muted">{optional ? f.optional : f.required}</span>
+        <Mark f={f} optional={optional} />
       </label>
       {children}
       {hint && !error && <p className="text-[13px] text-muted">{hint}</p>}
@@ -173,7 +182,7 @@ function SmsMobileField({ f, error, onVerified }: { f: F; error?: string; onVeri
   );
 }
 
-export function PlaceFields({ f, lang, errors }: { f: F; lang: "te" | "en"; errors?: { state?: string; district?: string } }) {
+export function PlaceFields({ f, lang, errors, districtRequired }: { /** Ask for the district in other states too. */ districtRequired?: boolean; f: F; lang: "te" | "en"; errors?: { state?: string; district?: string } }) {
   const [state, setState] = useState<StateCode | "">("");
   const districts = state ? states[state].districts : [];
   return (
@@ -188,9 +197,9 @@ export function PlaceFields({ f, lang, errors }: { f: F; lang: "te" | "en"; erro
           ))}
         </select>
       </Field>
-      <Field label={f.district} f={f} htmlFor="district" error={errors?.district} optional={state === "OTHER"}>
+      <Field label={f.district} f={f} htmlFor="district" error={errors?.district} optional={state === "OTHER" && !districtRequired}>
         {state === "OTHER" ? (
-          <input id="district" name="district" className={inputCls} maxLength={80} />
+          <input id="district" name="district" required={districtRequired} className={inputCls} maxLength={80} />
         ) : (
           <select id="district" name="district" required disabled={!state} className={inputCls} defaultValue="">
             <option value="">{f.choose}</option>
