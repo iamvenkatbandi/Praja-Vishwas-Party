@@ -1,7 +1,7 @@
 import { mergePosts } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee } from "../db";
-import { areaCommitteeName, expandSeats, localWingKeys, partyCommittees } from "@/lib/org-plan";
+import { areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees } from "@/lib/org-plan";
 import { states as places } from "@/lib/places";
 import { mayEdit } from "../actions/committees";
 import { unreadTotal, staffOf, team } from "../chat";
@@ -9,6 +9,8 @@ import { pathOf, seedBaseUnits, subtreeIds, unitLabels, childTypes } from "../or
 import { fillVolunteerApps, withoutApp } from "../volunteers";
 import { currentProfiles, profileOfMember } from "../skills";
 import { byCode, broughtInBy } from "../referrals";
+import { reviewer } from "../verification";
+import { needsTelling } from "@/lib/verification";
 import { notFound, redirect } from "../http";
 import type { Me } from "@/lib/roles";
 
@@ -45,6 +47,7 @@ async function readyVolunteerApps() {
 }
 
 const FOUNDER_SEAT = "pac-founder-seat";
+const MEDIA_SEATS = "media-seats-2026-12-24";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -74,7 +77,7 @@ export const adminViews = {
   "admin.panel": async () => {
     const u = await requireAdmin();
     const counts = await read((db) => ({
-      pending: db.members.filter((m) => m.status === "pending").length,
+      pending: db.members.filter((m) => m.status === "pending" && inScope(u, m)).length,
       msgs: db.messages.filter((m) => m.status === "new").length,
       grv: db.grievances.filter((g) => g.status === "new" && inScope(u, g)).length,
       skills: currentProfiles(db).filter((p) => p.status === "new" && inScope(u, p)).length,
@@ -195,9 +198,9 @@ export const adminViews = {
         mobile: mask(m.mobile, u),
         email: m.email && mask(m.email, u),
         epic: m.epic && mask(m.epic, u),
-        epicForCheck: can.verify(u) ? m.epic : undefined,
       },
       card: cardOf(m),
+      review: can.verify(u) ? reviewer(u, db)(db.members.find((x) => x.id === m.id) || m) : null,
       volunteerApp: can.manageVolunteers(u) ? db.volunteerApps.filter((a) => a.memberId === m.id && inScope(u, a)).map((a) => ({ id: a.id, refNo: a.refNo }))[0] : undefined,
       skillsProfile: can.seeSkills(u) ? profileOfMember(db, m.id, (p) => inScope(u, p)) : undefined,
       referredBy: referrerOut(u, byCode(db.members), m),
@@ -216,13 +219,30 @@ export const adminViews = {
     }));
   },
 
-  "admin.verification": async () => {
+  /** The verification desk: people to check, people we wait for, and the latest decisions. */
+  "admin.verification": async (q: URLSearchParams) => {
     const u = await requireAdmin(["founder", "state_coordinator", "district_coordinator", "verification_officer"]);
-    const { queue, codes } = await read((db) => ({
-      queue: db.members.filter((m) => inScope(u, m) && (m.status === "pending" || m.status === "needs_info")).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-      codes: byCode(db.members),
-    }));
-    return { queue: queue.map((m) => ({ ...memberRow(u, m), referredBy: referrerOut(u, codes, m), dob: m.dob, epic: m.epic, statusNote: m.statusNote, mobileVerified: m.mobileVerified })) };
+    const LIMIT = 100;
+    const tab = (["waiting", "decided"] as const).find((t) => t === q.get("tab")) || ("check" as const);
+    return read((db) => {
+      const mine = db.members.filter((m) => inScope(u, m));
+      const lists = {
+        check: mine.filter((m) => m.status === "pending").sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+        waiting: mine.filter((m) => m.status === "needs_info").sort((a, b) => (a.verifiedAt || "").localeCompare(b.verifiedAt || "")),
+        // People who have not been told yet come first.
+        decided: mine
+          .filter((m) => m.status === "verified" || m.status === "rejected")
+          .sort((a, b) => Number(needsTelling(b)) - Number(needsTelling(a)) || (b.verifiedAt || "").localeCompare(a.verifiedAt || "")),
+      };
+      const codes = byCode(db.members);
+      const review = reviewer(u, db);
+      return {
+        tab,
+        counts: { check: lists.check.length, waiting: lists.waiting.length, decided: lists.decided.length, untold: lists.decided.filter(needsTelling).length },
+        rows: lists[tab].slice(0, LIMIT).map((m) => ({ ...memberRow(u, m), since: m.status === "pending" ? m.createdAt : m.verifiedAt || m.createdAt, referredBy: referrerOut(u, codes, m), review: review(m) })),
+        voterIdRequired: !!db.settings?.voterIdRequired,
+      };
+    });
   },
 
   "admin.audit": async () => {
@@ -429,7 +449,7 @@ export const adminViews = {
   "admin.orgchart": async () => {
     const u = await requireAdmin();
     if (!can.seeOrg(u)) redirect("/admin");
-    let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: !(db.settings.chartFixes || []).includes(FOUNDER_SEAT) }));
+    let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
     if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
       all = await tx((db) => {
         if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -455,6 +475,23 @@ export const adminViews = {
             pac.updatedAt = now();
           }
           db.settings.chartFixes = [...(db.settings.chartFixes || []), FOUNDER_SEAT];
+        }
+        // Founder's ask, 24 Dec 2026: spokespersons and on-screen presenters in the relevant wings, departments
+        // and state and district committees. Adds only the seats a committee is missing, party-wide and local.
+        if (!(db.settings.chartFixes || []).includes(MEDIA_SEATS)) {
+          let added = 0;
+          for (const c of db.committees) {
+            const unitType = c.unitId ? db.units.find((x) => x.id === c.unitId)?.type : undefined;
+            const want = mediaSeatsFor(c.key, unitType);
+            const have = new Map<string, number>();
+            for (const s of c.seats) have.set(s.title, (have.get(s.title) || 0) + 1);
+            for (const title of want) {
+              if ((have.get(title) || 0) > 0) have.set(title, have.get(title)! - 1);
+              else { c.seats.push({ id: newId(), title }); added++; c.updatedAt = now(); }
+            }
+          }
+          db.settings.chartFixes = [...(db.settings.chartFixes || []), MEDIA_SEATS];
+          if (added) audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${added} spokesperson and presenter seats` });
         }
         db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
         return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
@@ -547,10 +584,19 @@ export const adminViews = {
     return read((db) => ({ submission: sub, formSlug: db.appForms.find((f) => f.id === sub.formId)?.slug || "", letterhead: db.settings?.letterhead || {} }));
   },
 
-  "admin.content": async () => {
+  "admin.news": async () => {
     const u = await requireAdmin();
     if (!can.editContent(u)) redirect("/admin");
-    return read((db) => ({ posts: mergePosts(db), settings: db.settings || {} }));
+    return read((db) => ({ posts: mergePosts(db).map(({ id, title, date, status }) => ({ id, title, date, status })) }));
+  },
+
+  "admin.websiteContent": async () => {
+    const u = await requireAdmin();
+    if (!can.editContent(u)) redirect("/admin");
+    return read((db) => {
+      const { noticeTe, noticeEn, founderQuoteTe, founderQuoteEn } = db.settings || {};
+      return { settings: { noticeTe, noticeEn, founderQuoteTe, founderQuoteEn } };
+    });
   },
 
   "admin.post": async (q: URLSearchParams) => {

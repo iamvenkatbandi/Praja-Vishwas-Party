@@ -4,6 +4,24 @@ export type MemberKind = "member" | "founder" | "volunteer";
 export type VerifyStatus = "pending" | "verified" | "needs_info" | "rejected";
 export type FounderStage = "registered" | "affidavit_sent" | "affidavit_received" | "notarised" | "accepted";
 
+/** The checks a person goes through before they are a verified member. */
+export type CheckStep = "mobile" | "details" | "voterId" | "duplicate";
+export interface MemberCheck {
+  result: "passed" | "failed";
+  by: string;
+  at: string;
+  note?: string;
+  /** Duplicate check: records (ids) already looked at and found to be a different person. */
+  cleared?: string[];
+}
+/** One line of a member's verification history. */
+export interface VerifyEvent {
+  at: string;
+  by: string;
+  text: string;
+  note?: string;
+}
+
 export interface Member {
   id: string;
   memberNo: string;
@@ -31,6 +49,17 @@ export interface Member {
   statusNote?: string;
   verifiedBy?: string;
   verifiedAt?: string;
+  /** Result of each verification check. Missing = not done yet. */
+  checks?: Partial<Record<CheckStep, MemberCheck>>;
+  /** Everything done to verify this member, newest first. Missing = decided before the step-by-step process. */
+  verifyLog?: VerifyEvent[];
+  /** What was asked for (needs_info) or why it was refused (rejected): codes from src/lib/verification.ts. */
+  statusReasons?: string[];
+  /** The words sent to the member with a request for information. */
+  statusAsk?: string;
+  /** When the team told the member about the present status, and who did. */
+  toldAt?: string;
+  toldBy?: string;
   founderStage?: FounderStage;
   unitId?: string; // booth or other organisation unit the member works in
   tags: string[];
@@ -242,6 +271,8 @@ export interface SiteSettings {
   chartFixes?: string[];
   /** Contact lines printed at the foot of every letterhead. Empty = not printed. */
   letterhead?: LetterheadDetails;
+  /** Founder's rule: nobody is verified without a voter ID checked on the electoral roll. */
+  voterIdRequired?: boolean;
 }
 
 export interface LetterheadDetails {

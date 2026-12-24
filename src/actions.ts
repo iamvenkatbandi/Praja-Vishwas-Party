@@ -22,7 +22,13 @@ export const submitSkillsAction = a("submitSkillsAction");
 // Control room
 export const loginAction = a("loginAction");
 export const logoutAction = a("logoutAction");
-export const setMemberStatus = a("setMemberStatus");
+export const recordCheck = a("recordCheck");
+export const askMember = a("askMember");
+export const correctMember = a("correctMember");
+export const decideMember = a("decideMember");
+export const reopenMember = a("reopenMember");
+export const markTold = a("markTold");
+export const saveVerifyRule = a("saveVerifyRule");
 export const setFounderStage = a("setFounderStage");
 export const addMemberNote = a("addMemberNote");
 export const setMessageStatus = a("setMessageStatus");

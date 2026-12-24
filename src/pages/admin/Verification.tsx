@@ -1,44 +1,83 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
-import { setMemberStatus } from "@/actions";
-import { PageHead, btn, input, fmtDate, MobileStatus } from "./ui";
+import { saveVerifyRule } from "@/actions";
+import VerifyPanel, { StepDots } from "./VerifyPanel";
+import { Badge, Card, PageHead, btn, cx, fmtDate, primary, secondary } from "./ui";
+
+const daysSince = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
+const ago = (iso: string) => {
+  const d = daysSince(iso);
+  return d < 1 ? "today" : d === 1 ? "1 day" : `${d} days`;
+};
 
 export default function Verification() {
-  const { queue } = useView("admin.verification");
+  const { me: u } = useView("admin.panel");
+  const [sp] = useSearchParams();
+  const { tab, counts, rows, voterIdRequired } = useView("admin.verification", { tab: sp.get("tab") || undefined });
+  const [open, setOpen] = useState("");
+  const [notice, setNotice] = useState("");
+  const total = counts[tab];
+  const tabs = [
+    ["check", "To check", counts.check],
+    ["waiting", "Waiting for the member", counts.waiting],
+    ["decided", "Decided", counts.decided],
+  ] as const;
+  const empty = { check: "All clear. Nobody is waiting to be checked.", waiting: "We are not waiting for an answer from anyone.", decided: "No decisions yet." }[tab];
   return (
     <div className="pb-8">
       <AdminTitle title="Verification desk" />
-      <PageHead title="Verification desk" sub={`${queue.length} waiting, oldest first. Check each voter ID on the ECI electoral search, then decide.`} />
-      <div className="space-y-3">
-        {queue.length === 0 && <p className="rounded-lg bg-white border border-line p-10 text-center text-muted">All clear. Nobody is waiting.</p>}
-        {queue.map((m) => (
-          <div key={m.id} className="rounded-lg bg-white border border-line p-5 grid lg:grid-cols-[1.2fr_1fr_1.4fr] gap-4 items-center">
-            <div>
-              <Link href={`/admin/members/${m.id}`} className="font-semibold text-teal-800 hover:underline">{m.name}</Link>
-              <p className="text-[13px] text-muted">{m.memberNo} · {m.kind.join(", ")} · {fmtDate(m.createdAt)}</p>
-              {m.status === "needs_info" && <p className="text-[13px] text-orange-800 mt-1">Asked for info: {m.statusNote}</p>}
-            </div>
-            <div className="text-sm">
-              {m.referredBy && <p className="text-muted">Referred by {m.referredBy.name || "a member outside your area"} ({m.referredBy.memberNo})</p>}
-              <p>{m.district}, {m.state}</p>
-              <p className="text-muted">DOB {m.dob} · {m.mobile}<MobileStatus mobile={m.mobile} verified={m.mobileVerified} /></p>
-              {m.epic ? (
-                <a href="https://electoralsearch.eci.gov.in/" target="_blank" rel="noopener noreferrer" className="font-semibold text-teal-700 underline">EPIC {m.epic}</a>
-              ) : (
-                <p className="text-muted">No voter ID given</p>
-              )}
-            </div>
-            <form action={setMemberStatus} className="flex flex-wrap gap-2 items-center">
-              <input type="hidden" name="id" value={m.id} />
-              <input name="note" placeholder="Note" className={`${input} flex-1 min-w-40`} />
-              <button name="status" value="verified" className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Verify</button>
-              <button name="status" value="needs_info" className={`${btn} border border-gold-500/40 bg-gold-50 text-ink hover:bg-gold-100`}>Needs info</button>
-              <button name="status" value="rejected" className={`${btn} border border-red-200 bg-red-50 text-red-700 hover:bg-red-100`}>Reject</button>
-            </form>
-          </div>
+      <PageHead title="Verification desk" sub="Do the four checks, decide, then tell the member. Every step is kept with the name of the person who did it." />
+      <nav aria-label="Verification lists" className="mb-4 flex flex-wrap gap-2">
+        {tabs.map(([key, label, n]) => (
+          <Link key={key} href={key === "check" ? "/admin/verification" : `/admin/verification?tab=${key}`} aria-current={tab === key ? "page" : undefined} className={cx(btn, tab === key ? primary : secondary)}>
+            {label} ({n})
+          </Link>
         ))}
+      </nav>
+      {counts.untold > 0 && tab !== "decided" && (
+        <p className="mb-4 text-sm"><Link href="/admin/verification?tab=decided" className="font-semibold text-teal-700 underline">{counts.untold} decided {counts.untold === 1 ? "member has" : "members have"} not been told yet</Link></p>
+      )}
+      {notice && <p role="status" className="mb-4 rounded-md border border-teal-600/30 bg-teal-50 px-4 py-3 text-sm text-teal-900">{notice}</p>}
+      <div className="space-y-3">
+        {rows.length === 0 && <p className="rounded-lg border border-line bg-white p-10 text-center text-muted">{empty}</p>}
+        {rows.map((m) => (
+          <section key={m.id} className="rounded-lg border border-line bg-white p-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 space-y-2">
+                <div>
+                  <Link href={`/admin/members/${m.id}`} className="font-semibold text-teal-800 hover:underline">{m.name}</Link>
+                  <p className="text-[13px] text-muted">{m.memberNo} · {m.kind.join(", ")} · {m.district}, {m.state} · joined {fmtDate(m.createdAt)}</p>
+                  {m.referredBy && <p className="text-[13px] text-muted">Referred by {m.referredBy.name || "a member outside your area"} ({m.referredBy.memberNo})</p>}
+                </div>
+                {tab === "decided" ? (
+                  <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted"><Badge value={m.status} />{m.review.decidedBy && `${m.review.decidedBy}, ${fmtDate(m.review.decidedAt)}`}{m.review.untold && <Badge value="needs_info" label="Not told yet" />}</p>
+                ) : <StepDots r={m.review} />}
+                {tab === "waiting" && <p className="text-[13px] text-orange-800">{m.review.untold ? "Message not sent yet" : "Asked"}: {m.review.reason}</p>}
+              </div>
+              <div className="flex items-center gap-3">
+                {tab !== "decided" && <span className={cx("text-[13px]", daysSince(m.since) >= 3 ? "font-semibold text-orange-800" : "text-muted")}>Waiting: {ago(m.since)}</span>}
+                <button type="button" aria-expanded={open === m.id} onClick={() => { setNotice(""); setOpen(open === m.id ? "" : m.id); }} className={cx(btn, open === m.id ? secondary : primary)}>
+                  {open === m.id ? "Close" : tab === "check" ? "Check" : "Open"}
+                </button>
+              </div>
+            </div>
+            {open === m.id && <div className="mt-5 border-t border-line pt-5"><VerifyPanel r={m.review} onDone={setNotice} /></div>}
+          </section>
+        ))}
+        {total > rows.length && <p className="text-sm text-muted">Showing {rows.length} of {total}. {tab === "decided" ? "Find the others under Members." : "The rest appear as you finish these."}</p>}
       </div>
+      {u.role === "founder" && (
+        <Card title="Rule for voter ID" className="mt-6">
+          <form action={saveVerifyRule} className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <p className="max-w-xl">{voterIdRequired ? "Compulsory: nobody can be verified without a voter ID that matches the electoral roll." : "Optional: people without a voter ID can be verified by the other checks. If a number is given, it must match."}</p>
+            <input type="hidden" name="voterIdRequired" value={voterIdRequired ? "no" : "yes"} />
+            <button className={cx(btn, secondary)}>{voterIdRequired ? "Make it optional" : "Make it compulsory"}</button>
+          </form>
+        </Card>
+      )}
     </div>
   );
 }

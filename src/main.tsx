@@ -122,11 +122,14 @@ const router = createBrowserRouter(
           <Route path="organisation" lazy={admin("Organisation")} />
           <Route path="organisation/chart" lazy={admin("OrgChart")} />
           <Route path="organisation/committees/:id" lazy={admin("Committee")} />
-          <Route path="content" lazy={admin("Content")} />
+          <Route path="news" lazy={admin("News")} />
+          <Route path="news/:id" lazy={admin("EditPost")} />
+          <Route path="website-content" lazy={admin("WebsiteContent")} />
+          {/* The address of both pages before they were separated. */}
+          <Route path="content/*" element={<Navigate to="/admin/news" replace />} />
           <Route path="forms" lazy={admin("Forms")} />
           <Route path="forms/:id" lazy={admin("FormEdit")} />
           <Route path="forms/:id/applications/:sid" lazy={admin("FormSubmission")} />
-          <Route path="content/posts/:id" lazy={admin("EditPost")} />
           <Route path="membership-card" lazy={admin("MemberCards")} />
           <Route path="letterheads" lazy={admin("Letters")} />
           <Route path="video-studio" lazy={admin("VideoStudio")} />
