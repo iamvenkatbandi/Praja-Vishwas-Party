@@ -78,6 +78,21 @@ const enText = {
   successTitle: "Thank you. We have your details.",
   successText: "Your area's team will use them when it gives out work. If anything changes, fill in the form again.",
   refLabel: "Your form number",
+  paper: {
+    title: "Prefer paper?",
+    text: "Download the form, print it, fill it in by hand and give it to the party team.",
+    formTitle: "Skills and experience form",
+    kicker: "INFORMATION FORM",
+    meta: ["Form No.", "Date received", "Received by"],
+    intro: "For leaders, members and karyakartas. Please write clearly. Questions marked * must be answered.",
+    details: "Details",
+    tickAll: "tick all that apply",
+    tickOne: "tick one",
+    declarationTitle: "Declaration",
+    placeDate: "Place and date",
+    signature: "Signature",
+    updates: "Updates",
+  },
 };
 
 export type SkillsText = typeof enText;
@@ -154,6 +169,21 @@ const teText: SkillsText = {
   successTitle: "ధన్యవాదాలు. మీ వివరాలు అందాయి.",
   successText: "పని అప్పగించేటప్పుడు మీ ప్రాంత బృందం వీటిని ఉపయోగిస్తుంది. ఏదైనా మారితే ఫారం మళ్లీ నింపండి.",
   refLabel: "మీ ఫారం నంబర్",
+  paper: {
+    title: "కాగితంపై ఇవ్వాలనుకుంటున్నారా?",
+    text: "ఫారం డౌన్‌లోడ్ చేసి, ప్రింట్ తీసి, చేతితో నింపి పార్టీ బృందానికి ఇవ్వండి.",
+    formTitle: "నైపుణ్యాలు, అనుభవం ఫారం",
+    kicker: "సమాచార ఫారం",
+    meta: ["ఫారం నంబర్", "అందిన తేదీ", "తీసుకున్న వారు"],
+    intro: "నాయకులు, సభ్యులు, కార్యకర్తల కోసం. దయచేసి స్పష్టంగా రాయండి. * గుర్తు ఉన్న ప్రశ్నలకు తప్పనిసరిగా సమాధానం ఇవ్వండి.",
+    details: "వివరాలు",
+    tickAll: "వర్తించేవన్నీ టిక్ చేయండి",
+    tickOne: "ఒకటి టిక్ చేయండి",
+    declarationTitle: "ధృవీకరణ",
+    placeDate: "స్థలం, తేదీ",
+    signature: "సంతకం",
+    updates: "అప్‌డేట్స్",
+  },
 };
 
 export const skillsText = { en: enText, te: teText };

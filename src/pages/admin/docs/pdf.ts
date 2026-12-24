@@ -7,12 +7,26 @@ import { toBlob } from "./canvas";
 
 const enc = new TextEncoder();
 
+export interface PageImage {
+  w: number;
+  h: number;
+  bytes: Uint8Array;
+}
+
+/** One drawn page as a small picture. Long PDFs turn each page into this at once, so big canvases do not pile up in memory. */
+export async function pageImage(c: HTMLCanvasElement): Promise<PageImage> {
+  return { w: c.width, h: c.height, bytes: new Uint8Array(await (await toBlob(c, "image/jpeg", 0.92)).arrayBuffer()) };
+}
+
 /** Makes a PDF with one page per canvas. Sizes are in millimetres. */
 export async function canvasesToPdf(pages: HTMLCanvasElement[], widthMm: number, heightMm: number, title = "") {
+  return imagesToPdf(await Promise.all(pages.map(pageImage)), widthMm, heightMm, title);
+}
+
+export function imagesToPdf(jpegs: PageImage[], widthMm: number, heightMm: number, title = "") {
   const pt = (mm: number) => +(mm * 72 / 25.4).toFixed(2);
   const W = pt(widthMm);
   const H = pt(heightMm);
-  const jpegs = await Promise.all(pages.map(async (c) => ({ w: c.width, h: c.height, bytes: new Uint8Array(await (await toBlob(c, "image/jpeg", 0.92)).arrayBuffer()) })));
 
   const parts: Uint8Array[] = [];
   const offsets: number[] = [];

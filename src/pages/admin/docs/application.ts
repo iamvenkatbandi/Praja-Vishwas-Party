@@ -28,6 +28,38 @@ function fmtAnswer(a: AppSubmission["answers"][number]) {
   return a.value;
 }
 
+/** The printed words of a blank form around its questions. */
+export interface BlankWords {
+  kicker: string;
+  meta: string[];
+  intro: string;
+  details: string;
+  tickAll: string;
+  tickOne: string;
+  declarationTitle: string;
+  declaration: string;
+  placeDate: string;
+  signature: string;
+  officeUse: boolean;
+}
+
+const applicationWords: BlankWords = {
+  kicker: "APPLICATION FORM",
+  meta: ["Application No.", "Date received", "Received by"],
+  intro: "Please write clearly in capital letters or in Telugu. Questions marked * must be answered. Tick one box where it says pick one.",
+  details: "Applicant's details",
+  tickAll: "tick all that apply",
+  tickOne: "tick one",
+  declarationTitle: "Declaration",
+  declaration: "I confirm that the details given in this application are true and complete, and I agree that Praja Vishwas Party may use them to review my application and to contact me.",
+  placeDate: "Place and date",
+  signature: "Signature of applicant",
+  officeUse: true,
+};
+
+/** Letters are spread out in headings, but never Telugu ones, where that would break the words up. */
+const spread = (t: string, px: number) => (/[\u0c00-\u0c7f]/.test(t) ? "0px" : `${px}px`);
+
 const box = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill: string, stroke = c.line) => {
   g.fillStyle = fill;
   g.fillRect(x, y, w, h);
@@ -83,7 +115,7 @@ function parts(ctx: CanvasRenderingContext2D) {
         g.textAlign = "center";
         g.font = `600 34px ${SANS}`;
         g.fillStyle = c.gold400;
-        g.letterSpacing = "8px";
+        g.letterSpacing = spread(kicker, 8);
         g.fillText(kicker, A4.w / 2, y + 70);
         g.letterSpacing = "0px";
         g.font = `700 58px ${SERIF}`;
@@ -104,7 +136,7 @@ function parts(ctx: CanvasRenderingContext2D) {
         box(g, x, y, w, 150, i === 0 ? c.gold100 : "#fff");
         g.font = `600 28px ${SANS}`;
         g.fillStyle = c.muted;
-        g.letterSpacing = "2px";
+        g.letterSpacing = spread(k, 2);
         g.fillText(k.toUpperCase(), x + PAD, y + 52);
         g.letterSpacing = "0px";
         if (!v) return;
@@ -162,13 +194,11 @@ function parts(ctx: CanvasRenderingContext2D) {
     };
   };
 
-  const declarationText = "I confirm that the details given in this application are true and complete, and I agree that Praja Vishwas Party may use them to review my application and to contact me.";
-
   /** The declaration box. Filled: ticked, with when it was agreed. Blank: an empty box and lines to sign. */
-  const declaration = (filled: { note: string; name: string; text?: string; who?: string } | null): Group[] => {
-    const decl = measure(filled?.text || declarationText, `400 38px ${SANS}`, WIDTH - PAD * 2 - 110);
+  const declaration = (filled: { note: string; name: string; text?: string; who?: string } | null, w: BlankWords = applicationWords): Group[] => {
+    const decl = measure(filled?.text || w.declaration, `400 38px ${SANS}`, WIDTH - PAD * 2 - 110);
     const dh = decl.length * 54 + PAD * 2 + (filled ? 110 : 190);
-    return [withHeading("Declaration", row(dh, (g, y) => {
+    return [withHeading(filled ? "Declaration" : w.declarationTitle, row(dh, (g, y) => {
         box(g, LEFT, y, WIDTH, dh, "#fff");
         tick(g, LEFT + PAD + 10, y + PAD + 14, 56, !!filled);
         text(g, decl, `400 38px ${SANS}`, c.ink, LEFT + PAD + 110, y, 54);
@@ -187,9 +217,9 @@ function parts(ctx: CanvasRenderingContext2D) {
         }
         const mid = LEFT + WIDTH / 2;
         g.fillStyle = c.teal900;
-        g.fillText("Place and date", LEFT + PAD + 110, by);
+        g.fillText(w.placeDate, LEFT + PAD + 110, by);
         rule(g, LEFT + PAD + 380, mid - 60, by + 6);
-        g.fillText("Signature of applicant", mid, by);
+        g.fillText(w.signature, mid, by);
         rule(g, mid + 380, LEFT + WIDTH - PAD, by + 6);
       }))];
   };
@@ -272,18 +302,18 @@ function applicationFlow(ctx: CanvasRenderingContext2D, s: AppSubmission): Group
 }
 
 /** Room to write each kind of answer by hand. */
-function blankFlow(ctx: CanvasRenderingContext2D, form: Pick<AppForm, "title" | "description" | "fields">): Group[] {
+function blankFlow(ctx: CanvasRenderingContext2D, form: Pick<AppForm, "title" | "description" | "fields">, w: BlankWords): Group[] {
   const p = parts(ctx);
-  const groups: Group[] = [p.titleBand(form.title), p.metaBoxes([["Application No.", ""], ["Date received", ""], ["Received by", ""]])];
-  const intro = [form.description?.trim(), "Please write clearly in capital letters or in Telugu. Questions marked * must be answered. Tick one box where it says pick one."]
+  const groups: Group[] = [p.titleBand(form.title, w.kicker), p.metaBoxes(w.meta.map((k) => [k, ""]))];
+  const intro = [form.description?.trim(), w.intro]
     .filter(Boolean)
     .join("\n\n");
   const introLines = p.measure(intro, `400 36px ${SANS}`, WIDTH);
   groups.push({ gap: 40, lines: introLines.map((t) => ({ text: "", font: ANS, lh: 52, paint: (g, y) => { g.font = `400 36px ${SANS}`; g.fillStyle = c.muted; g.fillText(t, LEFT, y + 38); } })) });
-  groups.push(p.section("Applicant's details"));
+  groups.push(p.section(w.details));
   form.fields.forEach((f: FormField, i) => {
     const label = `${i + 1}. ${f.label}${f.required ? " *" : ""}`;
-    const hint = f.type === "checkboxes" ? " (tick all that apply)" : f.type === "radio" || f.type === "select" ? " (tick one)" : "";
+    const hint = f.type === "checkboxes" ? ` (${w.tickAll})` : f.type === "radio" || f.type === "select" ? ` (${w.tickOne})` : "";
     if (f.options?.length && (f.type === "radio" || f.type === "select" || f.type === "checkboxes")) {
       const opts = f.options;
       const perRow = opts.every((o) => o.length <= 22) ? 3 : 2;
@@ -316,7 +346,7 @@ function blankFlow(ctx: CanvasRenderingContext2D, form: Pick<AppForm, "title" | 
     const sample = f.type === "date" ? ["DD / MM / YYYY"] : f.type === "phone" ? ["+91"] : [];
     groups.push(p.pairRow(label, sample, c.line, 128));
   });
-  groups.push(...p.declaration(null), ...p.officeUse());
+  groups.push(...p.declaration(null, w), ...(w.officeUse ? p.officeUse() : []));
   return groups;
 }
 
@@ -343,6 +373,6 @@ export function renderApplication(s: AppSubmission, details: LetterheadDetails, 
 }
 
 /** Draws the empty paper form, to print and fill in by hand. */
-export function renderBlankForm(form: Pick<AppForm, "title" | "description" | "fields">, details: LetterheadDetails, scale = 1) {
-  return draw((ctx) => blankFlow(ctx, form), details, scale);
+export function renderBlankForm(form: Pick<AppForm, "title" | "description" | "fields">, details: LetterheadDetails, scale = 1, words = applicationWords) {
+  return draw((ctx) => blankFlow(ctx, form, words), details, scale);
 }

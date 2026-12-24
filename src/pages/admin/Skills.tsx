@@ -3,14 +3,16 @@ import { Form, useParams, useSearchParams } from "react-router";
 import { FileDown } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
-import { useView } from "@/lib/api";
+import { fetchView, useView } from "@/lib/api";
 import { whatsappShare } from "@/lib/referral";
 import { skillsText } from "@/content/skills";
 import en from "@/content/en";
 import { states, type StateCode } from "@/lib/places";
 import { addSkillsNote, deleteSkillsProfile, linkSkillsMember, setSkillsStatus } from "@/actions";
 import { CopyLink } from "./formParts";
+import { downloadBlankSkillsForm } from "./docs/skillsForm";
 import { pdfOfAll } from "./docs/applicationPdf";
+import type { ViewData } from "@server/views";
 import { Badge, Card, PageHead, btn, cx, fmtDate, input, primary, secondary } from "./ui";
 
 /* People by skill: the answers to the skills and experience form (/skills). */
@@ -20,6 +22,12 @@ const word = (list: Record<string, string>, key: string) => list[key] || key;
 const formUrl = (memberNo?: string) => `${window.location.origin}/skills${memberNo ? `?no=${encodeURIComponent(memberNo)}` : ""}`;
 const askMessage = (url: string) =>
   `నమస్కారం, ప్రజా విశ్వాస్ పార్టీలో మీకు తగిన పని అప్పగించడానికి దయచేసి మీ నైపుణ్యాలు, అనుభవం ఈ ఫారంలో నింపండి.\n\nNamaste, please fill in this short form about your skills and experience, so that Praja Vishwas Party can give you work that suits you.\n${url}`;
+
+/** Downloads filled forms: one person's, or every form on this page of the search. */
+async function filledPdf(params: Record<string, string>, name: string) {
+  const { submissions, letterhead } = (await fetchView("admin.skillsPdf", params)) as ViewData<"admin.skillsPdf">;
+  if (submissions.length) await pdfOfAll(submissions, letterhead, name);
+}
 
 function Tags({ keys, list }: { keys: string[]; list: Record<string, string> }) {
   return <>{keys.map((k) => <span key={k} className="rounded-full bg-teal-50 px-2 py-0.5 text-[12px] text-teal-800">{word(list, k)}</span>)}</>;
@@ -40,6 +48,16 @@ export function SkillsDirectory() {
   const params = { q: get("q"), skill: get("skill"), interest: get("interest"), ability: get("ability"), group: get("group"), years: get("years"), district: get("district") };
   const { total, found, pageSize, districts, counts, rows } = useView("admin.skills", { ...params, page: String(page) });
   const link = (change: Record<string, string>) => `?${new URLSearchParams(Object.entries({ ...params, ...change }).filter(([, v]) => v))}`;
+  const [busy, setBusy] = useState("");
+  async function making(key: string, make: () => Promise<void>) {
+    setBusy(key);
+    try {
+      await make();
+    } finally {
+      setBusy("");
+    }
+  }
+  const small = "min-h-8 py-1 text-xs";
   const top = Object.entries(counts).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   return (
     <div className="pb-8">
@@ -50,6 +68,14 @@ export function SkillsDirectory() {
         <div className="flex flex-wrap items-center gap-3">
           <CopyLink url={formUrl()} compact />
           <a href={whatsappShare(askMessage(formUrl()))} target="_blank" rel="noopener noreferrer" className={cx(btn, secondary)}>Share on WhatsApp</a>
+        </div>
+        <p className="mb-2 mt-5 text-sm text-muted">Or print the blank form for people who prefer paper.</p>
+        <div className="flex flex-wrap gap-3">
+          {(["te", "en"] as const).map((l) => (
+            <button key={l} type="button" disabled={!!busy} onClick={() => making(l, () => downloadBlankSkillsForm(l))} className={cx(btn, secondary)}>
+              <FileDown className="size-4" />{busy === l ? "Making PDF…" : `Blank form in ${l === "te" ? "Telugu" : "English"} (PDF)`}
+            </button>
+          ))}
         </div>
       </Card>
       <Form key={sp.toString()} className="mb-4 flex flex-wrap gap-2">
@@ -76,7 +102,14 @@ export function SkillsDirectory() {
           ))}
         </div>
       )}
-      <Card title={`People (${found})`}>
+      <Card
+        title={`People (${found})`}
+        actions={rows.length > 0 && (
+          <button type="button" disabled={!!busy} onClick={() => making("all", () => filledPdf({ ...params, page: String(page) }, found > pageSize ? `Skills forms page ${page}` : "Skills forms"))} className={cx(btn, secondary, small)}>
+            <FileDown className="size-4" />{busy === "all" ? "Making PDF…" : found > pageSize ? `These ${rows.length} as one PDF` : "All as one PDF"}
+          </button>
+        )}
+      >
         {rows.length ? (
           <ul className="divide-y divide-line">
             {rows.map((p) => (
@@ -95,6 +128,9 @@ export function SkillsDirectory() {
                   <p>{word(en.forms.hoursList, p.hours)} hours a week</p>
                   <p>{p.memberNo || "Not linked to a member"}</p>
                 </div>
+                <button type="button" disabled={!!busy} aria-label={`Download the form of ${p.name} as a PDF`} onClick={() => making(p.id, () => filledPdf({ id: p.id }, `${p.refNo} Skills and experience`))} className={cx(btn, primary, small)}>
+                  <FileDown className="size-4" />{busy === p.id ? "Making…" : "PDF"}
+                </button>
               </li>
             ))}
           </ul>
@@ -113,13 +149,13 @@ export function SkillsDirectory() {
 
 export function SkillsProfilePage() {
   const { id = "" } = useParams();
-  const { profile: p, submission, linked, member, memberElsewhere, others, letterhead, canDelete } = useView("admin.skillsProfile", { id });
+  const { profile: p, submission, linked, member, memberElsewhere, others, canDelete } = useView("admin.skillsProfile", { id });
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
   async function pdf() {
     setBusy(true);
     try {
-      await pdfOfAll([submission], letterhead, `${p.refNo} Skills and experience`);
+      await filledPdf({ id: p.id }, `${p.refNo} Skills and experience`);
     } finally {
       setBusy(false);
     }

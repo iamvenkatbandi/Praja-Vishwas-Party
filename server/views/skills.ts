@@ -1,12 +1,14 @@
 import { skillsText } from "@/content/skills";
 import { requireAdmin, can, inScope, mask } from "../auth";
-import { read, tx, audit, type Member, type SkillsProfile } from "../db";
+import { read, tx, audit, type AdminUser, type DB, type Member, type SkillsProfile } from "../db";
 import { asSubmission, currentProfiles } from "../skills";
 import { notFound, redirect } from "../http";
 
 /* Data for the Skills directory in the control room. Each person sees only the forms of their own area. */
 
 const { en, te } = skillsText;
+/** People on one page of the list, and forms in one PDF. */
+const PAGE = 50;
 const lists = { skills: "skillList", interests: "interestList", abilities: "abilityList", areas: "areaList" } as const;
 
 /** Everything a search looks through: the person's own words, and the ticked choices in both languages. */
@@ -20,28 +22,33 @@ function searchText(p: SkillsProfile, m?: Member) {
     .toLowerCase();
 }
 
+/** The people in the viewer's area (all), and those who match the search and filters (list). */
+function search(db: DB, u: AdminUser, q: URLSearchParams) {
+  const get = (k: string) => q.get(k) || "";
+  const words = get("q").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const members = new Map(db.members.map((m) => [m.id, m]));
+  const all = currentProfiles(db).filter((p) => inScope(u, p));
+  const list = all.filter((p) => {
+    if (get("skill") && !p.skills.includes(get("skill"))) return false;
+    if (get("interest") && !p.interests.includes(get("interest"))) return false;
+    if (get("ability") && !p.abilities.includes(get("ability"))) return false;
+    if (get("group") && p.group !== get("group")) return false;
+    if (get("years") && p.years !== get("years")) return false;
+    if (get("district") && p.district !== get("district")) return false;
+    if (!words.length) return true;
+    const hay = searchText(p, p.memberId ? members.get(p.memberId) : undefined);
+    return words.every((w) => hay.includes(w));
+  });
+  return { members, all, list };
+}
+
 export const skillsViews = {
   "admin.skills": async (q: URLSearchParams) => {
     const u = await requireAdmin();
     if (!can.seeSkills(u)) redirect("/admin");
-    const get = (k: string) => q.get(k) || "";
-    const PAGE = 50;
     const page = Math.max(1, Number(q.get("page")) || 1);
-    const words = get("q").trim().toLowerCase().split(/\s+/).filter(Boolean);
     return read((db) => {
-      const members = new Map(db.members.map((m) => [m.id, m]));
-      const all = currentProfiles(db).filter((p) => inScope(u, p));
-      const list = all.filter((p) => {
-        if (get("skill") && !p.skills.includes(get("skill"))) return false;
-        if (get("interest") && !p.interests.includes(get("interest"))) return false;
-        if (get("ability") && !p.abilities.includes(get("ability"))) return false;
-        if (get("group") && p.group !== get("group")) return false;
-        if (get("years") && p.years !== get("years")) return false;
-        if (get("district") && p.district !== get("district")) return false;
-        if (!words.length) return true;
-        const hay = searchText(p, p.memberId ? members.get(p.memberId) : undefined);
-        return words.every((w) => hay.includes(w));
-      });
+      const { members, all, list } = search(db, u, q);
       return {
         total: all.length,
         found: list.length,
@@ -55,6 +62,19 @@ export const skillsViews = {
           memberNo: p.memberId ? members.get(p.memberId)?.memberNo : undefined,
         })),
       };
+    });
+  },
+
+  /** The filled forms themselves, for PDFs: one person (id), or one page of a search. Every download is logged. */
+  "admin.skillsPdf": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.seeSkills(u)) redirect("/admin");
+    const id = q.get("id");
+    const page = Math.max(1, Number(q.get("page")) || 1);
+    return tx((db) => {
+      const found = id ? db.skillsProfiles.filter((p) => p.id === id && inScope(u, p)) : search(db, u, q).list.slice((page - 1) * PAGE, page * PAGE);
+      if (found.length) audit(db, { actor: u.email, action: "skills.pdf", target: found.length === 1 ? found[0].refNo : `${found.length} forms` });
+      return { submissions: found.map((p) => asSubmission(p, mask(p.mobile, u))), letterhead: db.settings?.letterhead || {} };
     });
   },
 
@@ -80,7 +100,6 @@ export const skillsViews = {
           .filter((x) => x.id !== p.id && inScope(u, x) && (x.mobile === p.mobile || (!!p.memberId && x.memberId === p.memberId)))
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
           .map((x) => ({ id: x.id, refNo: x.refNo, name: x.name, createdAt: x.createdAt })),
-        letterhead: db.settings?.letterhead || {},
         canDelete: can.deleteSkills(u),
       };
     });

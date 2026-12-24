@@ -1,4 +1,4 @@
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { usePage } from "@/lib/page";
 import { SiteMeta } from "@/components/Meta";
@@ -19,6 +19,16 @@ export default function Skills() {
   const err = state && !state.ok ? state : null;
   const message = err && (err.error === "consent" ? s.consentError : f.errors[err.error]);
   const fe = (name: string) => (err && message && err.field === name ? message : undefined);
+
+  const [making, setMaking] = useState(false);
+  async function paperPdf() {
+    setMaking(true);
+    try {
+      await (await import("@/pages/admin/docs/skillsForm")).downloadBlankSkillsForm(lang);
+    } finally {
+      setMaking(false);
+    }
+  }
 
   const select = (name: string, label: string, list: Record<string, string>, optional = false) => (
     <Field label={label} f={f} htmlFor={name} optional={optional} error={fe(name)}>
@@ -62,6 +72,13 @@ export default function Skills() {
             {s.points.map((p) => <li key={p} className="border-l-2 border-gold-500 pl-4">{p}</li>)}
           </ul>
           <p className="rounded-2xl bg-gold-50 px-4 py-3 text-[15px] ring-1 ring-gold-100">{s.avoid}</p>
+          <div className="rounded-2xl bg-white p-5 text-[15px] ring-1 ring-line">
+            <p className="font-semibold">{s.paper.title}</p>
+            <p className="mt-1 text-muted">{s.paper.text}</p>
+            <button type="button" onClick={paperPdf} disabled={making} className="mt-3 inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-semibold text-teal-700 ring-1 ring-teal-600/30 hover:bg-teal-50 disabled:opacity-60">
+              {making ? t.apply.paperMaking : t.apply.paperDownload}
+            </button>
+          </div>
         </div>
         {state?.ok ? (
           <Success title={s.successTitle} text={s.successText}>
