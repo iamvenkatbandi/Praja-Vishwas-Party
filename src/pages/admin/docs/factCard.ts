@@ -19,12 +19,11 @@ const LINE = "#cfc7b2";
  * Where the writing goes on the object in each background picture (public/factcheck, made in Blender): size, distance from the
  * centre, turn in degrees, and how far the name tab stands above it.
  */
-const objects: Record<Media, { w: number; h: number; dx: number; dy: number; turn: number; tab: number; round: number }> = {
+const objects: Record<Exclude<Media, "press">, { w: number; h: number; dx: number; dy: number; turn: number; tab: number; round: number }> = {
   news: { w: 940, h: 590, dx: 0, dy: 0, turn: 1.6, tab: 34, round: 0 },
   message: { w: 880, h: 550, dx: 0, dy: 0, turn: 1.5, tab: 50, round: 42 },
   video: { w: 900, h: 540, dx: 0, dy: 0, turn: -1.5, tab: 52, round: 20 },
   audio: { w: 840, h: 420, dx: -20, dy: 65, turn: 2, tab: 78, round: 36 },
-  press: { w: 900, h: 450, dx: 0, dy: 75, turn: -1.5, tab: 0, round: 0 },
   photo: { w: 880, h: 580, dx: -10, dy: 5, turn: 2.2, tab: 30, round: 0 },
 };
 
@@ -53,7 +52,9 @@ async function draw(f: FactCard, lang: Lang, shape: CardShape, canvas = document
   const [down, more] = shape === "story" ? [150, 170] : [0, 0];
   const H = post ? cardSizes.post.h : cardSizes.wide.h;
   const M = post ? 84 : 76;
-  const scene = f.kind === "result" ? f.media : f.kind;
+  // A press meet is a video with its own name on it.
+  const item = f.media === "press" ? "video" : f.media;
+  const scene = f.kind === "result" ? item : f.kind;
   ctx.drawImage(await loadImage(`/factcheck/${scene}-${shape}.webp`), 0, 0, W, canvas.height);
   ctx.translate(0, down);
 
@@ -74,7 +75,7 @@ async function draw(f: FactCard, lang: Lang, shape: CardShape, canvas = document
 
     /* What was checked, written on the surface of the object in the picture. */
     const k = post ? 1 : 0.93;
-    const o = objects[f.media];
+    const o = objects[item];
     const [cx, cy] = post ? [540, 560] : [470, 460];
     const w = o.w * k;
     const h = o.h * k;
@@ -85,13 +86,13 @@ async function draw(f: FactCard, lang: Lang, shape: CardShape, canvas = document
     const quote = `“${f.claim}”`;
     // The plate with the result covers the lower edge of the object, so text ends above it.
     const floor = h - 96;
-    if (f.media === "news") {
+    if (item === "news") {
       rect(48, 44, w - 96, 5, "#2a2723");
       if (f.seenOn) text(ctx, f.seenOn, 48, 84, 24, "#4b463d", { weight: 600, max: w * 0.6 });
       rect(48, 100, w - 96, 2, "#2a2723");
       const b = fitted(ctx, f.claim, w - 100, h * 0.57 - 118, { size: 78, min: 28, weight: 800, family: SERIF, lh: te ? 1.36 : 1.16 });
       paint(ctx, b, 50, 108 + (h * 0.57 - 118 - b.h) / 2, "#1b1916");
-    } else if (f.media === "video") {
+    } else if (item === "video") {
       ctx.save();
       roundRect(ctx, 0, 0, w, h, o.round);
       ctx.clip();
@@ -122,7 +123,7 @@ async function draw(f: FactCard, lang: Lang, shape: CardShape, canvas = document
       paint(ctx, b, 55, h * 0.42 + (bh - b.h) / 2, "#fff", { center: w - 110 });
       rect(40, h - 54, w - 80, 7, "rgba(255,255,255,.35)");
       rect(40, h - 54, (w - 80) * 0.22, 7, color);
-    } else if (f.media === "audio") {
+    } else if (item === "audio") {
       // A sound wave, the same on every card.
       const n = 46;
       const ww = w * 0.62;
@@ -136,11 +137,7 @@ async function draw(f: FactCard, lang: Lang, shape: CardShape, canvas = document
       const top = h * 0.38;
       const b = fitted(ctx, quote, w - 100, floor - top, { size: 48, min: 25, weight: 600, lh: te ? 1.48 : 1.3 });
       paint(ctx, b, 48, top + (floor - top - b.h) / 2, "#fff");
-    } else if (f.media === "press") {
-      const top = 84;
-      const b = fitted(ctx, quote, w - 110, floor - top, { even: true, ...head(76, 27) });
-      paint(ctx, b, 55, top + (floor - top - b.h) / 2, "#1b2b2c", { center: w - 110 });
-    } else if (f.media === "photo") {
+    } else if (item === "photo") {
       const e = 34;
       const ih = h * 0.5;
       ctx.save();
