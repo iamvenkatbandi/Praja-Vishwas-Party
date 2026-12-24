@@ -120,6 +120,8 @@ const router = createBrowserRouter(
           <Route path="events" lazy={admin("Events")} />
           <Route path="events/:id" lazy={admin("EventDetail")} />
           <Route path="volunteers" lazy={admin("Volunteers")} />
+          <Route path="volunteers/applications" lazy={admin("VolunteerApplications")} />
+          <Route path="volunteers/applications/:id" lazy={admin("VolunteerApplication")} />
           <Route path="organisation" lazy={admin("Organisation")} />
           <Route path="organisation/chart" lazy={admin("OrgChart")} />
           <Route path="organisation/committees/:id" lazy={admin("Committee")} />

@@ -115,14 +115,14 @@ export async function deleteAppForm(fd: FormData) {
   if (done) redirect("/admin/forms");
 }
 
-const statuses: AppSubmission["status"][] = ["new", "reviewed", "shortlisted", "selected", "rejected"];
+export const submissionStatuses: AppSubmission["status"][] = ["new", "reviewed", "shortlisted", "selected", "rejected"];
 
 export async function setSubmissionStatus(fd: FormData) {
   const u = await requireAdmin();
   if (!can.seeApplicants(u)) return;
   const id = clean(fd.get("id"), 60);
   const status = clean(fd.get("status"), 20) as AppSubmission["status"];
-  if (!statuses.includes(status)) return;
+  if (!submissionStatuses.includes(status)) return;
   await tx((db) => {
     const s = db.appSubmissions.find((x) => x.id === id);
     if (!s) return;

@@ -4,7 +4,8 @@ import { sendOtp, verifyOtp, checkMobile, smsOn } from "../otp";
 import { getSettings } from "../content";
 import { foundingFormOpen, openRoleSlugs } from "../forms";
 import { broughtInBy, memberByCode } from "../referrals";
-import { tx, read, now, newId, referralCode, audit, type MemberKind, type GrievanceStatus } from "../db";
+import { tx, read, now, newId, referralCode, audit, type Member, type MemberKind, type GrievanceStatus } from "../db";
+import { addVolunteerApp, fillVolunteerApps } from "../volunteers";
 
 export type ErrorKey =
   | "generic" | "name" | "mobile" | "otp" | "otpFirst" | "age" | "state" | "district"
@@ -51,7 +52,7 @@ export async function verifyOtpAction(rawMobile: string, code: string) {
 }
 
 export type FormResult =
-  | { ok: true; ref: string; referral?: string }
+  | { ok: true; ref: string; referral?: string; application?: string }
   | { ok: false; error: ErrorKey; field?: string };
 
 function formToObject(fd: FormData) {
@@ -82,7 +83,17 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
   return tx((db) => {
     const existing = db.members.find((m) => m.mobile === v.mobile);
     const t = now();
+    const referrer = memberByCode(db.members, v.ref);
+    const sent = { ...v, referredBy: referrer?.referralCode, updates: v.consentUpdates === "on" };
+    if (kind === "volunteer") fillVolunteerApps(db); // so earlier volunteers keep the earlier numbers
     if (existing) {
+      // A member who now wants to volunteer: keep the application for the team, and leave the member record
+      // alone until a coordinator has confirmed the number and accepts it (acceptVolunteer).
+      if (!mob.verified && kind === "volunteer" && !db.volunteerApps.some((a) => a.memberId === existing.id)) {
+        const app = addVolunteerApp(db, sent, existing, t, false);
+        audit(db, { actor: "public", action: "volunteer.apply", target: app.refNo });
+        return { ok: true, ref: app.refNo, application: app.refNo };
+      }
       // Without a code we can't tell it's the owner of the number: change nothing and reveal nothing.
       if (!mob.verified) {
         audit(db, { actor: "public", action: `${kind}.duplicate`, target: existing.memberNo });
@@ -97,17 +108,17 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
       }
       if (!existing.epic && v.epic) existing.epic = v.epic;
       existing.updatedAt = t;
+      const app = kind === "volunteer" ? addVolunteerApp(db, sent, existing, t, true) : undefined;
       audit(db, { actor: "public", action: `${kind}.update`, target: existing.memberNo });
-      return { ok: true, ref: existing.memberNo, referral: existing.referralCode };
+      return { ok: true, ref: existing.memberNo, referral: existing.referralCode, application: app?.refNo };
     }
     // A mistyped code is pointed out, so the member who invited them is not left uncounted.
-    const referrer = memberByCode(db.members, v.ref);
     if (v.ref && !referrer) return { ok: false, error: "referral", field: "ref" };
     db.counters.member += 1;
     const memberNo = `PVP-${v.state === "TG" ? "TG" : v.state === "AP" ? "AP" : "IN"}-${String(db.counters.member).padStart(6, "0")}`;
     let code = referralCode();
     while (db.members.some((m) => m.referralCode === code)) code = referralCode();
-    db.members.push({
+    const member: Member = {
       id: newId(),
       memberNo,
       kind: [kind],
@@ -135,9 +146,11 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
       notes: [],
       createdAt: t,
       updatedAt: t,
-    });
+    };
+    db.members.push(member);
+    const app = kind === "volunteer" ? addVolunteerApp(db, sent, member, t, true) : undefined;
     audit(db, { actor: "public", action: `${kind}.create`, target: memberNo, detail: referrer && `referred by ${referrer.memberNo}` });
-    return { ok: true, ref: memberNo, referral: code };
+    return { ok: true, ref: memberNo, referral: code, application: app?.refNo };
   });
 }
 

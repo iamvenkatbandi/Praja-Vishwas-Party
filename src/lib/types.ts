@@ -370,10 +370,25 @@ export interface AppSubmission {
   consentAt: string;
   /** online = sent through the link; paper = a filled paper form typed in by staff. Missing = online. */
   source?: "online" | "paper";
+  /** What the applicant agreed to, printed on the PDF. Missing = the standard text of the application forms. */
+  declaration?: string;
   /** Staff member who typed in a paper application. */
   enteredBy?: string;
   status: "new" | "reviewed" | "shortlisted" | "selected" | "rejected";
   notes: { at: string; by: string; text: string }[];
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * A volunteer application, kept as it was sent, in the same shape as the position applications so it gets
+ * the same PDF, status and notes. The living record of the person is their Member entry.
+ */
+export interface VolunteerApplication extends AppSubmission {
+  memberId: string;
+  state: string;
+  district: string;
+  /** Used only if the person was already a member: added to their record when the team accepts them as a volunteer. */
+  skills?: string[];
+  hours?: string;
 }

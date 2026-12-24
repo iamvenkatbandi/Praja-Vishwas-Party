@@ -27,7 +27,7 @@ const linkMessage = (m: { name: string; language: string; referralCode: string }
 export default function MemberPage() {
   const { me: u } = useView("admin.panel");
   const { id } = useParams();
-  const { member: m, card, referredBy, referred, referredPeople, canMessage, unitPath, unitChoices } = useView("admin.member", { id });
+  const { member: m, card, volunteerApp, referredBy, referred, referredPeople, canMessage, unitPath, unitChoices } = useView("admin.member", { id });
   const row = (k: string, v?: string | number | null) => (
     <div className="grid grid-cols-[150px_1fr] gap-3 py-2 border-b border-line last:border-0">
       <dt className="text-muted">{k}</dt>
@@ -142,6 +142,11 @@ export default function MemberPage() {
                 <input type="hidden" name="id" value={m.id} />
                 <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Add to Founding members</button>
               </form>
+            </Card>
+          )}
+          {volunteerApp && (
+            <Card title="Volunteer application">
+              <Link href={`/admin/volunteers/applications/${volunteerApp.id}`} className="text-sm font-semibold text-teal-700 underline">Open {volunteerApp.refNo} and its PDF</Link>
             </Card>
           )}
           <Card title="Membership card">
