@@ -166,6 +166,31 @@ export function brush(ctx: Ctx, f: FactCard, lang: Lang, mark: HTMLImageElement)
     ctx.drawImage(mark, x, y - r, r * 2, r * 2);
     ctx.restore();
   };
+  /**
+   * The emblem with the name of the picture beside it and the wing under that. Telugu letters reach well below their
+   * line, so the two lines are placed by their real height.
+   */
+  const header = (x: number, y: number, right: number, max = 620) => {
+    emblem(x, y, 46);
+    const title = t.card[f.kind];
+    const sub = `PRAJA VISHWAS  ·  ${t.card.wing}`;
+    const left = x + 112;
+    const room = Math.min(max, right - left - 190);
+    const [weight, family] = te ? [400, HEAD] : [800, BODY];
+    let size = te ? 58 : 52;
+    ctx.font = `${weight} ${size}px ${family}`;
+    while (size > 24 && ctx.measureText(title).width > room) ctx.font = `${weight} ${(size -= 2)}px ${family}`;
+    const a = ctx.measureText(title);
+    ctx.font = `600 22px ${BODY}`;
+    const b = ctx.measureText(sub);
+    const gap = te ? 13 : 18;
+    const top = y - (a.actualBoundingBoxAscent + a.actualBoundingBoxDescent + gap + b.actualBoundingBoxAscent + b.actualBoundingBoxDescent) / 2;
+    const base = top + a.actualBoundingBoxAscent;
+    text(ctx, title, left, base, size, "#fff", { weight, family });
+    text(ctx, sub, left, base + a.actualBoundingBoxDescent + gap + b.actualBoundingBoxAscent, 22, "rgba(255,255,255,.85)", { weight: 600, max: room });
+    text(ctx, f.refNo, right, y - 5, 24, GOLD, { weight: 700, align: "right" });
+    text(ctx, day(f.date, lang), right, y + 29, 21, "rgba(255,255,255,.85)", { weight: 500, align: "right" });
+  };
   const topBar = (x: number, right: number, y: number, dark: boolean) => {
     emblem(x, y, 36);
     text(ctx, "PRAJA VISHWAS", x + 90, y - 2, 25, dark ? "#fff" : c.teal700, { weight: 700, spacing: 3 });
@@ -240,7 +265,7 @@ export function brush(ctx: Ctx, f: FactCard, lang: Lang, mark: HTMLImageElement)
     ctx.fillText(word, -pw / 2 + 146, z * (te ? 0.25 : 0.36));
     ctx.restore();
   };
-  return { state, fitted, head, big, emblem, topBar, sourceLine, rect, tab, truthLabel, plate };
+  return { state, fitted, head, big, emblem, header, topBar, sourceLine, rect, tab, truthLabel, plate };
 }
 
 /** Marks a picture that is not published yet. */

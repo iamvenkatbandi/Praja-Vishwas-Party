@@ -496,6 +496,9 @@ export interface VolunteerApplication extends AppSubmission {
 /** draft = being written; ready = waiting for a party leader to approve; published = on the website. */
 export type FactStatus = "draft" | "ready" | "published";
 
+/** A proof: its name, its web address, and in one sentence what it shows. */
+export interface FactSource extends Bilingual { url: string; shows: Bilingual }
+
 /** The parts of a release that the person writes. An empty language shows the other one in its place. */
 export interface FactFields {
   kind: ReleaseKind;
@@ -507,7 +510,7 @@ export interface FactFields {
   points: Bilingual; // information: one fact on each line
   body: Bilingual; // the full explanation, like a news post
   seenOn: Bilingual;
-  sources: { te: string; en: string; url: string }[];
+  sources: FactSource[];
   date: string; // YYYY-MM-DD
   /** What was corrected after publishing. Shown on the page. */
   correction: Bilingual;

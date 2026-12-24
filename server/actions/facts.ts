@@ -8,6 +8,7 @@ import { mediaKeys, releaseKinds, verdictKeys } from "@/content/factcheck";
 
 const text = (max: number) => z.string().max(max * 2).default("").transform((s) => s.replace(/\r\n/g, "\n").trim().slice(0, max));
 const both = (max: number) => z.object({ te: text(max), en: text(max) });
+const has = (b: { te: string; en: string }) => !!(b.te || b.en);
 const link = z.string().trim().max(1000).default("").refine((s) => !s || /^https?:\/\/[^\s]+$/.test(s), "link");
 
 const schema = z.object({
@@ -20,14 +21,12 @@ const schema = z.object({
   points: both(1200),
   body: both(20000),
   seenOn: both(120),
-  sources: z.array(z.object({ te: text(200), en: text(200), url: link })).max(12).transform((l) => l.filter((x) => x.te || x.en || x.url)),
+  sources: z.array(z.object({ te: text(200), en: text(200), url: link, shows: both(300).default({ te: "", en: "" }) })).max(12).transform((l) => l.filter((x) => x.te || x.en || x.url || has(x.shows))),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   correction: both(600),
   claimUrl: link,
   notes: text(4000),
 });
-
-const has = (b: { te: string; en: string }) => !!(b.te || b.en);
 
 /** What is still missing before a release may go to the public. */
 function missing(f: FactFields): string | null {
@@ -38,7 +37,8 @@ function missing(f: FactFields): string | null {
     if (!has(f.truth)) return "Write what is true, in one or two sentences.";
   }
   if (f.kind === "counter" && f.verdict === "true") return "An answer to false news cannot have the result True. Choose another result, or use Fact check.";
-  if (!f.sources.some((s) => s.te || s.en)) return "Add at least one source with its name. Nothing goes out without proof.";
+  if (!f.sources.some(has)) return "Add at least one source with its name. Nothing goes out without proof.";
+  if (f.sources.some((s) => has(s.shows) && !has(s))) return "Give every proof a name: where it is from.";
   return null;
 }
 

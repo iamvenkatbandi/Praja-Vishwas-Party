@@ -1,5 +1,5 @@
-import { factText, type Media } from "@/content/factcheck";
-import { GOLD, brush, day, draftMark, ensureHeadFont, paint, text, type FactCard } from "./factBrush";
+import { factText, type ProofKind } from "@/content/factcheck";
+import { GOLD, brush, draftMark, ensureHeadFont, paint, text, type FactCard } from "./factBrush";
 import { cardSizes, type CardShape } from "./factCard";
 import { colors as c, ensureFonts, loadImage, roundRect } from "./canvas";
 import type { Lang } from "./letter-lang";
@@ -12,6 +12,8 @@ import type { Lang } from "./letter-lang";
 
 /** What the frame holds: a picture (also one frame of a video), or a sound with its loudness from start to end (0 to 1). */
 export type Showing = { kind: "image" | "video"; w: number; h: number } | { kind: "audio"; peaks: number[]; seconds: number };
+/** What an original shows at one moment: the picture, and how far the sound has played. */
+export interface Moment { source: CanvasImageSource | null; time: number }
 export type Box = { x: number; y: number; w: number; h: number };
 
 export const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -19,7 +21,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 
 /** The frame: paper for a clipping, a white print for a photo, a phone for a message, a screen for video and sound. */
 export type Frame = "paper" | "print" | "phone" | "screen";
-export const frameOf = (media: Media, kind: Showing["kind"]): Frame => (kind !== "image" ? "screen" : media === "news" ? "paper" : media === "message" ? "phone" : media === "video" ? "screen" : "print");
+export const frameOf = (media: ProofKind, kind: Showing["kind"]): Frame => (kind !== "image" ? "screen" : media === "news" ? "paper" : media === "message" ? "phone" : media === "video" ? "screen" : "print");
 export const frames: Record<Frame, { edge: number; round: number; turn: number }> = {
   paper: { edge: 26, round: 0, turn: -1 },
   print: { edge: 24, round: 0, turn: 1 },
@@ -227,15 +229,11 @@ export async function evidence(f: FactCard, lang: Lang, shape: CardShape, showin
   if (prop === "mics" && !(shape === "post" && L.beside)) {
     // Large enough for the stems to run off the top of the picture.
     const size = Math.max(330, frame.y / 0.6);
-    place(ctx, thing, shape === "wide" ? Math.max(640, right - 170) : 690, frame.y - size * 0.2, size);
+    place(ctx, thing, shape === "wide" ? Math.max(640, right - 170) : shape === "story" ? 750 : 690, frame.y - size * 0.2, size);
   }
 
   const head = { post: 88, story: 206, wide: 88 }[shape];
-  b.emblem(M, head, 46);
-  b.big(counter ? t.card.counter : t.card.result, M + 112, head + 8, 62, "#fff", shape === "wide" ? 620 : 500);
-  text(ctx, `PRAJA VISHWAS  ·  ${t.card.wing}`, M + 112, head + 48, 22, "rgba(255,255,255,.82)", { weight: 600, max: 520 });
-  text(ctx, f.refNo, W - M, head - 4, 24, GOLD, { weight: 700, align: "right" });
-  text(ctx, day(f.date, lang), W - M, head + 30, 21, "rgba(255,255,255,.82)", { weight: 500, align: "right" });
+  b.header(M, head, W - M);
   b.tab(t.media[f.media], frame.x + 22, frame.y - 32);
   // Only a little of the plate covers the original, so that captions along its lower edge can still be read.
   b.plate(frame.x + frame.w / 2, low + plateDrop(frame.h), Math.max(450, Math.min(860, frame.w + 40)));
@@ -267,8 +265,8 @@ export async function evidence(f: FactCard, lang: Lang, shape: CardShape, showin
   return {
     canvas: out.canvas,
     cut: b.state.cut,
-    /** Draws the release with this picture in the frame; time is how far the sound has played. */
-    paint(source: CanvasImageSource | null, time = 0) {
+    /** Draws the release with this moment of the original in the frame. */
+    paint([{ source, time }]: Moment[]) {
       const g = out.ctx;
       g.drawImage(under.canvas, 0, 0);
       onFrame(g, () => {

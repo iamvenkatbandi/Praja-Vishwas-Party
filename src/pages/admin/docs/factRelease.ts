@@ -21,7 +21,7 @@ export function releaseLetter(f: FactFields, refNo: string, lang: Lang): LetterT
   const points = pick(f.points).split("\n").map((x) => x.trim()).filter(Boolean).map((x, i) => `${i + 1}.  ${x}`).join("\n");
   const seen = pick(f.seenOn);
   const sources = f.sources
-    .map((s) => [pick(s), s.url].filter(Boolean).join(": "))
+    .map((s) => [pick(s), pick(s.shows), s.url].filter(Boolean).join(": "))
     .filter(Boolean)
     .map((x, i) => `${i + 1}.  ${x}`)
     .join("\n");
