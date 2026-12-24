@@ -8,7 +8,7 @@ import { CopyLink, formLink, statusLabel, statusTone } from "./formParts";
 
 /** Application forms the team builds for any role. Each has its own link while it is published. */
 export default function Forms() {
-  const { forms, canManage, joinOptional } = useView("admin.forms");
+  const { forms, canManage, joinOptional, joinOrder } = useView("admin.forms");
   return (
     <div className="pb-8">
       <AdminTitle title="Application forms" />
@@ -17,7 +17,7 @@ export default function Forms() {
         sub="Make a separate application form for any role, choose its questions, and publish it to get a link you can share. Turn it off when you have enough applications. Volunteer applications are kept under Volunteers."
         actions={canManage && <Link href="/admin/forms/new" className={`${btn} ${primary}`}><FilePlus2 className="size-4" />New application form</Link>}
       />
-      <JoinBoxes optional={joinOptional} canManage={canManage} />
+      <JoinBoxes optional={joinOptional} order={joinOrder} canManage={canManage} />
       <Card title={`Forms (${forms.length})`}>
         {forms.length ? (
           <div className={table.wrap}>

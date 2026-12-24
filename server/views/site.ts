@@ -1,4 +1,5 @@
 import { smsOn } from "../otp";
+import { joinOrder } from "@/lib/join-boxes";
 import { photosOn } from "../photos";
 import { isLocale, type Locale } from "@/lib/locales";
 import { allPosts, getSettings, joinOptional, publishedEvents } from "../content";
@@ -44,8 +45,11 @@ export const siteViews = {
     return { valid: await read((db) => !!memberByCode(db.members, code)) };
   },
 
-  /** Whether forms ask for an SMS code (only once real SMS is set up), whether photos can be kept, and which Join boxes may be left empty. */
-  "site.formMode": async () => ({ sms: smsOn(), photos: await photosOn(), optional: joinOptional(await getSettings()) }),
+  /** Whether forms ask for an SMS code (only once real SMS is set up), whether photos can be kept, which Join boxes may be left empty, and their order. */
+  "site.formMode": async () => {
+    const s = await getSettings();
+    return { sms: smsOn(), photos: await photosOn(), optional: joinOptional(s), order: joinOrder(s.joinOrder) };
+  },
   /** Notice bar text edited in the control room. */
   "site.layout": async () => {
     const s = await getSettings();

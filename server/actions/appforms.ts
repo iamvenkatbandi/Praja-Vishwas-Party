@@ -3,7 +3,7 @@ import { z } from "zod";
 import { redirect } from "../http";
 import { tx, read, audit, now, newId, type AppForm, type AppSubmission, type FormField, type FormFieldType } from "../db";
 import { requireAdmin, currentAdmin, can } from "../auth";
-import { isJoinBox } from "@/lib/join-boxes";
+import { defaultJoinOrder, isJoinBox, joinOrder } from "@/lib/join-boxes";
 import { limited, type FormResult } from "./public";
 
 /* Application forms that the team builds for any role, each with its own public link. */
@@ -214,5 +214,16 @@ export async function setJoinBox(box: string, required: boolean) {
     const others = (db.settings?.joinOptional || []).filter((b) => b !== box);
     db.settings = { ...db.settings, joinOptional: required ? others : [...others, box] };
     audit(db, { actor: u.email, action: "join.box", target: box, detail: required ? "required" : "optional" });
+  });
+}
+
+/** Saves the order of the boxes on the Join and Volunteer forms. */
+export async function saveJoinOrder(order: string[]) {
+  const u = await requireAdmin();
+  if (!can.manageForms(u)) redirect("/admin");
+  if (!Array.isArray(order) || order.length !== defaultJoinOrder.length || !defaultJoinOrder.every((k) => order.includes(k))) throw new Error("Incomplete order");
+  await tx((db) => {
+    db.settings = { ...db.settings, joinOrder: joinOrder(order) };
+    audit(db, { actor: u.email, action: "join.order", detail: order.join(", ") });
   });
 }

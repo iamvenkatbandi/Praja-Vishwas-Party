@@ -33,6 +33,7 @@ export const actions = {
   linkSkillsMember: skills.linkSkillsMember,
   deleteSkillsProfile: skills.deleteSkillsProfile,
   setJoinBox: appforms.setJoinBox,
+  saveJoinOrder: appforms.saveJoinOrder,
   saveAppForm: appforms.saveAppForm,
   setAppFormStatus: appforms.setAppFormStatus,
   deleteAppForm: appforms.deleteAppForm,

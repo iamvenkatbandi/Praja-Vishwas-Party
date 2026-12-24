@@ -294,6 +294,8 @@ export interface SiteSettings {
   voterIdRequired?: boolean;
   /** Boxes of the Join and Volunteer forms that the Founder made optional (keys of src/lib/join-boxes.ts). */
   joinOptional?: string[];
+  /** Order of the boxes on those forms, where the Founder changed it (joinFields in src/lib/join-boxes.ts). */
+  joinOrder?: string[];
   /** Days of work in 30 days expected of each kind of post, where the Founder changed it (keys of src/lib/duties.ts). */
   workDays?: Record<string, number>;
   /** When party work began to be recorded. Nobody is called quiet for the time before it. */

@@ -46,6 +46,7 @@ export const deletePost = a("deletePost");
 export const saveSettings = a("saveSettings");
 export const makeFounder = a("makeFounder");
 export const setJoinBox = a("setJoinBox");
+export const saveJoinOrder = a("saveJoinOrder");
 export const saveAppForm = a("saveAppForm");
 export const setAppFormStatus = a("setAppFormStatus");
 export const deleteAppForm = a("deleteAppForm");
