@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
-  Activity, Globe, IdCard, FileText, BadgeCheck, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
+  Activity, Globe, IdCard, FileText, Footprints, BadgeCheck, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
   HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, Share2, ShieldCheck, SearchCheck, Sparkles, Users, X,
   type LucideIcon,
 } from "lucide-react";
@@ -38,6 +38,7 @@ export default function Panel() {
     { href: "/admin/volunteers", label: "Volunteers", icon: HandHeart, group: "People", show: can.manageVolunteers(u), badge: counts.vols },
     { href: "/admin/skills", label: "Skills directory", icon: Sparkles, group: "People", show: can.seeSkills(u), badge: counts.skills },
     { href: "/admin/organisation", label: "Party Chart", icon: Network, group: "Party work", show: can.seeOrg(u) },
+    { href: "/admin/activity", label: "Activity", icon: Footprints, group: "Party work", show: can.seeActivity(u), badge: counts.work },
     { href: "/admin/events", label: "Events", icon: CalendarDays, group: "Party work", show: can.manageEvents(u) },
     { href: "/admin/grievances", label: "Grievance desk", icon: LifeBuoy, group: "Party work", show: can.grievances(u), badge: counts.grv },
     { href: "/admin/fact-checks", label: "Fact check desk", icon: SearchCheck, group: "Outreach", show: can.factCheck(u), badge: counts.facts },

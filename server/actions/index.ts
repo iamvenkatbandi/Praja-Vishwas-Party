@@ -9,6 +9,7 @@ import * as volunteers from "./volunteers";
 import * as letters from "./letters";
 import * as videos from "./videos";
 import * as skills from "./skills";
+import * as activity from "./activity";
 import * as facts from "./facts";
 import * as verification from "./verification";
 import * as photos from "./photos";
@@ -64,6 +65,11 @@ export const actions = {
   saveVideo: videos.saveVideo,
   deleteVideo: videos.deleteVideo,
   recordVideoExport: videos.recordVideoExport,
+  myWorkAction: activity.myWorkAction,
+  recordWork: activity.recordWork,
+  decideWork: activity.decideWork,
+  saveWorkDays: activity.saveWorkDays,
+  linkStaffMember: activity.linkStaffMember,
   saveFactCheck: facts.saveFactCheck,
   deleteFactCheck: facts.deleteFactCheck,
 };

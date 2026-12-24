@@ -9,7 +9,7 @@ import crypto from "node:crypto";
  * All callers go through this module, so the swap touches one file.
  */
 
-import type { Member, Application, Message, Otp, AuditEntry, AdminUser, OrgUnit, PartyEvent, VolunteerTask, Grievance, Post, SiteSettings, ChatMessage, Committee, Letter, AppForm, AppSubmission, VideoProject, VolunteerApplication, SkillsProfile, FactCheck } from "@/lib/types";
+import type { Member, Application, Message, Otp, AuditEntry, AdminUser, OrgUnit, PartyEvent, VolunteerTask, Grievance, Post, SiteSettings, ChatMessage, Committee, Letter, AppForm, AppSubmission, VideoProject, VolunteerApplication, SkillsProfile, FactCheck, WorkReport } from "@/lib/types";
 
 export * from "@/lib/types";
 
@@ -34,6 +34,7 @@ export interface DB {
   volunteerApps: VolunteerApplication[];
   skillsProfiles: SkillsProfile[];
   factChecks: FactCheck[];
+  workReports: WorkReport[];
   videos: VideoProject[];
   chat: ChatMessage[]; // local file store only; Postgres uses table pvp.chat
 }
@@ -41,7 +42,7 @@ export interface DB {
 const empty = (): DB => ({
   members: [], applications: [], messages: [], otps: [], audit: [], admins: [],
   counters: { member: 0, application: 0, grievance: 0 },
-  units: [], committees: [], events: [], tasks: [], grievances: [], posts: [], letters: [], appForms: [], appSubmissions: [], volunteerApps: [], skillsProfiles: [], factChecks: [], videos: [], settings: {}, chat: [],
+  units: [], committees: [], events: [], tasks: [], grievances: [], posts: [], letters: [], appForms: [], appSubmissions: [], volunteerApps: [], skillsProfiles: [], factChecks: [], workReports: [], videos: [], settings: {}, chat: [],
 });
 const collections = Object.keys(empty()) as (keyof DB)[];
 

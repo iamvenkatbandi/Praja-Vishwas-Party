@@ -10,6 +10,7 @@ import VerifyPanel from "./VerifyPanel";
 import MembershipCard from "./docs/MembershipCard";
 import { inviteLink, whatsappShare } from "@/lib/referral";
 import { CopyLink } from "./formParts";
+import MemberWork from "./MemberWork";
 import { SkillsCard } from "./Skills";
 import { Badge, Card, PageHead, ReferredBy, btn, input, secondary, fmtDate, MobileStatus } from "./ui";
 
@@ -98,6 +99,7 @@ export default function MemberPage() {
             )}
             {referred > referredPeople.length && <p className="mt-2 text-[13px] text-muted">{referred - referredPeople.length} more outside your area.</p>}
           </Card>
+          {can.seeActivity(u) && <MemberWork id={m.id} />}
           <Card title="Consent">
             <dl className="text-sm">
               {row("Membership", fmtDate(m.consent.membership))}

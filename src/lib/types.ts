@@ -1,4 +1,5 @@
 /* Record shapes shared by the server and the browser. */
+import type { WorkKind } from "@/content/work";
 import type { Media, ReleaseKind, Verdict } from "@/content/factcheck";
 
 export type MemberKind = "member" | "founder" | "volunteer";
@@ -144,6 +145,8 @@ export interface AdminUser {
   scopeDistrict?: string;
   passwordHash: string;
   active: boolean;
+  /** This person's own member record, so their control-room work counts as party work. Set by the founder. */
+  memberId?: string;
 }
 
 /* ---------- Phase 2 ---------- */
@@ -162,6 +165,7 @@ export interface OrgUnit {
   inchargeMemberId?: string;
   inchargeName?: string;
   inchargeMobile?: string;
+  inchargeSince?: string;
   notes?: string;
   createdAt: string;
   updatedAt: string;
@@ -178,6 +182,7 @@ export interface CommitteeSeat {
   memberId?: string; // a registered member
   memberNo?: string;
   name?: string; // shown name (member's name, or a person who is not a member yet)
+  since?: string; // when this person was put in the seat; missing on seats filled before this was kept
   letterId?: string; // appointment letter made when this person was put in the seat
 }
 
@@ -287,6 +292,10 @@ export interface SiteSettings {
   letterhead?: LetterheadDetails;
   /** Founder's rule: nobody is verified without a voter ID checked on the electoral roll. */
   voterIdRequired?: boolean;
+  /** Days of work in 30 days expected of each kind of post, where the Founder changed it (keys of src/lib/duties.ts). */
+  workDays?: Record<string, number>;
+  /** When party work began to be recorded. Nobody is called quiet for the time before it. */
+  workSince?: string;
 }
 
 export interface LetterheadDetails {
@@ -541,4 +550,23 @@ export interface FactCheck extends FactFields {
   publishedAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+/* ---------- Party work ---------- */
+/** One piece of party work by one member: reported by the member, or recorded by a coordinator. Counts only once confirmed. */
+export interface WorkReport {
+  id: string;
+  memberId: string;
+  kind: WorkKind;
+  date: string; // YYYY-MM-DD, the day the work was done
+  place?: string;
+  note?: string;
+  eventId?: string;
+  source: "member" | "team";
+  status: "waiting" | "confirmed" | "declined";
+  /** Why it was not counted. The member can see it. */
+  reason?: string;
+  decidedBy?: string;
+  decidedAt?: string;
+  createdAt: string;
 }

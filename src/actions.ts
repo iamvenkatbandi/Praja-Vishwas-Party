@@ -4,6 +4,7 @@ import { action } from "@/lib/api";
 /* The browser side of every server action (see server/actions). Same names, same arguments. */
 
 export type { ErrorKey, FormResult, GrievanceLookup, ReferralLookup } from "@server/actions/public";
+export type { MyWork } from "@server/actions/activity";
 export type { PhotoResult, StaffPhotoResult } from "@server/actions/photos";
 export type { SaveLetterResult } from "@server/actions/letters";
 
@@ -20,6 +21,7 @@ export const lookupReferralAction = a("lookupReferralAction");
 export const submitPhotoAction = a("submitPhotoAction");
 export const submitAppFormAction = a("submitAppFormAction");
 export const submitSkillsAction = a("submitSkillsAction");
+export const myWorkAction = a("myWorkAction");
 
 // Control room
 export const loginAction = a("loginAction");
@@ -77,5 +79,9 @@ export const saveLetterhead = a("saveLetterhead");
 export const saveVideo = a("saveVideo");
 export const deleteVideo = a("deleteVideo");
 export const recordVideoExport = a("recordVideoExport");
+export const recordWork = a("recordWork");
+export const decideWork = a("decideWork");
+export const saveWorkDays = a("saveWorkDays");
+export const linkStaffMember = a("linkStaffMember");
 export const saveFactCheck = a("saveFactCheck");
 export const deleteFactCheck = a("deleteFactCheck");

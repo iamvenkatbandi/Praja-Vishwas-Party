@@ -6,7 +6,7 @@ import { can } from "@/lib/roles";
 import EventForm from "./EventForm";
 import TaskList from "./TaskList";
 import { assignTask } from "@/actions";
-import { Card, PageHead, btn, fmtDate, input } from "./ui";
+import { Card, PageHead, btn, fmtDate, input, secondary } from "./ui";
 
 export default function EventDetail() {
   const { me: u } = useView("admin.panel");
@@ -28,6 +28,12 @@ export default function EventDetail() {
             <div className="h-2 rounded-full bg-teal-50 overflow-hidden mb-4"><div className="h-full bg-teal-600" style={{ width: `${Math.min(100, e.volunteersNeeded ? (active / e.volunteersNeeded) * 100 : 0)}%` }} /></div>
             <TaskList tasks={tasks} showContact={can.fullContact(u)} />
           </Card>
+          {e.status !== "cancelled" && new Date(e.startsAt) <= new Date() && (
+            <Card title="Who came">
+              <p className="mb-3 text-sm text-muted">Paste the member numbers from the attendance sheet, and the day counts for each of them.</p>
+              <Link href={`/admin/activity?tab=record&event=${e.id}`} className={`${btn} ${secondary}`}>Record who came</Link>
+            </Card>
+          )}
           <Card title="Add a volunteer">
             {pool.length ? (
               <form action={assignTask} className="space-y-2">

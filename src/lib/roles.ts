@@ -34,6 +34,10 @@ export const can = {
   manageVolunteers: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
   /** Find people by skill, from the skills and experience forms of their area. */
   seeSkills: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  /** See how active the people of their area are, confirm reported work and record work. */
+  seeActivity: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  /** Change what is expected of each post, see the control-room team's work and link staff to their member record. */
+  manageActivity: (u: U) => u.role === "founder",
   deleteSkills: (u: U) => u.role === "founder",
   grievances: (u: U) => ["founder", "state_coordinator", "district_coordinator", "verification_officer"].includes(u.role),
   /** Mark a member as a founding member. */

@@ -32,6 +32,7 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | Export | CSV download, founder only, watermarked with who exported it |
 | Team room | Chat rooms that follow the committees (whole team, leadership, each state, each district) with voice and video calls |
 | Organisation | State → district → constituency → mandal/ward → village → booth, with an in-charge for each unit and booth coverage |
+| Activity | How actively each person works for the party. People in posts are compared with what their own post is expected to do; members see no target. Counts days with confirmed work: reports members send at /my-work (a coordinator confirms them), work and attendance recorded by the team, finished tasks, verified referrals and control-room days. The rules are in `src/lib/duties.ts` and `server/activity.ts` |
 | Events | Create events in Telugu and English, publish them on the website, staff them with volunteers |
 | Volunteers | Filter volunteers by skill and district, give tasks, track them to done |
 | Skills directory | Answers to the skills and experience form (/skills) that leaders, members and karyakartas fill in: search by skill, interest, ability, experience and area, link a form to the member record, download it as a PDF |

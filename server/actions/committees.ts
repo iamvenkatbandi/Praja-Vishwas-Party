@@ -133,6 +133,7 @@ export async function assignSeat(fd: FormData) {
     } else if (!raw) {
       seat.memberId = seat.memberNo = seat.name = undefined;
     } else return; // a number that matches no member
+    if (`${seat.memberId || ""}|${seat.name || ""}` !== before) seat.since = seat.name ? now() : undefined;
     c.updatedAt = now();
     audit(db, { actor: u.email, action: "committee.seat", target: c.name, detail: `${seat.title}: ${seat.name || "emptied"}` });
     // A new person in the seat gets an appointment letter, kept with the letters. An emptied seat keeps none.

@@ -36,10 +36,11 @@ export async function setIncharge(fd: FormData) {
     const unit = db.units.find((x) => x.id === unitId);
     if (!unit || !inScope(u, unit)) return;
     if (!q) {
-      unit.inchargeMemberId = unit.inchargeName = unit.inchargeMobile = undefined;
+      unit.inchargeMemberId = unit.inchargeName = unit.inchargeMobile = unit.inchargeSince = undefined;
     } else {
       const m = db.members.find((x) => x.memberNo === q || x.mobile === q.replace(/^\+?91/, ""));
       if (!m) return;
+      if (unit.inchargeMemberId !== m.id) unit.inchargeSince = now();
       unit.inchargeMemberId = m.id;
       unit.inchargeName = m.name;
       unit.inchargeMobile = m.mobile;

@@ -11,6 +11,7 @@ import { pathOf, seedBaseUnits, subtreeIds, unitLabels, childTypes } from "../or
 import { fillVolunteerApps, withoutApp } from "../volunteers";
 import { currentProfiles, profileOfMember } from "../skills";
 import { byCode, broughtInBy } from "../referrals";
+import { waitingFor } from "../activity";
 import { reviewer } from "../verification";
 import { hasPhoto, photosOn } from "../photos";
 import { needsTelling } from "@/lib/verification";
@@ -87,6 +88,7 @@ export const adminViews = {
       skills: currentProfiles(db).filter((p) => p.status === "new" && inScope(u, p)).length,
       vols: db.volunteerApps.filter((a) => a.status === "new" && inScope(u, a)).length,
       facts: can.approveFacts(u) ? db.factChecks.filter((f) => f.status === "ready").length : 0,
+      work: can.seeActivity(u) ? waitingFor(u, db).length : 0,
     }));
     const chatUnread = await unreadTotal(u).catch(() => 0);
     return { me: me(u), roleLabel: roleLabels[u.role], counts, chatUnread };
