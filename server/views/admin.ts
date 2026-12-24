@@ -545,8 +545,8 @@ export const adminViews = {
       letters,
       letterhead,
       canOpenLetters: can.letters(u),
-      /** The committee's own letterhead (wings and departments), and each seated person's personal letterhead. */
-      unitHead: c.kind === "wing" || c.kind === "department" ? unitHead(c, unit) : undefined,
+      /** The committee's own letterhead, and each seated person's personal letterhead. */
+      unitHead: unitHead(c, unit),
       personHeads: Object.fromEntries(c.seats.filter((x) => x.name?.trim()).map((x) => [x.id, personHead(c, x, unit)])),
     };
   },

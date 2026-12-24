@@ -1,6 +1,6 @@
 import type { LetterHead, LetterheadDetails, LetterTable, LetterTe } from "@/lib/types";
 import { labelsFor, type Lang } from "./letter-lang";
-import { SANS, SERIF, TELUGU_SERIF, WORDMARK, colors as c, ensureFonts, fitFont, loadImage, markSilhouette, roundRect, wrap } from "./canvas";
+import { SANS, SERIF, TELUGU_SANS, TELUGU_SERIF, WORDMARK, colors as c, ensureFonts, fitFont, loadImage, markSilhouette, roundRect, wrap } from "./canvas";
 
 /*
  * The party letterhead: A4 at 300 dots per inch (2480 × 3508). Long letters run on to more pages,
@@ -12,7 +12,7 @@ export const LEFT = 210;
 export const RIGHT = A4.w - 210;
 export const WIDTH = RIGHT - LEFT;
 const BASE_TOP = 620; // first line of text, under the heading
-const HEAD_BAND = 150; // room for a wing, department or person's own lines under the heading
+const HEAD_BAND = 70; // the bilingual heading of a wing, department, committee or person sits a little lower
 /** First line of text on this drawing: lower when the letterhead has its own header lines. Set by renderLetter. */
 let TOP = BASE_TOP;
 const BOTTOM = A4.h - 360; // last line of text, above the foot
@@ -176,7 +176,67 @@ export function paginate(groups: Group[]): Placed[][] {
   return pages;
 }
 
-export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string, opts: { statusLine?: boolean; head?: string[] } = {}) {
+/**
+ * The heading of a wing, department, committee or person's own letterhead, in both languages whatever the letter's
+ * language: Telugu on the left, the party mark in the middle, English on the right (the Founder's choice, 24 Dec 2026).
+ */
+function bilingualHeading(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, head: LetterHead) {
+  const W = A4.w;
+  const es = 300;
+  const ex = W / 2 - es / 2;
+  ctx.save();
+  roundRect(ctx, ex, 110, es, es, 40);
+  ctx.clip();
+  ctx.drawImage(mark, ex, 110, es, es);
+  ctx.restore();
+  const col = ex - 90 - LEFT;
+  const person = head.kind === "person";
+  const [teName = "", teSub = ""] = head.te;
+  const [enName = "", enSub = ""] = head.en;
+  // Telugu, left.
+  ctx.textAlign = "left";
+  ctx.fillStyle = c.gold600;
+  ctx.font = `600 44px ${TELUGU_SANS}`;
+  ctx.fillText("ప్రజా విశ్వాస్ పార్టీ", LEFT, 190);
+  ctx.fillStyle = c.teal900;
+  fitFont(ctx, teName, col, 700, person ? 84 : 74, 40, TELUGU_SERIF);
+  ctx.fillText(teName, LEFT, 300);
+  if (teSub) {
+    ctx.fillStyle = c.muted;
+    fitFont(ctx, teSub, col, 500, 38, 26, TELUGU_SANS);
+    ctx.fillText(teSub, LEFT, 372);
+  }
+  // English, right.
+  ctx.textAlign = "right";
+  ctx.fillStyle = c.gold600;
+  ctx.font = `700 34px ${SANS}`;
+  ctx.letterSpacing = "6px";
+  ctx.fillText("PRAJA VISHWAS PARTY", RIGHT, 186);
+  ctx.fillStyle = c.teal900;
+  ctx.letterSpacing = "2px";
+  const upper = enName.toUpperCase();
+  fitFont(ctx, upper, col, 700, person ? 76 : 64, 34, WORDMARK);
+  ctx.fillText(upper, RIGHT, 296);
+  ctx.letterSpacing = "0px";
+  if (enSub) {
+    ctx.fillStyle = c.muted;
+    fitFont(ctx, enSub, col, 500, 36, 24, SANS);
+    ctx.fillText(enSub, RIGHT, 370);
+  }
+  ctx.textAlign = "left";
+  // Rules, then the registration line in the letter's language.
+  ctx.fillStyle = c.gold500;
+  ctx.fillRect(LEFT, 468, WIDTH, 10);
+  ctx.fillStyle = c.teal800;
+  ctx.fillRect(LEFT, 488, WIDTH, 3);
+  ctx.fillStyle = c.muted;
+  ctx.font = `500 32px ${SANS}`;
+  ctx.textAlign = "center";
+  ctx.fillText(T.registration, W / 2, 548);
+  ctx.textAlign = "left";
+}
+
+export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string, opts: { statusLine?: boolean; head?: LetterHead } = {}) {
   const statusLine = opts.statusLine ?? true;
   const W = A4.w;
   const H = A4.h;
@@ -195,52 +255,39 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
   ctx.fillStyle = c.gold500;
   ctx.fillRect(0, 34, W, 14);
 
-  // Heading: mark, party name in English and Telugu, registration line.
-  ctx.save();
-  roundRect(ctx, LEFT, 140, 250, 250, 30);
-  ctx.clip();
-  ctx.drawImage(mark, LEFT, 140, 250, 250);
-  ctx.restore();
-  const tx = LEFT + 300;
-  ctx.fillStyle = c.teal900;
-  ctx.font = `700 96px ${WORDMARK}`;
-  ctx.letterSpacing = "3px";
-  // Without the registration line, the two names sit centred beside the mark.
-  const nudge = statusLine ? 0 : 25;
-  ctx.fillText("PRAJA VISHWAS PARTY", tx, 245 + nudge);
-  ctx.letterSpacing = "0px";
-  ctx.fillStyle = c.gold600;
-  ctx.font = `600 66px ${TELUGU_SERIF}`;
-  ctx.fillText("ప్రజా విశ్వాస్ పార్టీ", tx, 336 + nudge);
-  if (statusLine) {
-    ctx.fillStyle = c.muted;
-    ctx.font = `500 34px ${SANS}`;
-    ctx.fillText(T.registration, tx, 392);
-  }
-
-  // Rules under the heading.
-  ctx.fillStyle = c.gold500;
-  ctx.fillRect(LEFT, 452, WIDTH, 10);
-  ctx.fillStyle = c.teal800;
-  ctx.fillRect(LEFT, 470, WIDTH, 4);
-
-  // A wing, department or appointed person's own lines, centred under the rules.
-  const head = (opts.head || []).filter((x) => x.trim()).slice(0, 2);
-  if (head.length) {
-    ctx.textAlign = "center";
+  const head = opts.head && (opts.head.en.some((x) => x.trim()) || opts.head.te.some((x) => x.trim())) ? opts.head : undefined;
+  if (head) bilingualHeading(ctx, mark, head);
+  else {
+    // Heading: mark, party name in English and Telugu, registration line.
+    ctx.save();
+    roundRect(ctx, LEFT, 140, 250, 250, 30);
+    ctx.clip();
+    ctx.drawImage(mark, LEFT, 140, 250, 250);
+    ctx.restore();
+    const tx = LEFT + 300;
     ctx.fillStyle = c.teal900;
-    fitFont(ctx, head[0], WIDTH, 700, 64, 36, SERIF);
-    ctx.fillText(head[0], W / 2, 556);
-    if (head[1]) {
-      ctx.fillStyle = c.gold600;
-      fitFont(ctx, head[1], WIDTH, 600, 42, 26, SANS);
-      ctx.fillText(head[1], W / 2, 618);
+    ctx.font = `700 96px ${WORDMARK}`;
+    ctx.letterSpacing = "3px";
+    // Without the registration line, the two names sit centred beside the mark.
+    const nudge = statusLine ? 0 : 25;
+    ctx.fillText("PRAJA VISHWAS PARTY", tx, 245 + nudge);
+    ctx.letterSpacing = "0px";
+    ctx.fillStyle = c.gold600;
+    ctx.font = `600 66px ${TELUGU_SERIF}`;
+    ctx.fillText("ప్రజా విశ్వాస్ పార్టీ", tx, 336 + nudge);
+    if (statusLine) {
+      ctx.fillStyle = c.muted;
+      ctx.font = `500 34px ${SANS}`;
+      ctx.fillText(T.registration, tx, 392);
     }
-    ctx.textAlign = "left";
+
+    // Rules under the heading.
     ctx.fillStyle = c.gold500;
-    ctx.fillRect(W / 2 - 160, head[1] ? 648 : 588, 320, 4);
+    ctx.fillRect(LEFT, 452, WIDTH, 10);
+    ctx.fillStyle = c.teal800;
+    ctx.fillRect(LEFT, 470, WIDTH, 4);
   }
-  const shift = head.length ? HEAD_BAND : 0;
+  const shift = head ? HEAD_BAND : 0;
 
   if (page > 1 && refNo) {
     ctx.fillStyle = c.muted;
@@ -304,8 +351,8 @@ export async function renderLetter(source: LetterText, details: LetterheadDetail
   // From here on everything is drawn without waiting, so the labels stay those of this language.
   T = labelsFor(lang);
   const letter = inLanguage(source, lang);
-  const head = (lang === "te" ? source.head?.te : source.head?.en) || [];
-  TOP = BASE_TOP + (head.some((x) => x.trim()) ? HEAD_BAND : 0);
+  const head = source.head;
+  TOP = BASE_TOP + (head && [...head.en, ...head.te].some((x) => x.trim()) ? HEAD_BAND : 0);
   const measure = document.createElement("canvas").getContext("2d")!;
   const pages = paginate(flow(measure, letter));
   return pages.map((placed, i) => {
