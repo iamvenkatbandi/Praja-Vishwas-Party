@@ -5,6 +5,7 @@ import { states as places } from "@/lib/places";
 import { mayEdit } from "../actions/committees";
 import { unreadTotal, staffOf, team } from "../chat";
 import { pathOf, seedBaseUnits, subtreeIds, unitLabels, childTypes } from "../org";
+import { byCode, broughtInBy } from "../referrals";
 import { notFound, redirect } from "../http";
 import type { Me } from "@/lib/roles";
 
@@ -21,6 +22,13 @@ const taskOut = (u: AdminUser) => (t: VolunteerTask) => ({ ...t, memberMobile: c
 
 function memberRow(u: AdminUser, m: Member) {
   return { id: m.id, memberNo: m.memberNo, name: m.name, mobile: mask(m.mobile, u), state: m.state, district: m.district, kind: m.kind, status: m.status, createdAt: m.createdAt };
+}
+
+/** Who invited a member. A referrer outside the viewer's area shows by member number only. */
+function referrerOut(u: AdminUser, codes: Map<string, Member>, m: Member) {
+  const by = m.referredBy ? codes.get(m.referredBy) : undefined;
+  if (!by) return null;
+  return inScope(u, by) ? { id: by.id, name: by.name, memberNo: by.memberNo } : { memberNo: by.memberNo };
 }
 
 /** What a membership card shows. */
@@ -119,7 +127,52 @@ export const adminViews = {
         .filter((m) => !kind || m.kind.includes(kind as "member"))
         .filter((m) => !search || [m.name, m.mobile, m.memberNo, m.epic, m.district, m.village, ...(m.tags || [])].some((x) => x?.toLowerCase().includes(search)))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      return { allowed: true as const, rows: list.slice((page - 1) * PAGE, page * PAGE).map((m) => memberRow(u, m)), total: list.length, pageSize: PAGE };
+      const codes = byCode(db.members);
+      return { allowed: true as const, rows: list.slice((page - 1) * PAGE, page * PAGE).map((m) => ({ ...memberRow(u, m), referredBy: referrerOut(u, codes, m) })), total: list.length, pageSize: PAGE };
+    });
+  },
+
+  /** Who brings in new members: totals, the members with the most, and the newest people they brought. */
+  "admin.referrals": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.seeMembers(u)) return { allowed: false as const };
+    const search = str(q, "q").trim().toLowerCase();
+    const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    return read((db) => {
+      const codes = byCode(db.members);
+      const counts = new Map<string, { joined: number; verified: number; last30: number }>();
+      for (const m of db.members) {
+        const by = m.referredBy ? codes.get(m.referredBy) : undefined;
+        if (!by || by.id === m.id || m.status === "rejected") continue;
+        const c = counts.get(by.id) || { joined: 0, verified: 0, last30: 0 };
+        c.joined += 1;
+        if (m.status === "verified") c.verified += 1;
+        if (m.createdAt >= since) c.last30 += 1;
+        counts.set(by.id, c);
+      }
+      const mine = db.members.filter((m) => inScope(u, m) && m.status !== "rejected");
+      const joined = mine.filter((m) => m.referredBy && codes.has(m.referredBy));
+      const inviting = db.members.filter((m) => inScope(u, m) && counts.has(m.id));
+      // A search also finds members who have not brought anyone in yet, so staff can copy their link.
+      const listed = (search ? mine.filter((m) => [m.name, m.memberNo, m.referralCode].some((x) => x.toLowerCase().includes(search))) : inviting)
+        .map((m) => ({ id: m.id, name: m.name, memberNo: m.memberNo, district: m.district, code: m.referralCode, ...(counts.get(m.id) || { joined: 0, verified: 0, last30: 0 }) }))
+        .sort((a, b) => b.joined - a.joined || b.verified - a.verified || a.name.localeCompare(b.name));
+      return {
+        allowed: true as const,
+        stats: {
+          people: mine.length,
+          joined: joined.length,
+          verified: joined.filter((m) => m.status === "verified").length,
+          last30: joined.filter((m) => m.createdAt >= since).length,
+          referrers: inviting.length,
+        },
+        referrers: listed.slice(0, 100),
+        totalReferrers: listed.length,
+        recent: joined
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .slice(0, 50)
+          .map((m) => ({ id: m.id, name: m.name, memberNo: m.memberNo, district: m.district, status: m.status, createdAt: m.createdAt, referredBy: referrerOut(u, codes, m) })),
+      };
     });
   },
 
@@ -138,7 +191,14 @@ export const adminViews = {
         epicForCheck: can.verify(u) ? m.epic : undefined,
       },
       card: cardOf(m),
-      referred: db.members.filter((x) => x.referredBy === m.referralCode).length,
+      referredBy: referrerOut(u, byCode(db.members), m),
+      // Counts everyone; names only the people in the viewer's area.
+      referred: broughtInBy(db.members, m).length,
+      referredPeople: broughtInBy(db.members, m)
+        .filter((x) => inScope(u, x))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((x) => ({ id: x.id, name: x.name, memberNo: x.memberNo, district: x.district, status: x.status })),
+      canMessage: can.fullContact(u),
       unitPath: pathOf(db.units, m.unitId).map((x) => x.name).join(" / "),
       unitChoices: db.units
         .filter((x) => x.state === m.state && x.district === m.district && ["constituency", "mandal", "village", "booth"].includes(x.type))
@@ -149,10 +209,11 @@ export const adminViews = {
 
   "admin.verification": async () => {
     const u = await requireAdmin(["founder", "state_coordinator", "district_coordinator", "verification_officer"]);
-    const queue = await read((db) =>
-      db.members.filter((m) => inScope(u, m) && (m.status === "pending" || m.status === "needs_info")).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-    );
-    return { queue: queue.map((m) => ({ ...memberRow(u, m), dob: m.dob, epic: m.epic, statusNote: m.statusNote, mobileVerified: m.mobileVerified })) };
+    const { queue, codes } = await read((db) => ({
+      queue: db.members.filter((m) => inScope(u, m) && (m.status === "pending" || m.status === "needs_info")).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+      codes: byCode(db.members),
+    }));
+    return { queue: queue.map((m) => ({ ...memberRow(u, m), referredBy: referrerOut(u, codes, m), dob: m.dob, epic: m.epic, statusNote: m.statusNote, mobileVerified: m.mobileVerified })) };
   },
 
   "admin.founders": async () => {

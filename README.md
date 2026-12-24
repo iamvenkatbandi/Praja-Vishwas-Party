@@ -24,6 +24,7 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | --- | --- |
 | Dashboard | Members today and this week, growth chart, by state and district, work waiting, founding-member progress |
 | Members | Search and filter everyone; open a member to add notes and change status |
+| Referrals | Every member has a personal link (/join/CODE). Shows who brought in whom, how many of them are verified, and lets staff copy a member's link. Members get their own link and count at /invite with their member number and mobile |
 | Verification desk | Check each voter ID on the ECI electoral search, then verify, ask for info or reject |
 | Founding members | Board that tracks each founder from sign-up to notarised affidavit |
 | Core team hiring | Board by stage, scorecards (1 to 5) from each panel member, notes; only the founder makes final decisions |
