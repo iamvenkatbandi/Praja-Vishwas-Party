@@ -1,7 +1,7 @@
 import { mergePosts } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee } from "../db";
-import { areaCommitteeName, expandSeats, localWingKeys, partyCommittees } from "@/lib/org-plan";
+import { areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees } from "@/lib/org-plan";
 import { states as places } from "@/lib/places";
 import { mayEdit } from "../actions/committees";
 import { unreadTotal, staffOf, team } from "../chat";
@@ -44,6 +44,7 @@ async function readyVolunteerApps() {
 }
 
 const FOUNDER_SEAT = "pac-founder-seat";
+const MEDIA_SEATS = "media-seats-2026-12-24";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -426,7 +427,7 @@ export const adminViews = {
   "admin.orgchart": async () => {
     const u = await requireAdmin();
     if (!can.seeOrg(u)) redirect("/admin");
-    let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: !(db.settings.chartFixes || []).includes(FOUNDER_SEAT) }));
+    let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
     if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
       all = await tx((db) => {
         if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -452,6 +453,23 @@ export const adminViews = {
             pac.updatedAt = now();
           }
           db.settings.chartFixes = [...(db.settings.chartFixes || []), FOUNDER_SEAT];
+        }
+        // Founder's ask, 24 Dec 2026: spokespersons and on-screen presenters in the relevant wings, departments
+        // and state and district committees. Adds only the seats a committee is missing, party-wide and local.
+        if (!(db.settings.chartFixes || []).includes(MEDIA_SEATS)) {
+          let added = 0;
+          for (const c of db.committees) {
+            const unitType = c.unitId ? db.units.find((x) => x.id === c.unitId)?.type : undefined;
+            const want = mediaSeatsFor(c.key, unitType);
+            const have = new Map<string, number>();
+            for (const s of c.seats) have.set(s.title, (have.get(s.title) || 0) + 1);
+            for (const title of want) {
+              if ((have.get(title) || 0) > 0) have.set(title, have.get(title)! - 1);
+              else { c.seats.push({ id: newId(), title }); added++; c.updatedAt = now(); }
+            }
+          }
+          db.settings.chartFixes = [...(db.settings.chartFixes || []), MEDIA_SEATS];
+          if (added) audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${added} spokesperson and presenter seats` });
         }
         db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
         return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
