@@ -7,7 +7,6 @@ import type { ViewData } from "@server/views";
 import { generalBodyMembers, statusLabels } from "@/lib/org-plan";
 import { unitLabels } from "@/lib/org-labels";
 import { addCommittee } from "@/actions";
-import OrgTabs from "./OrgTabs";
 import { Card, PageHead, StatCard, btn, cx, input, primary, secondary } from "./ui";
 
 type Chart = ViewData<"admin.orgchart">;
@@ -141,17 +140,16 @@ export default function OrgChart() {
 
   return (
     <div className="pb-8">
-      <AdminTitle title="Party chart" />
+      <AdminTitle title="Party Chart" />
       <PageHead
-        title="Organisation"
-        sub="The whole party on one map. Open any committee to fill its seats with members."
+        title="Party Chart"
+        sub="The whole party on one map. Open any committee to fill its seats, or open a state to build its districts, constituencies, mandals, villages and booths."
         actions={data.canEdit && !adding && (
           <button onClick={() => setAdding(true)} className={cx(btn, primary)}>
             <Plus className="size-4" /> Add committee
           </button>
         )}
       />
-      <OrgTabs />
       {adding && <AddCommittee onDone={() => setAdding(false)} />}
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
@@ -220,7 +218,7 @@ export default function OrgChart() {
                 <div key={s.code} className="rounded-md border border-line bg-white p-3">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <p className="text-sm font-semibold text-ink">{s.name}</p>
-                    {s.unitId && <Link href={`/admin/organisation?unit=${s.unitId}`} className="text-xs font-semibold text-teal-700 hover:text-teal-900">Open</Link>}
+                    {s.unitId && <Link href={`/admin/organisation?unit=${s.unitId}`} className="text-xs font-semibold text-teal-700 hover:text-teal-900">{s.openLabel}</Link>}
                   </div>
                   <ol className="relative space-y-2 border-l border-teal-600/30 pl-4">
                     {s.levels.map((l) => (
@@ -238,7 +236,7 @@ export default function OrgChart() {
                 </div>
               ))}
               <p className="text-xs text-muted">
-                To form an area committee, open the area in <Link href="/admin/organisation" className="font-semibold text-teal-700">Area units</Link> and press &ldquo;Form committee&rdquo;.
+                Open a state, then any district, constituency, mandal, village or booth under it. Each area has a &ldquo;Form committee&rdquo; button and a list of the areas below it.
               </p>
             </div>
           </Group>

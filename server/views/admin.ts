@@ -508,7 +508,9 @@ export const adminViews = {
         return {
           code: s,
           name: places[s].en,
-          unitId: st?.id,
+          // A district coordinator opens their own district; everyone else opens the state.
+          unitId: st && inScope(u, st) ? st.id : units.find((x) => x.type === "district" && x.state === s && x.district === u.scopeDistrict)?.id,
+          openLabel: st && inScope(u, st) ? "Open" : `Open ${u.scopeDistrict ?? ""}`.trim(),
           levels: (["state", "district", "constituency", "mandal", "village", "booth"] as const).map((type) => {
             const ids = new Set(units.filter((x) => x.state === s && x.type === type).map((x) => x.id));
             const formed = committees.filter((c) => c.kind === "area" && c.unitId && ids.has(c.unitId));
