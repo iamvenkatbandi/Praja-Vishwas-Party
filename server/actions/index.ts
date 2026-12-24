@@ -18,6 +18,7 @@ export const actions = {
   submitMessageAction: publicActions.submitMessageAction,
   submitGrievanceAction: publicActions.submitGrievanceAction,
   lookupGrievanceAction: publicActions.lookupGrievanceAction,
+  lookupReferralAction: publicActions.lookupReferralAction,
   submitAppFormAction: appforms.submitAppFormAction,
   saveAppForm: appforms.saveAppForm,
   setAppFormStatus: appforms.setAppFormStatus,

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { GrievanceStatus } from "@/lib/types";
+import Link from "@/components/Link";
 
 /** Joins class names, skipping empty ones. */
 export const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(" ");
@@ -96,6 +97,18 @@ export function fmtDate(iso?: string) {
 }
 
 export const grvBadge: Record<GrievanceStatus, string> = { new: "new", in_review: "pending", forwarded: "needs_info", resolved: "verified", closed: "closed" };
+
+/** The member who invited someone. People outside the viewer's area show by number only. */
+export function ReferredBy({ by }: { by: { id?: string; name?: string; memberNo: string } | null }) {
+  if (!by) return <span className="text-muted">—</span>;
+  if (!by.id) return <span className="text-muted" title="This member is outside your area">{by.memberNo}</span>;
+  return (
+    <>
+      <Link href={`/admin/members/${by.id}`} className="font-medium text-teal-800 hover:underline">{by.name}</Link>
+      <span className="block text-[12px] text-muted">{by.memberNo}</span>
+    </>
+  );
+}
 
 /** Shows whether a mobile number has been confirmed (SMS code or a coordinator), with a WhatsApp link to confirm it. */
 export function MobileStatus({ mobile, verified }: { mobile: string; verified?: boolean }) {
