@@ -15,8 +15,16 @@ export default function MembershipCard({ card, sample = false, layout = "stack" 
   useEffect(() => {
     let live = true;
     const d = JSON.parse(key) as CardData;
-    // Drawn at full size; the page shrinks it to fit.
-    renderCard(d, 1, front.current!).catch((e) => live && setError(String(e)));
+    // Drawn at full size; the page shrinks it to fit. Drawn aside first, so a slow photo never lands on the next member's card.
+    renderCard(d, 1)
+      .then((c) => {
+        if (!live || !front.current) return;
+        front.current.width = c.width;
+        front.current.height = c.height;
+        front.current.getContext("2d")!.drawImage(c, 0, 0);
+        setError("");
+      })
+      .catch((e) => live && setError(String(e)));
     return () => {
       live = false;
     };

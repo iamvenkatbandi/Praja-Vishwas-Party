@@ -49,6 +49,7 @@ export default function Footer({ lang, t }: { lang: Locale; t: Dict }) {
           { href: `/${lang}/volunteer`, label: t.nav.volunteer },
           { href: `/${lang}/invite`, label: t.invite.kicker },
           { href: `/${lang}/my-work`, label: workText[lang].kicker },
+          { href: `/${lang}/photo`, label: t.photo.kicker },
           { href: `/${lang}/skills`, label: skillsText[lang].kicker },
         ])}
         {col(t.footer.legalTitle, [

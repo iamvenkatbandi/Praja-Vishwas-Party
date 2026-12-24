@@ -5,6 +5,7 @@ import type { VerifyResult } from "@server/actions/verification";
 import { recordCheck, askMember, correctMember, decideMember, reopenMember, markTold } from "@/actions";
 import { askReasons, checkSteps, rejectReasons, statusMessage } from "@/lib/verification";
 import { whatsappShare } from "@/lib/referral";
+import { PhotoCheck, photoUrl } from "./MemberPhoto";
 import Link from "@/components/Link";
 import { Badge, btn, cx, fmtDate, input, primary, secondary } from "./ui";
 
@@ -49,8 +50,8 @@ export function StepDots({ r }: { r: Review }) {
   );
 }
 
-/** Everything needed to verify one member: checks, decision, telling them, and the history. */
-export default function VerifyPanel({ r, onDone }: { r: Review; onDone?: (text: string) => void }) {
+/** Everything needed to verify one member: checks, decision, telling them, and the history. The member page shows the photo by itself, so only the desk (`onDesk`) shows it here. */
+export default function VerifyPanel({ r, onDone, onDesk = false }: { r: Review; onDone?: (text: string) => void; onDesk?: boolean }) {
   const [mode, setMode] = useState<"" | "ask" | "reject" | "correct" | "reopen">("");
   const undecided = r.status === "pending" || r.status === "needs_info";
   const done = (text: string) => {
@@ -84,6 +85,9 @@ export default function VerifyPanel({ r, onDone }: { r: Review; onDone?: (text: 
         </div>
       )}
       {r.toldAt && r.status !== "pending" && <p className="text-muted">Told by {r.toldBy}, {fmtDate(r.toldAt)}</p>}
+
+      {undecided && onDesk && r.photoNew && <PhotoCheck id={r.id} name={r.name} photo={r.photo} photoNew={r.photoNew} onDone={(text) => onDone?.(text)} />}
+      {undecided && onDesk && !r.photoNew && r.photo && <img src={photoUrl(r.photo.id)} alt={`Photo of ${r.name}`} className="size-20 rounded-full object-cover ring-1 ring-line" />}
 
       {undecided && (
         <ol className="divide-y divide-line rounded-md border border-line">

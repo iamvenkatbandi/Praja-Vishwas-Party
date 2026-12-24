@@ -13,6 +13,7 @@ import { currentProfiles, profileOfMember } from "../skills";
 import { byCode, broughtInBy } from "../referrals";
 import { waitingFor } from "../activity";
 import { reviewer } from "../verification";
+import { hasPhoto, photosOn } from "../photos";
 import { needsTelling } from "@/lib/verification";
 import { notFound, redirect } from "../http";
 import type { Me } from "@/lib/roles";
@@ -41,7 +42,7 @@ function referrerOut(u: AdminUser, codes: Map<string, Member>, m: Member) {
 
 /** What a membership card shows. */
 export function cardOf(m: Member) {
-  return { id: m.id, name: m.name, memberNo: m.memberNo, district: m.district, state: m.state, joined: m.createdAt, kind: m.kind, status: m.status };
+  return { id: m.id, name: m.name, memberNo: m.memberNo, district: m.district, state: m.state, joined: m.createdAt, kind: m.kind, status: m.status, photoId: m.photo?.id };
 }
 
 /** Before showing volunteer applications: gives volunteers from before applications were kept theirs. */
@@ -134,6 +135,7 @@ export const adminViews = {
     const state = str(q, "state");
     const status = str(q, "status");
     const kind = str(q, "kind");
+    const photo = str(q, "photo");
     const page = Math.max(1, Number(q.get("page")) || 1);
     return read((db) => {
       const list = db.members
@@ -141,6 +143,7 @@ export const adminViews = {
         .filter((m) => !state || m.state === state)
         .filter((m) => !status || m.status === status)
         .filter((m) => !kind || m.kind.includes(kind as "member"))
+        .filter((m) => hasPhoto(m, photo))
         .filter((m) => !search || [m.name, m.mobile, m.memberNo, m.epic, m.district, m.village, ...(m.tags || [])].some((x) => x?.toLowerCase().includes(search)))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       const codes = byCode(db.members);
@@ -194,6 +197,7 @@ export const adminViews = {
 
   "admin.member": async (q: URLSearchParams) => {
     const u = await requireAdmin();
+    const photos = await photosOn();
     const id = str(q, "id");
     const m = await read((db) => db.members.find((x) => x.id === id));
     if (!m || !inScope(u, m) || !can.seeMembers(u)) notFound();
@@ -205,6 +209,7 @@ export const adminViews = {
         email: m.email && mask(m.email, u),
         epic: m.epic && mask(m.epic, u),
       },
+      photosOn: photos,
       card: cardOf(m),
       review: can.verify(u) ? reviewer(u, db)(db.members.find((x) => x.id === m.id) || m) : null,
       volunteerApp: can.manageVolunteers(u) ? db.volunteerApps.filter((a) => a.memberId === m.id && inScope(u, a)).map((a) => ({ id: a.id, refNo: a.refNo }))[0] : undefined,
@@ -229,7 +234,7 @@ export const adminViews = {
   "admin.verification": async (q: URLSearchParams) => {
     const u = await requireAdmin(["founder", "state_coordinator", "district_coordinator", "verification_officer"]);
     const LIMIT = 100;
-    const tab = (["waiting", "decided"] as const).find((t) => t === q.get("tab")) || ("check" as const);
+    const tab = (["waiting", "decided", "photos"] as const).find((t) => t === q.get("tab")) || ("check" as const);
     return read((db) => {
       const mine = db.members.filter((m) => inScope(u, m));
       const lists = {
@@ -239,13 +244,14 @@ export const adminViews = {
         decided: mine
           .filter((m) => m.status === "verified" || m.status === "rejected")
           .sort((a, b) => Number(needsTelling(b)) - Number(needsTelling(a)) || (b.verifiedAt || "").localeCompare(a.verifiedAt || "")),
+        photos: mine.filter((m) => m.photoNew && m.status !== "rejected").sort((a, b) => a.photoNew!.at.localeCompare(b.photoNew!.at)),
       };
       const codes = byCode(db.members);
       const review = reviewer(u, db);
       return {
         tab,
-        counts: { check: lists.check.length, waiting: lists.waiting.length, decided: lists.decided.length, untold: lists.decided.filter(needsTelling).length },
-        rows: lists[tab].slice(0, LIMIT).map((m) => ({ ...memberRow(u, m), since: m.status === "pending" ? m.createdAt : m.verifiedAt || m.createdAt, referredBy: referrerOut(u, codes, m), review: review(m) })),
+        counts: { check: lists.check.length, waiting: lists.waiting.length, decided: lists.decided.length, photos: lists.photos.length, untold: lists.decided.filter(needsTelling).length },
+        rows: lists[tab].slice(0, LIMIT).map((m) => ({ ...memberRow(u, m), since: tab === "photos" ? m.photoNew!.at : m.status === "pending" ? m.createdAt : m.verifiedAt || m.createdAt, referredBy: referrerOut(u, codes, m), review: review(m) })),
         voterIdRequired: !!db.settings?.voterIdRequired,
       };
     });

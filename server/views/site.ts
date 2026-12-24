@@ -1,4 +1,5 @@
 import { smsOn } from "../otp";
+import { photosOn } from "../photos";
 import { isLocale, type Locale } from "@/lib/locales";
 import { allPosts, getSettings, publishedEvents } from "../content";
 import { publicStats } from "../stats";
@@ -43,8 +44,8 @@ export const siteViews = {
     return { valid: await read((db) => !!memberByCode(db.members, code)) };
   },
 
-  /** Whether forms ask for an SMS code (only once real SMS is set up). */
-  "site.formMode": async () => ({ sms: smsOn() }),
+  /** Whether forms ask for an SMS code (only once real SMS is set up), and whether photos can be kept. */
+  "site.formMode": async () => ({ sms: smsOn(), photos: await photosOn() }),
   /** Notice bar text edited in the control room. */
   "site.layout": async () => {
     const s = await getSettings();

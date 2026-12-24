@@ -22,6 +22,7 @@ import Invite from "@/pages/site/Invite";
 import Join from "@/pages/site/Join";
 import MyWork from "@/pages/site/MyWork";
 import News from "@/pages/site/News";
+import Photo from "@/pages/site/Photo";
 import Post from "@/pages/site/Post";
 import Privacy from "@/pages/site/Privacy";
 import Skills from "@/pages/site/Skills";
@@ -155,6 +156,7 @@ const router = createBrowserRouter(
         <Route path="join/:code" element={<Join />} />
         <Route path="invite" element={<Invite />} />
         <Route path="my-work" element={<MyWork />} />
+        <Route path="photo" element={<Photo />} />
         <Route path="news" element={<News />} />
         <Route path="news/:slug" element={<Post />} />
         <Route path="privacy" element={<Privacy />} />
