@@ -9,8 +9,8 @@ import { useView } from "@/lib/api";
 import type { FactFields, FactSource, FactStatus } from "@/lib/types";
 import BodyEditor from "./BodyEditor";
 import FactPictures, { type ProofFile } from "./FactPictures";
-import FactUpload from "./FactUpload";
-import { accepts, pieceOf, proofKindsOf, type Upload } from "./docs/upload";
+import FactUpload, { ProofsUpload } from "./FactUpload";
+import { accepts, openUpload, pieceOf, proofKindsOf, type Upload } from "./docs/upload";
 import { Card, PageHead, btn, cx, input, primary, secondary } from "./ui";
 
 const t = factText.en;
@@ -19,6 +19,7 @@ const two = ["te", "en"] as const;
 
 const none = { te: "", en: "" };
 const noSource: FactSource = { ...none, url: "", shows: none };
+const MOST_ROWS = 12;
 const filled = (s: FactSource) => !!(s.te || s.en || s.url || s.shows.te || s.shows.en);
 const uploadLabel: Record<Media, string> = {
   news: "Upload the newspaper clipping",
@@ -110,6 +111,30 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
     }),
     [rows],
   );
+
+  const [opening, setOpening] = useState(false);
+  const [fileError, setFileError] = useState("");
+  /** Puts each file in a proof of its own: first in the empty ones, then in new ones. */
+  const addProofs = async (files: File[]) => {
+    if (!files.length) return;
+    setOpening(true);
+    const opened = await Promise.all(files.map(async (x) => ({ name: x.name, result: await openUpload(x) })));
+    setOpening(false);
+    const problems = opened.flatMap(({ name, result }) => (typeof result === "string" ? [`${name}: ${result}`] : []));
+    const good = opened.flatMap(({ result }) => (typeof result === "string" ? [] : [result]));
+    const written = read().sources;
+    setRows((all) => {
+      const left = [...good];
+      const next = all.map((r, i) => (left.length && !r.file && !(written[i] && filled(written[i])) ? { ...r, file: left.shift()! } : r));
+      let key = Math.max(-1, ...all.map((x) => x.key));
+      while (left.length && next.length < MOST_ROWS) next.push({ ...noSource, key: ++key, file: left.shift()! });
+      return next;
+    });
+    const free = rows.filter((r, i) => !r.file && !(written[i] && filled(written[i]))).length + MOST_ROWS - rows.length;
+    if (good.length > free) problems.push(`A release holds ${MOST_ROWS} proofs, so the last ${good.length - free} did not fit.`);
+    setFileError(problems.join("\n"));
+    setTimeout(sync);
+  };
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -232,6 +257,12 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
               </fieldset>
             </Step>
             <Step n={f.kind === "info" ? 3 : 4} title="Proof and sources" hint={`At least one is needed. Use the original order, record or full video, not another post.${f.kind === "info" ? "" : " Up to four proofs with a file can go on the picture beside the false item."}`}>
+              {f.kind !== "info" && !locked && (
+                <div>
+                  <ProofsUpload busy={opening} onFiles={(x) => void addProofs(x)} />
+                  {fileError && <p role="alert" className="mt-2 whitespace-pre-line text-[13px] font-semibold text-red-700">{fileError}</p>}
+                </div>
+              )}
               {rows.map((r, i) => {
                 const field = (name: string, label: string, value: string, max: number, placeholder?: string, lang?: string) => (
                   <label className="block min-w-0 text-[13px] text-muted">{label}
@@ -251,7 +282,7 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
                       )}
                       {!locked && <button type="button" aria-label={`Remove proof ${i + 1}`} onClick={() => { setRows(rows.filter((x) => x.key !== r.key)); setTimeout(sync); }} className="rounded-md p-2 text-muted hover:bg-white hover:text-red-700"><X className="size-5" /></button>}
                     </div>
-                    {f.kind !== "info" && <FactUpload label="Upload the clipping, photo, document, video or audio" kind={r.file?.kind ?? "document"} value={r.file} onChange={(file) => setRows((all) => all.map((x) => (x.key === r.key ? { ...x, file } : x)))} />}
+                    {f.kind !== "info" && <FactUpload label="Upload the clipping, photo, document, video or audio" kind={r.file?.kind ?? "document"} value={r.file} onChange={(file) => setRows((all) => all.map((x) => (x.key === r.key ? { ...x, file } : x)))} onMore={locked ? undefined : (x) => void addProofs(x)} />}
                     <fieldset disabled={locked} className="grid min-w-0 gap-3 md:grid-cols-2">
                       {field("sourceTe", "Where it is from (Telugu)", r.te, 200, "ఉదా. జిల్లా కలెక్టర్ ప్రకటన", "te")}
                       {field("sourceEn", "Where it is from (English)", r.en, 200, "e.g. District Collector’s statement", "en")}
@@ -262,7 +293,7 @@ function Editor({ fact, canApprove, letterhead }: ReturnType<typeof useView<"adm
                   </section>
                 );
               })}
-              {rows.length < 12 && !locked && (
+              {rows.length < MOST_ROWS && !locked && (
                 <button type="button" onClick={() => { setRows([...rows, { ...noSource, key: Math.max(-1, ...rows.map((x) => x.key)) + 1, file: null }]); setTimeout(sync); }} className={cx(btn, secondary, "self-start")}><Plus className="size-4" /> Add another proof</button>
               )}
             </Step>
