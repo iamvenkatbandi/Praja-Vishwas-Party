@@ -157,7 +157,7 @@ export async function deleteLetter(fd: FormData) {
   });
 }
 
-/** Address, phone, email and website printed at the foot of every letterhead. */
+/** Address, phone and email printed at the foot of every letterhead. */
 export async function saveLetterhead(fd: FormData) {
   const u = await requireAdmin(["founder"]);
   if (!can.manageLetters(u)) return;
@@ -168,7 +168,6 @@ export async function saveLetterhead(fd: FormData) {
         address: s(fd.get("address"), 300) || undefined,
         phone: s(fd.get("phone"), 60) || undefined,
         email: s(fd.get("email"), 120) || undefined,
-        website: s(fd.get("website"), 120) || undefined,
       },
     };
     audit(db, { actor: u.email, action: "letterhead.update" });

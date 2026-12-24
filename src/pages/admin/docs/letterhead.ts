@@ -172,9 +172,8 @@ export function paginate(groups: Group[]): Placed[][] {
   return pages;
 }
 
-export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string, opts: { statusLine?: boolean; websiteLine?: boolean } = {}) {
+export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string, opts: { statusLine?: boolean } = {}) {
   const statusLine = opts.statusLine ?? true;
-  const websiteLine = opts.websiteLine ?? true;
   const W = A4.w;
   const H = A4.h;
   ctx.fillStyle = "#fff";
@@ -230,7 +229,7 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
   // Foot: contact lines, page number, flag stripe.
   ctx.fillStyle = c.teal800;
   ctx.fillRect(LEFT, H - 270, WIDTH, 4);
-  const contact = [details.phone && `${T.phone}: ${details.phone}`, details.email && `${T.email}: ${details.email}`, websiteLine && (details.website || "praja-vishwas-party.vercel.app")].filter(Boolean).join("   ·   ");
+  const contact = [details.phone && `${T.phone}: ${details.phone}`, details.email && `${T.email}: ${details.email}`].filter(Boolean).join("   ·   ");
   ctx.textAlign = "center";
   ctx.fillStyle = c.ink;
   ctx.font = `500 34px ${SANS}`;

@@ -494,12 +494,11 @@ function DetailsForm({ details }: { details: LetterheadDetails }) {
         }}
         className="space-y-4"
       >
-        <p className="text-[13px] text-muted">These lines print at the foot of every letter. Leave a box empty to leave it out. Only the Founder can change them.</p>
+        <p className="text-[13px] text-muted">These lines print at the foot of every letter. Leave a box empty to leave it out. The website is not printed. Only the Founder can change them.</p>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block text-sm font-semibold md:col-span-2">Office address<input name="address" defaultValue={details.address} placeholder="Not announced yet" className={`${input} mt-1 w-full font-normal`} /></label>
           <label className="block text-sm font-semibold">Phone<input name="phone" defaultValue={details.phone} className={`${input} mt-1 w-full font-normal`} /></label>
           <label className="block text-sm font-semibold">Email<input name="email" type="email" defaultValue={details.email} className={`${input} mt-1 w-full font-normal`} /></label>
-          <label className="block text-sm font-semibold md:col-span-2">Website<input name="website" defaultValue={details.website} placeholder="praja-vishwas-party.vercel.app" className={`${input} mt-1 w-full font-normal`} /></label>
         </div>
         <div className="flex items-center gap-3">
           <button className={`${btn} ${primary}`}>Save letterhead foot</button>
