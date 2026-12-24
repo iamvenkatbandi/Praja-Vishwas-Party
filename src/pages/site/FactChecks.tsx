@@ -4,7 +4,7 @@ import Link from "@/components/Link";
 import RichText from "@/components/RichText";
 import { SiteMeta } from "@/components/Meta";
 import { ButtonLink, Container, Icon, Kicker, PageHero } from "@/components/site/ui";
-import { factText, releaseKinds, verdictColors, verdictKeys, type ReleaseKind, type Verdict } from "@/content/factcheck";
+import { factText, verdictColors, verdictKeys, type Verdict } from "@/content/factcheck";
 import { useView } from "@/lib/api";
 import { usePage } from "@/lib/page";
 import { paragraphs } from "@/lib/paragraphs";
@@ -30,8 +30,8 @@ export default function FactChecks() {
   const { lang } = usePage();
   const t = factText[lang];
   const { facts } = useView("site.facts", { lang });
-  const [kind, setKind] = useState<ReleaseKind | "">("");
-  const list = facts.filter((f) => !kind || f.kind === kind);
+  const [kind, setKind] = useState<"" | "result" | "info">("");
+  const list = facts.filter((f) => !kind || (f.kind === "info") === (kind === "info"));
   return (
     <>
       <SiteMeta title={t.nav} description={t.lead} />
@@ -42,7 +42,7 @@ export default function FactChecks() {
           <h2 className="font-display text-3xl font-semibold md:text-4xl">{t.latest}</h2>
           {facts.length > 0 && (
             <div role="group" aria-label={t.latest} className="flex flex-wrap gap-2">
-              {(["", ...releaseKinds] as const).map((k) => (
+              {(["", "result", "info"] as const).map((k) => (
                 <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`min-h-11 rounded-full px-5 text-[15px] font-semibold transition ${kind === k ? "bg-teal-800 text-white" : "bg-white ring-1 ring-line hover:bg-teal-50"}`}>
                   {k ? t.kinds[k] : t.all}
                 </button>

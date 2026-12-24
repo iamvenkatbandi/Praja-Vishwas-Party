@@ -9,7 +9,7 @@ export interface FactCard {
   kind: ReleaseKind;
   media: Media;
   verdict: Verdict;
-  refNo: string;
+  refNo: string; // empty until the release is saved
   date: string; // YYYY-MM-DD
   title: string;
   claim: string;
@@ -189,14 +189,14 @@ export function brush(ctx: Ctx, f: FactCard, lang: Lang, mark: HTMLImageElement)
     text(ctx, title, left, base, size, "#fff", { weight, family });
     text(ctx, sub, left, base + a.actualBoundingBoxDescent + gap + b.actualBoundingBoxAscent, 22, "rgba(255,255,255,.85)", { weight: 600, max: room });
     text(ctx, f.refNo, right, y - 5, 24, GOLD, { weight: 700, align: "right" });
-    text(ctx, day(f.date, lang), right, y + 29, 21, "rgba(255,255,255,.85)", { weight: 500, align: "right" });
+    text(ctx, day(f.date, lang), right, y + (f.refNo ? 29 : 8), 21, "rgba(255,255,255,.85)", { weight: 500, align: "right" });
   };
   const topBar = (x: number, right: number, y: number, dark: boolean) => {
     emblem(x, y, 36);
     text(ctx, "PRAJA VISHWAS", x + 90, y - 2, 25, dark ? "#fff" : c.teal700, { weight: 700, spacing: 3 });
     text(ctx, t.card.wing, x + 90, y + 28, 21, dark ? "rgba(255,255,255,.75)" : c.muted, { weight: 500 });
     text(ctx, f.refNo, right, y - 2, 23, dark ? GOLD : c.teal700, { weight: 700, align: "right", spacing: 1 });
-    text(ctx, day(f.date, lang), right, y + 28, 21, dark ? "rgba(255,255,255,.75)" : c.muted, { weight: 500, align: "right" });
+    text(ctx, day(f.date, lang), right, y + (f.refNo ? 28 : 8), 21, dark ? "rgba(255,255,255,.75)" : c.muted, { weight: 500, align: "right" });
   };
   /** The sources on one line; `stacked` puts the word "Sources" above them, for narrow columns. */
   const sourceLine = (x: number, y: number, w: number, label: string, color: string, stacked = false) => {
