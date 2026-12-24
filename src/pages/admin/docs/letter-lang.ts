@@ -99,16 +99,19 @@ export const labelsFor = (lang: Lang) => labels[lang];
 export const addressBook: { label: string; en: string; te: string }[] = [
   {
     label: "Chief Electoral Officer, Andhra Pradesh",
-    en: "The Chief Electoral Officer\nAndhra Pradesh\nA.P. Secretariat, Velagapudi\nAmaravati",
-    te: "ముఖ్య ఎన్నికల అధికారి గారు\nఆంధ్రప్రదేశ్\nఆం.ప్ర. సచివాలయం, వెలగపూడి\nఅమరావతి",
+    // From a document on ceoandhra.nic.in (its contact page could not be opened), checked 24 Dec 2026.
+    en: "The Chief Electoral Officer\nAndhra Pradesh\nGround Floor, 5th Building, A.P. Secretariat\nVelagapudi, Amaravati 522238",
+    te: "ముఖ్య ఎన్నికల అధికారి గారు\nఆంధ్రప్రదేశ్\nగ్రౌండ్ ఫ్లోర్, 5వ భవనం, ఆం.ప్ర. సచివాలయం\nవెలగపూడి, అమరావతి 522238",
   },
   {
     label: "Chief Electoral Officer, Telangana",
-    en: "The Chief Electoral Officer\nTelangana\nBRKR Bhavan, Tank Bund Road\nHyderabad",
-    te: "ముఖ్య ఎన్నికల అధికారి గారు\nతెలంగాణ\nబి.ఆర్.కె.ఆర్. భవన్, ట్యాంక్ బండ్ రోడ్\nహైదరాబాద్",
+    // ceotelangana.nic.in/ContactUs.html, checked 24 Dec 2026.
+    en: "The Chief Electoral Officer\nTelangana\n9th Floor, B.R.K.R. Building, Adarsh Nagar\nHyderabad 500063",
+    te: "ముఖ్య ఎన్నికల అధికారి గారు\nతెలంగాణ\n9వ అంతస్తు, బి.ఆర్.కె.ఆర్. భవనం, ఆదర్శ్ నగర్\nహైదరాబాద్ 500063",
   },
   {
     label: "Secretary, Election Commission of India",
+    // eci.gov.in contact page, checked 24 Dec 2026.
     en: "The Secretary\nElection Commission of India\nNirvachan Sadan, Ashoka Road\nNew Delhi 110001",
     te: "కార్యదర్శి గారు\nభారత ఎన్నికల సంఘం\nనిర్వాచన్ సదన్, అశోకా రోడ్\nన్యూ ఢిల్లీ 110001",
   },
