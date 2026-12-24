@@ -3,6 +3,7 @@ import { mobileSchema, memberSchema, messageSchema, grievanceSchema } from "@/li
 import { sendOtp, verifyOtp, checkMobile, smsOn } from "../otp";
 import { broughtInBy, memberByCode } from "../referrals";
 import { tx, read, now, newId, referralCode, audit, type Member, type MemberKind, type GrievanceStatus } from "../db";
+import { joinOptional } from "../content";
 import { addPhoto, photoIn, photosOn } from "../photos";
 import { addVolunteerApp, fillVolunteerApps } from "../volunteers";
 
@@ -71,7 +72,8 @@ function formToObject(fd: FormData) {
 export async function submitMemberAction(_: FormResult | null, fd: FormData): Promise<FormResult> {
   // Without SMS codes, fewer sign-ups are allowed from one connection.
   if (await limited("member", smsOn() ? 20 : 6, 60 * 60 * 1000)) return { ok: false, error: "rate" };
-  const parsed = memberSchema.safeParse(formToObject(fd));
+  const optional = await read((db) => joinOptional(db.settings));
+  const parsed = memberSchema(optional).safeParse(formToObject(fd));
   if (!parsed.success) return { ok: false, ...firstError(parsed.error.issues) };
   const v = parsed.data;
   const mob = await checkMobile(v.mobile, v.token);
@@ -79,7 +81,7 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
 
   const photo = fd.get("photo") ? photoIn(fd) : undefined;
   if (photo === null) return { ok: false, error: "photo", field: "photo" };
-  if (!photo && (await photosOn())) return { ok: false, error: "photo", field: "photo" };
+  if (!photo && !optional.includes("photo") && (await photosOn())) return { ok: false, error: "photo", field: "photo" };
   if (photo && fd.get("consentPhoto") !== "on") return { ok: false, error: "photoConsent", field: "photo" };
 
   const kind = v.kind as MemberKind;

@@ -1,5 +1,6 @@
 import en from "@/content/en";
 import te from "@/content/te";
+import { isJoinBox, type JoinBox } from "@/lib/join-boxes";
 import { paragraphs } from "@/lib/paragraphs";
 import { read, type Post, type PartyEvent, type SiteSettings } from "./db";
 
@@ -7,6 +8,9 @@ import { read, type Post, type PartyEvent, type SiteSettings } from "./db";
 export async function getSettings(): Promise<SiteSettings> {
   return read((db) => db.settings || {}).catch(() => ({}));
 }
+
+/** Boxes of the Join and Volunteer forms that may be left empty. */
+export const joinOptional = (s: SiteSettings | undefined): JoinBox[] => (s?.joinOptional || []).filter(isJoinBox);
 
 export async function publishedEvents(): Promise<PartyEvent[]> {
   return read((db) => db.events.filter((e) => e.status !== "draft").sort((a, b) => a.startsAt.localeCompare(b.startsAt))).catch(() => []);
