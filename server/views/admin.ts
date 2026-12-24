@@ -7,6 +7,7 @@ import { mayEdit } from "../actions/committees";
 import { unreadTotal, staffOf, team } from "../chat";
 import { pathOf, seedBaseUnits, subtreeIds, unitLabels, childTypes } from "../org";
 import { fillVolunteerApps, withoutApp } from "../volunteers";
+import { currentProfiles, profileOfMember } from "../skills";
 import { byCode, broughtInBy } from "../referrals";
 import { notFound, redirect } from "../http";
 import type { Me } from "@/lib/roles";
@@ -76,6 +77,7 @@ export const adminViews = {
       pending: db.members.filter((m) => m.status === "pending").length,
       msgs: db.messages.filter((m) => m.status === "new").length,
       grv: db.grievances.filter((g) => g.status === "new" && inScope(u, g)).length,
+      skills: currentProfiles(db).filter((p) => p.status === "new" && inScope(u, p)).length,
       vols: db.volunteerApps.filter((a) => a.status === "new" && inScope(u, a)).length,
     }));
     const chatUnread = await unreadTotal(u).catch(() => 0);
@@ -197,6 +199,7 @@ export const adminViews = {
       },
       card: cardOf(m),
       volunteerApp: can.manageVolunteers(u) ? db.volunteerApps.filter((a) => a.memberId === m.id && inScope(u, a)).map((a) => ({ id: a.id, refNo: a.refNo }))[0] : undefined,
+      skillsProfile: can.seeSkills(u) ? profileOfMember(db, m.id, (p) => inScope(u, p)) : undefined,
       referredBy: referrerOut(u, byCode(db.members), m),
       // Counts everyone; names only the people in the viewer's area.
       referred: broughtInBy(db.members, m).length,

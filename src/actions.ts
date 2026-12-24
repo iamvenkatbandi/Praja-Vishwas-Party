@@ -17,6 +17,7 @@ export const submitGrievanceAction = a("submitGrievanceAction");
 export const lookupGrievanceAction = a("lookupGrievanceAction");
 export const lookupReferralAction = a("lookupReferralAction");
 export const submitAppFormAction = a("submitAppFormAction");
+export const submitSkillsAction = a("submitSkillsAction");
 
 // Control room
 export const loginAction = a("loginAction");
@@ -40,6 +41,10 @@ export const addSubmissionNote = a("addSubmissionNote");
 export const setVolunteerAppStatus = a("setVolunteerAppStatus");
 export const addVolunteerAppNote = a("addVolunteerAppNote");
 export const acceptVolunteer = a("acceptVolunteer");
+export const setSkillsStatus = a("setSkillsStatus");
+export const addSkillsNote = a("addSkillsNote");
+export const linkSkillsMember = a("linkSkillsMember");
+export const deleteSkillsProfile = a("deleteSkillsProfile");
 export const saveEvent = a("saveEvent");
 export const assignTask = a("assignTask");
 export const setTaskStatus = a("setTaskStatus");

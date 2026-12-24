@@ -325,6 +325,46 @@ export interface ChatMessage {
   at: string;
 }
 
+/* ---------- Skills and experience form ---------- */
+/** One filled skills and experience form (/skills). Lists hold keys from src/content/skills.ts. */
+export interface SkillsProfile {
+  id: string;
+  refNo: string; // SKL-00001
+  group: "leader" | "member" | "karyakarta";
+  name: string;
+  mobile: string;
+  mobileVerified: boolean;
+  /** The membership number the person typed, whether or not it matches. */
+  typedMemberNo?: string;
+  /** The member this form belongs to. Set only when number and mobile match, or when the team confirmed it. */
+  memberId?: string;
+  email?: string;
+  age: string;
+  state: string;
+  district: string;
+  constituency?: string;
+  mandal?: string;
+  village?: string;
+  position?: string;
+  education?: string;
+  occupation?: string;
+  languages: string[];
+  skills: string[];
+  otherSkills?: string;
+  interests: string[];
+  years: string;
+  areas: string[];
+  details?: string;
+  abilities: string[];
+  hours: string;
+  consentAt: string;
+  updates: boolean;
+  status: "new" | "reviewed";
+  notes: { at: string; by: string; text: string }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 /* ---------- Application forms built in the control room ---------- */
 export type FormFieldType = "text" | "textarea" | "email" | "phone" | "number" | "date" | "url" | "select" | "radio" | "checkboxes";
 
@@ -368,6 +408,8 @@ export interface AppSubmission {
   source?: "online" | "paper";
   /** What the applicant agreed to, printed on the PDF. Missing = the standard text of the application forms. */
   declaration?: string;
+  /** Printed as a skills and experience form: other headings, and no selection boxes. */
+  skillsForm?: boolean;
   /** Staff member who typed in a paper application. */
   enteredBy?: string;
   status: "new" | "reviewed" | "shortlisted" | "selected" | "rejected";

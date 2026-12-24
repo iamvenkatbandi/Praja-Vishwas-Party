@@ -165,7 +165,7 @@ function parts(ctx: CanvasRenderingContext2D) {
   const declarationText = "I confirm that the details given in this application are true and complete, and I agree that Praja Vishwas Party may use them to review my application and to contact me.";
 
   /** The declaration box. Filled: ticked, with when it was agreed. Blank: an empty box and lines to sign. */
-  const declaration = (filled: { note: string; name: string; text?: string } | null): Group[] => {
+  const declaration = (filled: { note: string; name: string; text?: string; who?: string } | null): Group[] => {
     const decl = measure(filled?.text || declarationText, `400 38px ${SANS}`, WIDTH - PAD * 2 - 110);
     const dh = decl.length * 54 + PAD * 2 + (filled ? 110 : 190);
     return [withHeading("Declaration", row(dh, (g, y) => {
@@ -180,7 +180,7 @@ function parts(ctx: CanvasRenderingContext2D) {
           if (filled.name) {
             g.textAlign = "right";
             g.fillStyle = c.ink;
-            g.fillText(`Applicant: ${filled.name}`, LEFT + WIDTH - PAD, by);
+            g.fillText(`${filled.who || "Applicant"}: ${filled.name}`, LEFT + WIDTH - PAD, by);
             g.textAlign = "left";
           }
           return;
@@ -227,9 +227,9 @@ function applicationFlow(ctx: CanvasRenderingContext2D, s: AppSubmission): Group
   const p = parts(ctx);
   const paper = s.source === "paper";
   const groups: Group[] = [
-    p.titleBand(s.formTitle),
-    p.metaBoxes([["Application No.", s.refNo], ["Date received", when(s.createdAt)], ["Received through", paper ? "Paper form" : "Party website"]]),
-    p.section("Applicant's details"),
+    p.titleBand(s.formTitle, s.skillsForm ? "INFORMATION FORM" : undefined),
+    p.metaBoxes([[s.skillsForm ? "Form No." : "Application No.", s.refNo], ["Date received", when(s.createdAt)], ["Received through", paper ? "Paper form" : "Party website"]]),
+    p.section(s.skillsForm ? "Details" : "Applicant's details"),
   ];
   const ansW = WIDTH - LABEL_W - PAD * 2;
   s.answers.forEach((a, i) => {
@@ -267,7 +267,7 @@ function applicationFlow(ctx: CanvasRenderingContext2D, s: AppSubmission): Group
   const note = paper
     ? `Signed on the paper form${s.enteredBy ? ` · entered by ${s.enteredBy}` : ""} on ${when(s.consentAt)}`
     : `Agreed online on ${when(s.consentAt)}`;
-  groups.push(...p.declaration({ note, name, text: s.declaration }), ...p.officeUse());
+  groups.push(...p.declaration({ note, name, text: s.declaration, who: s.skillsForm ? "Name" : undefined }), ...(s.skillsForm ? [] : p.officeUse()));
   return groups;
 }
 

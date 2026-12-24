@@ -380,7 +380,7 @@ const en = {
   },
   privacy: {
     title: "Privacy notice",
-    updated: "Last updated 15 December 2026",
+    updated: "Last updated 24 December 2026",
   },
   footer: {
     tagline: "Honest government that delivers for every citizen, from the village to Delhi.",
