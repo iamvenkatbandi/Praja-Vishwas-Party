@@ -4,6 +4,7 @@ import { action } from "@/lib/api";
 /* The browser side of every server action (see server/actions). Same names, same arguments. */
 
 export type { ErrorKey, FormResult, GrievanceLookup, ReferralLookup } from "@server/actions/public";
+export type { PhotoResult, StaffPhotoResult } from "@server/actions/photos";
 export type { SaveLetterResult } from "@server/actions/letters";
 
 const a = <K extends keyof Actions>(name: K) => action<Actions[K]>(name);
@@ -16,6 +17,7 @@ export const submitMessageAction = a("submitMessageAction");
 export const submitGrievanceAction = a("submitGrievanceAction");
 export const lookupGrievanceAction = a("lookupGrievanceAction");
 export const lookupReferralAction = a("lookupReferralAction");
+export const submitPhotoAction = a("submitPhotoAction");
 export const submitAppFormAction = a("submitAppFormAction");
 export const submitSkillsAction = a("submitSkillsAction");
 
@@ -29,6 +31,8 @@ export const decideMember = a("decideMember");
 export const reopenMember = a("reopenMember");
 export const markTold = a("markTold");
 export const saveVerifyRule = a("saveVerifyRule");
+export const staffAddPhoto = a("staffAddPhoto");
+export const decidePhoto = a("decidePhoto");
 export const setFounderStage = a("setFounderStage");
 export const addMemberNote = a("addMemberNote");
 export const setMessageStatus = a("setMessageStatus");

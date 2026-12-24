@@ -36,6 +36,7 @@ export function reviewer(u: AdminUser, db: DB) {
       // Only names people of the viewer's own area.
       duplicates: same.map((x) => ({ id: inScope(u, x) ? x.id : undefined, name: inScope(u, x) ? x.name : undefined, memberNo: x.memberNo, status: x.status, sameEpic: !!m.epic && x.epic === m.epic })),
       canContact: contact,
+      photo: m.photo, photoNew: m.photoNew,
       reason: m.status === "needs_info" || m.status === "rejected" ? reasonText(m) : "",
       statusReasons: m.statusReasons, statusAsk: m.statusAsk,
       decidedBy: m.verifiedBy, decidedAt: m.verifiedAt,

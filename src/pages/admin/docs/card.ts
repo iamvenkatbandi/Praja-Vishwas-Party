@@ -19,6 +19,8 @@ export interface CardData {
   joined: string; // ISO date
   kind: string[];
   status: string;
+  /** The checked photo. Without one the card shows the initials. */
+  photoId?: string;
 }
 
 const stateNames: Record<string, string> = { AP: "Andhra Pradesh", TG: "Telangana", OTHER: "Other" };
@@ -59,7 +61,7 @@ function drawQr(ctx: CanvasRenderingContext2D, text: string, x: number, y: numbe
       if (qr.isDark(r, col)) ctx.fillRect(x + pad + col * cell, y + pad + r * cell, Math.ceil(cell * 100) / 100 + 0.4, Math.ceil(cell * 100) / 100 + 0.4);
 }
 
-function drawCard(ctx: CanvasRenderingContext2D, d: CardData, mark: HTMLImageElement) {
+function drawCard(ctx: CanvasRenderingContext2D, d: CardData, mark: HTMLImageElement, photo?: HTMLImageElement) {
   const W = CARD_W;
   const H = CARD_H;
   // Background: deep teal with the party mark faded in.
@@ -103,7 +105,7 @@ function drawCard(ctx: CanvasRenderingContext2D, d: CardData, mark: HTMLImageEle
   ctx.fillStyle = c.gold500;
   ctx.fillRect(40, 162, W - 80, 3);
 
-  // Initials in a gold ring.
+  // Photo, or initials, in a gold ring.
   const ax = 122;
   const ay = 292;
   ctx.beginPath();
@@ -114,12 +116,19 @@ function drawCard(ctx: CanvasRenderingContext2D, d: CardData, mark: HTMLImageEle
   ctx.arc(ax, ay, 69, 0, Math.PI * 2);
   ctx.fillStyle = c.teal600;
   ctx.fill();
-  ctx.fillStyle = "#fff";
-  ctx.font = `700 58px ${SERIF}`;
   ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(initials(d.name), ax, ay + 3);
-  ctx.textBaseline = "alphabetic";
+  if (photo) {
+    ctx.save();
+    ctx.clip();
+    ctx.drawImage(photo, ax - 69, ay - 69, 138, 138);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = "#fff";
+    ctx.font = `700 58px ${SERIF}`;
+    ctx.textBaseline = "middle";
+    ctx.fillText(initials(d.name), ax, ay + 3);
+    ctx.textBaseline = "alphabetic";
+  }
 
   // Member type under the picture.
   const k = kindLabel(d.kind);
@@ -208,15 +217,16 @@ function watermark(ctx: CanvasRenderingContext2D, text: string, color = "rgba(25
 }
 
 /** Draws the card on a canvas. scale 1 = 300 dots per inch. */
-export async function renderCard(d: CardData, scale = 1, target?: HTMLCanvasElement) {
+export async function renderCard(d: CardData, scale = 1) {
   await ensureFonts();
   const mark = await loadImage("/brand/mark.png");
-  const canvas = target ?? document.createElement("canvas");
+  const photo = d.photoId ? await loadImage(`/api/admin/photos/${d.photoId}`) : undefined;
+  const canvas = document.createElement("canvas");
   canvas.width = Math.round(CARD_W * scale);
   canvas.height = Math.round(CARD_H * scale);
   const ctx = canvas.getContext("2d")!;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  drawCard(ctx, d, mark);
+  drawCard(ctx, d, mark, photo);
   return canvas;
 }
 

@@ -23,6 +23,14 @@ export interface VerifyEvent {
   note?: string;
 }
 
+/** A member's photo. The picture itself is kept apart, see server/photos.ts. */
+export interface MemberPhoto {
+  id: string;
+  at: string;
+  /** Who accepted or added it. */
+  by?: string;
+}
+
 export interface Member {
   id: string;
   memberNo: string;
@@ -45,7 +53,11 @@ export interface Member {
   hours?: string;
   referredBy?: string;
   referralCode: string;
-  consent: { membership: string; updates: string | null; publicListing: string | null };
+  consent: { membership: string; updates: string | null; publicListing: string | null; photo?: string | null };
+  /** The photo the team has checked, used on the membership card. */
+  photo?: MemberPhoto;
+  /** A photo sent from the website that waits for a check. */
+  photoNew?: MemberPhoto;
   status: VerifyStatus;
   statusNote?: string;
   verifiedBy?: string;

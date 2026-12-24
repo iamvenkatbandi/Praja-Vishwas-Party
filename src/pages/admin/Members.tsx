@@ -13,11 +13,12 @@ export default function Members() {
   const state = sp.get("state") || "";
   const status = sp.get("status") || "";
   const kind = sp.get("kind") || "";
+  const photo = sp.get("photo") || "";
   const page = Math.max(1, Number(sp.get("page")) || 1);
-  const data = useView("admin.members", { q, state, status, kind, page: String(page) });
+  const data = useView("admin.members", { q, state, status, kind, photo, page: String(page) });
   if (!data.allowed) return <PageHead title="Members" sub="Your role does not include members." />;
   const { rows, total, pageSize: PAGE } = data;
-  const qs = (p: number) => `?${new URLSearchParams({ q, state, status, kind, page: String(p) }).toString()}`;
+  const qs = (p: number) => `?${new URLSearchParams({ q, state, status, kind, photo, page: String(p) }).toString()}`;
   return (
     <div className="pb-8">
       <AdminTitle title="Members" />
@@ -44,6 +45,12 @@ export default function Members() {
           <option value="member">Members</option>
           <option value="founder">Founding members</option>
           <option value="volunteer">Volunteers</option>
+        </select>
+        <select name="photo" defaultValue={photo} aria-label="Photo" className={input}>
+          <option value="">With or without photo</option>
+          <option value="yes">Has a photo</option>
+          <option value="new">New photo to check</option>
+          <option value="none">No photo</option>
         </select>
         <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Filter</button>
       </Form>

@@ -3,12 +3,13 @@ import { mobileSchema, memberSchema, messageSchema, grievanceSchema } from "@/li
 import { sendOtp, verifyOtp, checkMobile, smsOn } from "../otp";
 import { broughtInBy, memberByCode } from "../referrals";
 import { tx, read, now, newId, referralCode, audit, type Member, type MemberKind, type GrievanceStatus } from "../db";
+import { addPhoto, photoIn, photosOn } from "../photos";
 import { addVolunteerApp, fillVolunteerApps } from "../volunteers";
 
 export type ErrorKey =
   | "generic" | "name" | "mobile" | "otp" | "otpFirst" | "age" | "state" | "district"
   | "epic" | "consent" | "duplicate" | "rate" | "message"
-  | "grievance" | "category" | "notFound" | "closed" | "required" | "invalid" | "referral" | "memberMatch" | "email" | "contactWay";
+  | "grievance" | "category" | "notFound" | "closed" | "required" | "invalid" | "referral" | "memberMatch" | "email" | "contactWay" | "photo" | "photoConsent" | "photoOff";
 
 const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "message", "grievance", "category", "notFound", "email", "contactWay"];
 
@@ -50,7 +51,8 @@ export async function verifyOtpAction(rawMobile: string, code: string) {
 }
 
 export type FormResult =
-  | { ok: true; ref: string; referral?: string; application?: string }
+  /** photo: whether the photo sent along was kept. Missing when there was none. */
+  | { ok: true; ref: string; referral?: string; application?: string; photo?: boolean }
   | { ok: false; error: ErrorKey; field?: string };
 
 function formToObject(fd: FormData) {
@@ -75,8 +77,13 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
   const mob = await checkMobile(v.mobile, v.token);
   if (!mob.ok) return { ok: false, error: "otpFirst", field: "mobile" };
 
+  const photo = fd.get("photo") ? photoIn(fd) : undefined;
+  if (photo === null) return { ok: false, error: "photo", field: "photo" };
+  if (photo && fd.get("consentPhoto") !== "on") return { ok: false, error: "photoConsent", field: "photo" };
+
   const kind = v.kind as MemberKind;
-  return tx((db) => {
+  let memberId = ""; // set only when we know the record belongs to the person sending the form
+  const result = await tx((db): FormResult => {
     const existing = db.members.find((m) => m.mobile === v.mobile);
     const t = now();
     const referrer = memberByCode(db.members, v.ref);
@@ -95,6 +102,7 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
         audit(db, { actor: "public", action: `${kind}.duplicate`, target: existing.memberNo });
         return { ok: false, error: "duplicate", field: "mobile" };
       }
+      memberId = existing.id;
       existing.mobileVerified = true;
       if (!existing.kind.includes(kind)) existing.kind.push(kind);
       if (kind === "volunteer") {
@@ -142,10 +150,15 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
       updatedAt: t,
     };
     db.members.push(member);
+    memberId = member.id;
     const app = kind === "volunteer" ? addVolunteerApp(db, sent, member, t, true) : undefined;
     audit(db, { actor: "public", action: `${kind}.create`, target: memberNo, detail: referrer && `referred by ${referrer.memberNo}` });
     return { ok: true, ref: memberNo, referral: code, application: app?.refNo };
   });
+  if (!result.ok || !photo) return result;
+  // The registration stands even if the photo cannot be kept; the thank-you page then says how to send it again.
+  const kept = !!memberId && (await photosOn()) && (await addPhoto(memberId, photo, () => true).catch((e) => (console.error("member photo", e), false)));
+  return { ...result, photo: kept };
 }
 
 export async function submitMessageAction(_: FormResult | null, fd: FormData): Promise<FormResult> {

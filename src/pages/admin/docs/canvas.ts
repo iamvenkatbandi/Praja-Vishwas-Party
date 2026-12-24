@@ -55,7 +55,10 @@ export function loadImage(src: string) {
     p = new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error(`Could not load ${src}`));
+      img.onerror = () => {
+        images.delete(src); // so that the next try loads it again
+        reject(new Error(`Could not load ${src}`));
+      };
       img.src = src;
     });
     images.set(src, p);
