@@ -30,7 +30,7 @@ const en = {
     lead: "A new, governance-first party starting in Andhra Pradesh and Telangana. Join as a member or a volunteer and build it with us.",
     ctaJoin: "Become a member",
     ctaVolunteer: "Volunteer with us",
-    trust: ["Free to join", "Verified by mobile OTP", "Your data stays in India"],
+    trust: ["Free to join", "Every member checked by our team", "Your data stays in India"],
     issuesKicker: "Our three promises",
     issuesTitle: "We will be measured on three things.",
     issuesLead: "Every plan comes with a target and a public scorecard, so you can judge us by results, not speeches.",
@@ -353,7 +353,7 @@ const en = {
     bearersTitle: "Office bearers",
     bearersText: "Office bearers will be listed here as they are appointed.",
     verifyTitle: "How we verify members",
-    verifyText: "Every member verifies their mobile with a one-time code. Coordinators check voter ID numbers by hand against the Election Commission's electoral roll. We never ask for Aadhaar numbers.",
+    verifyText: "Our team confirms every member's mobile number and details, and checks that nobody is registered twice. Voter ID numbers are checked by hand against the Election Commission's electoral roll. We never ask for Aadhaar numbers.",
     conductTitle: "Code of conduct",
     conduct: [
       "No abuse, threats or hate speech, online or offline.",

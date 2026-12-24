@@ -8,6 +8,8 @@ import { unreadTotal, staffOf, team } from "../chat";
 import { pathOf, seedBaseUnits, subtreeIds, unitLabels, childTypes } from "../org";
 import { fillVolunteerApps, withoutApp } from "../volunteers";
 import { byCode, broughtInBy } from "../referrals";
+import { reviewer } from "../verification";
+import { needsTelling } from "@/lib/verification";
 import { notFound, redirect } from "../http";
 import type { Me } from "@/lib/roles";
 
@@ -73,7 +75,7 @@ export const adminViews = {
   "admin.panel": async () => {
     const u = await requireAdmin();
     const counts = await read((db) => ({
-      pending: db.members.filter((m) => m.status === "pending").length,
+      pending: db.members.filter((m) => m.status === "pending" && inScope(u, m)).length,
       msgs: db.messages.filter((m) => m.status === "new").length,
       grv: db.grievances.filter((g) => g.status === "new" && inScope(u, g)).length,
       vols: db.volunteerApps.filter((a) => a.status === "new" && inScope(u, a)).length,
@@ -193,9 +195,9 @@ export const adminViews = {
         mobile: mask(m.mobile, u),
         email: m.email && mask(m.email, u),
         epic: m.epic && mask(m.epic, u),
-        epicForCheck: can.verify(u) ? m.epic : undefined,
       },
       card: cardOf(m),
+      review: can.verify(u) ? reviewer(u, db)(db.members.find((x) => x.id === m.id) || m) : null,
       volunteerApp: can.manageVolunteers(u) ? db.volunteerApps.filter((a) => a.memberId === m.id && inScope(u, a)).map((a) => ({ id: a.id, refNo: a.refNo }))[0] : undefined,
       referredBy: referrerOut(u, byCode(db.members), m),
       // Counts everyone; names only the people in the viewer's area.
@@ -213,13 +215,30 @@ export const adminViews = {
     }));
   },
 
-  "admin.verification": async () => {
+  /** The verification desk: people to check, people we wait for, and the latest decisions. */
+  "admin.verification": async (q: URLSearchParams) => {
     const u = await requireAdmin(["founder", "state_coordinator", "district_coordinator", "verification_officer"]);
-    const { queue, codes } = await read((db) => ({
-      queue: db.members.filter((m) => inScope(u, m) && (m.status === "pending" || m.status === "needs_info")).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-      codes: byCode(db.members),
-    }));
-    return { queue: queue.map((m) => ({ ...memberRow(u, m), referredBy: referrerOut(u, codes, m), dob: m.dob, epic: m.epic, statusNote: m.statusNote, mobileVerified: m.mobileVerified })) };
+    const LIMIT = 100;
+    const tab = (["waiting", "decided"] as const).find((t) => t === q.get("tab")) || ("check" as const);
+    return read((db) => {
+      const mine = db.members.filter((m) => inScope(u, m));
+      const lists = {
+        check: mine.filter((m) => m.status === "pending").sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+        waiting: mine.filter((m) => m.status === "needs_info").sort((a, b) => (a.verifiedAt || "").localeCompare(b.verifiedAt || "")),
+        // People who have not been told yet come first.
+        decided: mine
+          .filter((m) => m.status === "verified" || m.status === "rejected")
+          .sort((a, b) => Number(needsTelling(b)) - Number(needsTelling(a)) || (b.verifiedAt || "").localeCompare(a.verifiedAt || "")),
+      };
+      const codes = byCode(db.members);
+      const review = reviewer(u, db);
+      return {
+        tab,
+        counts: { check: lists.check.length, waiting: lists.waiting.length, decided: lists.decided.length, untold: lists.decided.filter(needsTelling).length },
+        rows: lists[tab].slice(0, LIMIT).map((m) => ({ ...memberRow(u, m), since: m.status === "pending" ? m.createdAt : m.verifiedAt || m.createdAt, referredBy: referrerOut(u, codes, m), review: review(m) })),
+        voterIdRequired: !!db.settings?.voterIdRequired,
+      };
+    });
   },
 
   "admin.audit": async () => {
