@@ -6,7 +6,9 @@ import { can } from "@/lib/roles";
 import { states } from "@/lib/places";
 import { setMemberStatus, addMemberNote, setFounderStage, assignMemberUnit, makeFounder } from "@/actions";
 import MembershipCard from "./docs/MembershipCard";
-import { Badge, Card, PageHead, btn, input, fmtDate, MobileStatus } from "./ui";
+import { inviteLink, whatsappShare } from "@/lib/referral";
+import { CopyLink } from "./formParts";
+import { Badge, Card, PageHead, ReferredBy, btn, input, secondary, fmtDate, MobileStatus } from "./ui";
 
 const founderStages = [
   ["registered", "Registered"],
@@ -16,10 +18,16 @@ const founderStages = [
   ["accepted", "Accepted (verified on roll)"],
 ] as const;
 
+/** The WhatsApp message that sends a member their own link, in the language they chose. */
+const linkMessage = (m: { name: string; language: string; referralCode: string }) =>
+  m.language === "te"
+    ? `నమస్కారం ${m.name} గారు, ఇది ప్రజా విశ్వాస్ పార్టీలో మీ వ్యక్తిగత రిఫరల్ లింక్. దీన్ని మీ కుటుంబానికి, స్నేహితులకు పంపండి: ${inviteLink(m.referralCode)}`
+    : `Namaste ${m.name}, this is your personal Praja Vishwas Party referral link. Please share it with your family and friends: ${inviteLink(m.referralCode)}`;
+
 export default function MemberPage() {
   const { me: u } = useView("admin.panel");
   const { id } = useParams();
-  const { member: m, card, referred, unitPath, unitChoices } = useView("admin.member", { id });
+  const { member: m, card, referredBy, referred, referredPeople, canMessage, unitPath, unitChoices } = useView("admin.member", { id });
   const row = (k: string, v?: string | number | null) => (
     <div className="grid grid-cols-[150px_1fr] gap-3 py-2 border-b border-line last:border-0">
       <dt className="text-muted">{k}</dt>
@@ -52,10 +60,40 @@ export default function MemberPage() {
               {row("Occupation", m.occupation)}
               {row("Skills", m.skills?.join(", "))}
               {row("Hours a week", m.hours)}
-              {row("Referral code", m.referralCode)}
-              {row("Referred by", m.referredBy)}
-              {row("People they brought in", referred)}
             </dl>
+          </Card>
+          <Card title="Referrals">
+            <dl className="text-sm">
+              <div className="grid grid-cols-[150px_1fr] gap-3 py-2 border-b border-line">
+                <dt className="text-muted">Referred by</dt>
+                <dd><ReferredBy by={referredBy} /></dd>
+              </div>
+              <div className="grid grid-cols-[150px_1fr] gap-3 py-2 border-b border-line">
+                <dt className="text-muted">People they brought in</dt>
+                <dd className="font-medium">{referred}</dd>
+              </div>
+              <div className="grid grid-cols-[150px_1fr] gap-3 py-2">
+                <dt className="text-muted">Their referral link</dt>
+                <dd className="min-w-0">{m.status === "rejected" ? <span className="text-muted">Off, because this person was rejected</span> : <CopyLink url={inviteLink(m.referralCode)} compact />}</dd>
+              </div>
+            </dl>
+            {canMessage && m.status !== "rejected" && (
+              <a href={whatsappShare(linkMessage(m), `91${m.mobile}`)} target="_blank" rel="noopener noreferrer" className={`${btn} ${secondary} mt-3`}>Send them their link on WhatsApp</a>
+            )}
+            {referredPeople.length > 0 && (
+              <ul className="mt-4 max-h-80 divide-y divide-line overflow-y-auto rounded-md border border-line text-sm">
+                {referredPeople.map((p) => (
+                  <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="min-w-0">
+                      <Link href={`/admin/members/${p.id}`} className="font-medium text-teal-800 hover:underline">{p.name}</Link>
+                      <span className="block text-[12px] text-muted">{p.memberNo} · {p.district}</span>
+                    </span>
+                    <Badge value={p.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {referred > referredPeople.length && <p className="mt-2 text-[13px] text-muted">{referred - referredPeople.length} more outside your area.</p>}
           </Card>
           <Card title="Consent">
             <dl className="text-sm">

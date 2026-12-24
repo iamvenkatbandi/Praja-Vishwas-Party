@@ -220,6 +220,21 @@ export function useKeepValuesSubmit(action: (fd: FormData) => void) {
   };
 }
 
+/**
+ * Brings the thank-you message or the first error into view after a form is sent. On a phone the
+ * Submit button is far below both, so without this it looks as if nothing happened.
+ */
+export function useShowResult(state: { ok: boolean } | null) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!state || !ref.current) return;
+    const target = (!state.ok && ref.current.querySelector("[role=alert]")) || ref.current;
+    const top = target.getBoundingClientRect().top + window.scrollY - 120; // clear of the fixed header
+    window.scrollTo({ top, behavior: "smooth" });
+  }, [state]);
+  return ref;
+}
+
 export function Check({ name, children, required }: { name: string; children: ReactNode; required?: boolean }) {
   return (
     <label className="flex gap-3 items-start text-[15px] leading-relaxed cursor-pointer">

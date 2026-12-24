@@ -43,6 +43,7 @@ export default function Footer({ lang, t, foundingOpen, coreTeamOpen }: { lang: 
         {col(t.footer.getInvolved, [
           { href: `/${lang}/join`, label: t.nav.join },
           { href: `/${lang}/volunteer`, label: t.nav.volunteer },
+          { href: `/${lang}/invite`, label: t.invite.kicker },
           ...(foundingOpen ? [{ href: `/${lang}/founding-members`, label: t.home.paths.founder.title }] : []),
           ...(coreTeamOpen ? [{ href: `/${lang}/core-team`, label: t.nav.coreTeam }] : []),
         ])}

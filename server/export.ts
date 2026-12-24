@@ -1,5 +1,6 @@
 import { currentAdmin, can, inScope } from "./auth";
 import { read, tx, audit } from "./db";
+import { byCode, broughtInBy } from "./referrals";
 
 const esc = (v: unknown) => {
   const s = v == null ? "" : String(v);
@@ -14,16 +15,18 @@ export async function GET(req: Request) {
   const state = sp.get("state") || "";
   const status = sp.get("status") || "";
   const kind = sp.get("kind") || "";
-  const rows = await read((db) =>
-    db.members.filter((m) => inScope(u, m) && (!state || m.state === state) && (!status || m.status === status) && (!kind || m.kind.includes(kind as "member"))),
-  );
+  const { rows, all } = await read((db) => ({
+    rows: db.members.filter((m) => inScope(u, m) && (!state || m.state === state) && (!status || m.status === status) && (!kind || m.kind.includes(kind as "member"))),
+    all: db.members,
+  }));
+  const codes = byCode(all);
   await tx((db) => audit(db, { actor: u.email, action: "members.export", detail: `${rows.length} rows; state=${state} status=${status} kind=${kind}` }));
-  const header = ["member_no", "name", "mobile", "state", "district", "constituency", "village", "epic", "type", "status", "updates_consent", "joined"];
+  const header = ["member_no", "name", "mobile", "state", "district", "constituency", "village", "epic", "type", "status", "updates_consent", "joined", "referred_by", "people_brought_in"];
   const lines = [
     `# Exported by ${u.name} (${u.email}) at ${new Date().toISOString()}. Confidential: party use only.`,
     header.join(","),
     ...rows.map((m) =>
-      [m.memberNo, m.name, m.mobile, m.state, m.district, m.constituency, m.village, m.epic, m.kind.join("|"), m.status, m.consent.updates ? "yes" : "no", m.createdAt].map(esc).join(","),
+      [m.memberNo, m.name, m.mobile, m.state, m.district, m.constituency, m.village, m.epic, m.kind.join("|"), m.status, m.consent.updates ? "yes" : "no", m.createdAt, codes.get(m.referredBy || "")?.memberNo, broughtInBy(all, m).length].map(esc).join(","),
     ),
   ];
   return new Response(lines.join("\n"), {
