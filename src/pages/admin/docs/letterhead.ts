@@ -27,6 +27,8 @@ export interface LetterText {
   to?: string;
   subject?: string;
   body?: string;
+  /** Lines of the body printed in bold, such as the part names of a press release. */
+  headings?: string[];
   closing?: string;
   signName?: string;
   signTitle?: string;
@@ -67,7 +69,14 @@ function flow(ctx: CanvasRenderingContext2D, l: LetterText): Group[] {
   const paras = (l.body || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   paras.forEach((p, i) => {
     // Each body line is its own group, so a paragraph can run on to the next page.
-    lines(p, BODY).forEach((line, j) => groups.push({ gap: j === 0 ? (i === 0 ? 50 : 34) : 0, lines: [line] }));
+    const printed = p.split("\n").flatMap((x) => (l.headings?.includes(x) ? lines(x, BOLD, LH, c.teal900).map((y) => ({ ...y, heading: true })) : lines(x, BODY).map((y) => ({ ...y, heading: false }))));
+    // A heading stays on the same page as the line under it.
+    for (let j = 0; j < printed.length; j++) {
+      const gap = j === 0 ? (i === 0 ? 50 : 34) : 0;
+      const block = [printed[j]];
+      while (printed[j].heading && j + 1 < printed.length) block.push(printed[++j]);
+      groups.push({ gap, keep: block.length > 1, lines: block });
+    }
   });
   if (l.kind === "appointment" && l.table) {
     const rows = tableLines(ctx, l.table);

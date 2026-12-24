@@ -11,7 +11,7 @@ a single-page app in the browser, with one small server function (`/api`) for th
 
 **Public website** (`/te/...` and `/en/...`, Telugu is the default)
 
-- Home, About, Our ideas, News, Events, Transparency, Contact
+- Home, About, Our ideas, News, Fact check, Events, Transparency, Contact
 - Join (free membership), Volunteer
 - Report a problem: public grievance form with a ticket number and a status check
 - Privacy notice and Terms (drafts, to be checked by a lawyer)
@@ -38,10 +38,11 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | Membership card | Preview the card design and any member's own card, with a QR code that opens the website's membership check (/verify/MEMBER-NO); download a PNG for WhatsApp or a print PDF once the member is verified |
 | Letterheads | Write a letter, or an appointment order with an adjustable table of people and positions, on the party letterhead with a live A4 preview, save it with a reference number (PVP/2026/0001), download the PDF; every saved letter is kept and can be downloaded again |
 | Video studio | Founder only. Type a Telugu script, get a Telugu voice (or record your own), and make a captioned video with the masked presenter, the studio man or your own footage. The video is put together in the browser, so it costs nothing; see "Video studio" below |
+| Fact check desk | Write a checked claim, an answer to false or misleading news, or plain information, in Telugu and English, with its proof. A fact checker sends it for approval; the founder or a state coordinator publishes it on /fact-check. Makes ready-to-share pictures (upright and wide), one design each for a newspaper clipping, forwarded message, video, audio, press meet and photograph (backgrounds in public/factcheck, made in Blender), and, once the original clipping, photo, video or audio is uploaded, the same with the original in the frame (`docs/evidence.ts`); a video or audio comes out as an MP4 that plays it (`docs/original.ts`, all in the browser, at most 5 minutes; the original is never sent or stored), and a press release on the Fact Check Wing letterhead. Drafts carry a DRAFT mark |
 | News | Write, preview, publish, change and delete news posts, with headings, bold, lists and links |
 | Website content | Change the notice bar and the message on the home page without a developer |
 
-Roles: Founder, State coordinator, District coordinator, Verification officer, Recruitment panel.
+Roles: Founder, State coordinator, District coordinator, Verification officer, Recruitment panel, Fact checker (only the fact check desk and the team room).
 Each person only sees their own state or district. Verification officers see masked phone and voter ID numbers.
 
 ## Run it on your computer

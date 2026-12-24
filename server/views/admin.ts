@@ -85,6 +85,7 @@ export const adminViews = {
       grv: db.grievances.filter((g) => g.status === "new" && inScope(u, g)).length,
       skills: currentProfiles(db).filter((p) => p.status === "new" && inScope(u, p)).length,
       vols: db.volunteerApps.filter((a) => a.status === "new" && inScope(u, a)).length,
+      facts: can.approveFacts(u) ? db.factChecks.filter((f) => f.status === "ready").length : 0,
     }));
     const chatUnread = await unreadTotal(u).catch(() => 0);
     return { me: me(u), roleLabel: roleLabels[u.role], counts, chatUnread };

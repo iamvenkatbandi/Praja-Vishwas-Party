@@ -368,7 +368,7 @@ const en = {
     lead: "Questions, ideas, media requests or a problem in your area. We read every message.",
     message: "Your message",
     topic: "Topic",
-    topics: { general: "General question", media: "Media", idea: "An idea for the party", problem: "A problem in my area", data: "My personal data" },
+    topics: { general: "General question", media: "Media", idea: "An idea for the party", problem: "A problem in my area", factcheck: "News to fact-check, or a correction", data: "My personal data" },
     successTitle: "Message received.",
     successText: "Thank you. We reply within 3 working days.",
     officeTitle: "Office",

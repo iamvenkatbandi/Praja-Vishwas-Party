@@ -1,4 +1,5 @@
 /* Record shapes shared by the server and the browser. */
+import type { Media, ReleaseKind, Verdict } from "@/content/factcheck";
 
 export type MemberKind = "member" | "founder" | "volunteer";
 export type VerifyStatus = "pending" | "verified" | "needs_info" | "rejected";
@@ -126,7 +127,7 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: "founder" | "state_coordinator" | "district_coordinator" | "verification_officer" | "recruitment_panel";
+  role: "founder" | "state_coordinator" | "district_coordinator" | "verification_officer" | "recruitment_panel" | "fact_checker";
   scopeState?: string;
   scopeDistrict?: string;
   passwordHash: string;
@@ -489,4 +490,40 @@ export interface VolunteerApplication extends AppSubmission {
   /** Used only if the person was already a member: added to their record when the team accepts them as a volunteer. */
   skills?: string[];
   hours?: string;
+}
+
+/* ---------- Fact Check Wing ---------- */
+/** draft = being written; ready = waiting for a party leader to approve; published = on the website. */
+export type FactStatus = "draft" | "ready" | "published";
+
+/** The parts of a release that the person writes. An empty language shows the other one in its place. */
+export interface FactFields {
+  kind: ReleaseKind;
+  media: Media; // what was checked; not shown for plain information
+  verdict: Verdict; // not shown for plain information
+  title: Bilingual;
+  claim: Bilingual;
+  truth: Bilingual; // the short answer, also on the picture
+  points: Bilingual; // information: one fact on each line
+  body: Bilingual; // the full explanation, like a news post
+  seenOn: Bilingual;
+  sources: { te: string; en: string; url: string }[];
+  date: string; // YYYY-MM-DD
+  /** What was corrected after publishing. Shown on the page. */
+  correction: Bilingual;
+  /** For the team only: never sent to the website. */
+  claimUrl: string;
+  notes: string;
+}
+
+export interface FactCheck extends FactFields {
+  id: string;
+  refNo: string; // FC-00001, also the address of its page
+  status: FactStatus;
+  correctedAt?: string;
+  createdBy: string;
+  approvedBy?: string;
+  publishedAt?: string;
+  createdAt: string;
+  updatedAt: string;
 }

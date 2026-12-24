@@ -21,6 +21,7 @@ export default function TeamForm() {
         <option value="district_coordinator">District coordinator</option>
         <option value="verification_officer">Verification officer</option>
         <option value="recruitment_panel">Recruitment panel</option>
+        <option value="fact_checker">Fact checker</option>
       </select>
       <div className="grid grid-cols-2 gap-2">
         <select name="scopeState" value={st} onChange={(e) => setSt(e.target.value)} className={cls}>

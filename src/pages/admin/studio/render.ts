@@ -30,7 +30,7 @@ const bandOf = (v: Look, H: number) => (labelOf(v) ? Math.ceil(H * 0.1) : 0);
 
 /* ---------- Pictures ---------- */
 
-async function openClip(blob: Blob, width?: number) {
+export async function openClip(blob: Blob, width?: number) {
   const { Input, BlobSource, ALL_FORMATS, CanvasSink } = await import("mediabunny");
   const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
   const track = await input.getPrimaryVideoTrack();
