@@ -1,5 +1,5 @@
-import { factText, type Media } from "@/content/factcheck";
-import { GOLD, brush, day, draftMark, ensureHeadFont, paint, text, type FactCard } from "./factBrush";
+import { factText, type ProofKind } from "@/content/factcheck";
+import { GOLD, brush, draftMark, ensureHeadFont, paint, text, type FactCard } from "./factBrush";
 import { cardSizes, type CardShape } from "./factCard";
 import { colors as c, ensureFonts, loadImage, roundRect } from "./canvas";
 import type { Lang } from "./letter-lang";
@@ -12,15 +12,17 @@ import type { Lang } from "./letter-lang";
 
 /** What the frame holds: a picture (also one frame of a video), or a sound with its loudness from start to end (0 to 1). */
 export type Showing = { kind: "image" | "video"; w: number; h: number } | { kind: "audio"; peaks: number[]; seconds: number };
-type Box = { x: number; y: number; w: number; h: number };
+/** What an original shows at one moment: the picture, and how far the sound has played. */
+export interface Moment { source: CanvasImageSource | null; time: number }
+export type Box = { x: number; y: number; w: number; h: number };
 
-const rad = (deg: number) => (deg * Math.PI) / 180;
+export const rad = (deg: number) => (deg * Math.PI) / 180;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** The frame: paper for a clipping, a white print for a photo, a phone for a message, a screen for video and sound. */
-type Frame = "paper" | "print" | "phone" | "screen";
-const frameOf = (media: Media, kind: Showing["kind"]): Frame => (kind !== "image" ? "screen" : media === "news" ? "paper" : media === "message" ? "phone" : media === "video" ? "screen" : "print");
-const frames: Record<Frame, { edge: number; round: number; turn: number }> = {
+export type Frame = "paper" | "print" | "phone" | "screen";
+export const frameOf = (media: ProofKind, kind: Showing["kind"]): Frame => (kind !== "image" ? "screen" : media === "news" ? "paper" : media === "message" ? "phone" : media === "video" ? "screen" : "print");
+export const frames: Record<Frame, { edge: number; round: number; turn: number }> = {
   paper: { edge: 26, round: 0, turn: -1 },
   print: { edge: 24, round: 0, turn: 1 },
   phone: { edge: 18, round: 30, turn: 0 },
@@ -66,7 +68,7 @@ function tornPath(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.closePath();
 }
 
-function drawFrame(ctx: CanvasRenderingContext2D, kind: Frame, w: number, h: number) {
+export function drawFrame(ctx: CanvasRenderingContext2D, kind: Frame, w: number, h: number) {
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,.6)";
   ctx.shadowBlur = 46;
@@ -99,7 +101,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, kind: Frame, w: number, h: num
 }
 
 /** See-through sticky tape over the corner of a clipping. */
-function tape(ctx: CanvasRenderingContext2D, x: number, y: number, deg: number) {
+export function tape(ctx: CanvasRenderingContext2D, x: number, y: number, deg: number) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rad(deg));
@@ -116,15 +118,17 @@ function tape(ctx: CanvasRenderingContext2D, x: number, y: number, deg: number) 
 }
 
 /** The sound as bars, with the part already played in gold. */
-function drawSound(ctx: CanvasRenderingContext2D, b: Box, s: Extract<Showing, { kind: "audio" }>, time: number) {
+export function drawSound(ctx: CanvasRenderingContext2D, b: Box, s: Extract<Showing, { kind: "audio" }>, time: number) {
   const g = ctx.createRadialGradient(b.x + b.w / 2, b.y + b.h * 0.4, 10, b.x + b.w / 2, b.y + b.h / 2, b.w * 0.62);
   g.addColorStop(0, "#0f5f64");
   g.addColorStop(0.6, "#073338");
   g.addColorStop(1, "#031b1e");
   ctx.fillStyle = g;
   ctx.fillRect(b.x, b.y, b.w, b.h);
-  const pad = 52;
-  const n = Math.max(24, Math.floor((b.w - pad * 2) / 15));
+  // In a small frame everything gets smaller together.
+  const z = Math.min(1, b.w / 620);
+  const pad = 52 * z;
+  const n = Math.max(18, Math.floor((b.w - pad * 2) / Math.max(9, 15 * z)));
   const step = (b.w - pad * 2) / n;
   const mid = b.y + b.h * 0.44;
   const done = s.seconds ? time / s.seconds : 0;
@@ -140,13 +144,13 @@ function drawSound(ctx: CanvasRenderingContext2D, b: Box, s: Extract<Showing, { 
   }
   const px = b.x + pad + (b.w - pad * 2) * Math.min(1, done);
   ctx.fillStyle = "#fff";
-  ctx.fillRect(px - 2, mid - b.h * 0.3, 4, b.h * 0.6);
+  ctx.fillRect(px - 2 * z, mid - b.h * 0.3, 4 * z, b.h * 0.6);
   ctx.beginPath();
-  ctx.arc(px, mid - b.h * 0.3, 9, 0, Math.PI * 2);
+  ctx.arc(px, mid - b.h * 0.3, 9 * z, 0, Math.PI * 2);
   ctx.fill();
-  const y = b.y + b.h - 72;
-  text(ctx, clock(time), b.x + pad, y, 30, GOLD, { weight: 700 });
-  text(ctx, clock(s.seconds), b.x + b.w - pad, y, 30, "rgba(255,255,255,.8)", { weight: 600, align: "right" });
+  const y = b.y + b.h - Math.min(72 * z, b.h * 0.14);
+  text(ctx, clock(time), b.x + pad, y, 30 * z, GOLD, { weight: 700 });
+  text(ctx, clock(s.seconds), b.x + b.w - pad, y, 30 * z, "rgba(255,255,255,.8)", { weight: 600, align: "right" });
 }
 
 /**
@@ -225,15 +229,11 @@ export async function evidence(f: FactCard, lang: Lang, shape: CardShape, showin
   if (prop === "mics" && !(shape === "post" && L.beside)) {
     // Large enough for the stems to run off the top of the picture.
     const size = Math.max(330, frame.y / 0.6);
-    place(ctx, thing, shape === "wide" ? Math.max(640, right - 170) : 690, frame.y - size * 0.2, size);
+    place(ctx, thing, shape === "wide" ? Math.max(640, right - 170) : shape === "story" ? 750 : 690, frame.y - size * 0.2, size);
   }
 
   const head = { post: 88, story: 206, wide: 88 }[shape];
-  b.emblem(M, head, 46);
-  b.big(counter ? t.card.counter : t.card.result, M + 112, head + 8, 62, "#fff", shape === "wide" ? 620 : 500);
-  text(ctx, `PRAJA VISHWAS  ·  ${t.card.wing}`, M + 112, head + 48, 22, "rgba(255,255,255,.82)", { weight: 600, max: 520 });
-  text(ctx, f.refNo, W - M, head - 4, 24, GOLD, { weight: 700, align: "right" });
-  text(ctx, day(f.date, lang), W - M, head + 30, 21, "rgba(255,255,255,.82)", { weight: 500, align: "right" });
+  b.header(M, head, W - M);
   b.tab(t.media[f.media], frame.x + 22, frame.y - 32);
   // Only a little of the plate covers the original, so that captions along its lower edge can still be read.
   b.plate(frame.x + frame.w / 2, low + plateDrop(frame.h), Math.max(450, Math.min(860, frame.w + 40)));
@@ -265,8 +265,8 @@ export async function evidence(f: FactCard, lang: Lang, shape: CardShape, showin
   return {
     canvas: out.canvas,
     cut: b.state.cut,
-    /** Draws the release with this picture in the frame; time is how far the sound has played. */
-    paint(source: CanvasImageSource | null, time = 0) {
+    /** Draws the release with this moment of the original in the frame. */
+    paint([{ source, time }]: Moment[]) {
       const g = out.ctx;
       g.drawImage(under.canvas, 0, 0);
       onFrame(g, () => {

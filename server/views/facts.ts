@@ -23,7 +23,7 @@ function publicFact(f: FactCheck, lang: "te" | "en") {
     points: pick(f.points).split("\n").map((x) => x.trim()).filter(Boolean),
     body: pick(f.body),
     seenOn: pick(f.seenOn),
-    sources: f.sources.map((s) => ({ name: pick(s) || s.url, url: s.url })),
+    sources: f.sources.map((s) => ({ name: pick(s) || s.url, url: s.url, shows: s.shows ? pick(s.shows) : "" })),
     correction: pick(f.correction),
     correctedAt: f.correctedAt,
   };
@@ -67,7 +67,9 @@ export const factViews = {
       const fact = id === "new" ? null : db.factChecks.find((x) => x.id === id);
       if (fact === undefined) notFound();
       const { address, phone, email } = db.settings?.letterhead || {};
-      return { fact, canApprove: can.approveFacts(u), letterhead: { address, phone, email } };
+      // Sources saved before they could say what they show.
+      const full = fact && { ...fact, sources: fact.sources.map((s) => ({ ...s, shows: s.shows ?? { te: "", en: "" } })) };
+      return { fact: full, canApprove: can.approveFacts(u), letterhead: { address, phone, email } };
     });
   },
 };

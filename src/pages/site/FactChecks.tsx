@@ -186,7 +186,7 @@ export function FactCheckPage() {
           <h2 className="font-display text-3xl font-semibold">{t.sources}</h2>
           <ol className="mt-5 list-decimal space-y-3 pl-6 text-lg marker:font-semibold marker:text-teal-700">
             {f.sources.map((s, i) => (
-              <li key={i} className="pl-2">{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="break-words font-semibold text-teal-700 underline">{s.name}</a> : s.name}</li>
+              <li key={i} className="pl-2">{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="break-words font-semibold text-teal-700 underline">{s.name}</a> : s.name}{s.shows && <span className="block text-muted">{s.shows}</span>}</li>
             ))}
           </ol>
         </section>

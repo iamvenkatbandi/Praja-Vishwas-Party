@@ -6,7 +6,7 @@ const tools = [["Heading", Heading2], ["Bold", Bold], ["List", List], ["Link", L
 type Tool = (typeof tools)[number][0];
 
 /** A text box for a news post with buttons for headings, bold, lists and links (see RichText for how they show). */
-export default function BodyEditor({ name, label, defaultValue }: { name: string; label: string; defaultValue: string }) {
+export default function BodyEditor({ name, label, defaultValue, rows = 14 }: { name: string; label: string; defaultValue: string; rows?: number }) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
   const replace = (from: number, to: number, text: string, selectFrom: number, selectTo: number) => {
@@ -61,7 +61,7 @@ export default function BodyEditor({ name, label, defaultValue }: { name: string
             </button>
           ))}
         </div>
-        <textarea ref={ref} id={name} name={name} rows={14} defaultValue={defaultValue} className={cx(input, "block w-full rounded-none border-0 leading-relaxed focus:ring-0")} />
+        <textarea ref={ref} id={name} name={name} rows={rows} defaultValue={defaultValue} className={cx(input, "block w-full rounded-none border-0 leading-relaxed focus:ring-0")} />
       </div>
     </div>
   );

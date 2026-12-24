@@ -166,6 +166,31 @@ export function brush(ctx: Ctx, f: FactCard, lang: Lang, mark: HTMLImageElement)
     ctx.drawImage(mark, x, y - r, r * 2, r * 2);
     ctx.restore();
   };
+  /**
+   * The emblem with the name of the picture beside it and the wing under that. Telugu letters reach well below their
+   * line, so the two lines are placed by their real height.
+   */
+  const header = (x: number, y: number, right: number, max = 620) => {
+    emblem(x, y, 46);
+    const title = t.card[f.kind];
+    const sub = `PRAJA VISHWAS  ·  ${t.card.wing}`;
+    const left = x + 112;
+    const room = Math.min(max, right - left - 190);
+    const [weight, family] = te ? [400, HEAD] : [800, BODY];
+    let size = te ? 58 : 52;
+    ctx.font = `${weight} ${size}px ${family}`;
+    while (size > 24 && ctx.measureText(title).width > room) ctx.font = `${weight} ${(size -= 2)}px ${family}`;
+    const a = ctx.measureText(title);
+    ctx.font = `600 22px ${BODY}`;
+    const b = ctx.measureText(sub);
+    const gap = te ? 13 : 18;
+    const top = y - (a.actualBoundingBoxAscent + a.actualBoundingBoxDescent + gap + b.actualBoundingBoxAscent + b.actualBoundingBoxDescent) / 2;
+    const base = top + a.actualBoundingBoxAscent;
+    text(ctx, title, left, base, size, "#fff", { weight, family });
+    text(ctx, sub, left, base + a.actualBoundingBoxDescent + gap + b.actualBoundingBoxAscent, 22, "rgba(255,255,255,.85)", { weight: 600, max: room });
+    text(ctx, f.refNo, right, y - 5, 24, GOLD, { weight: 700, align: "right" });
+    text(ctx, day(f.date, lang), right, y + 29, 21, "rgba(255,255,255,.85)", { weight: 500, align: "right" });
+  };
   const topBar = (x: number, right: number, y: number, dark: boolean) => {
     emblem(x, y, 36);
     text(ctx, "PRAJA VISHWAS", x + 90, y - 2, 25, dark ? "#fff" : c.teal700, { weight: 700, spacing: 3 });
@@ -186,27 +211,28 @@ export function brush(ctx: Ctx, f: FactCard, lang: Lang, mark: HTMLImageElement)
     ctx.fillRect(x, y, w, h);
   };
   /** A gold tab with the name of what was checked. */
-  const tab = (s: string, x: number, y: number) => {
+  const tab = (s: string, x: number, y: number, fill = GOLD, ink: string = c.teal950) => {
     ctx.font = `700 27px ${BODY}`;
     const w = ctx.measureText(s).width + 48;
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,.45)";
     ctx.shadowBlur = 16;
     ctx.shadowOffsetY = 6;
-    ctx.fillStyle = GOLD;
+    ctx.fillStyle = fill;
     roundRect(ctx, x, y, w, 56, 10);
     ctx.fill();
     ctx.restore();
-    text(ctx, s, x + 24, y + 38, 27, c.teal950, { weight: 700 });
+    text(ctx, s, x + 24, y + 38, 27, ink, { weight: 700 });
+    return w;
   };
   const truthLabel = (x: number, y: number, max: number) => {
     sign(ctx, "tick", x + 28, y, 28, "#1f9d62", "#fff");
     big(t.truth, x + 74, y + 17, 50, GOLD, max - 74);
   };
-  /** The result, on a plate with its middle at x, y. */
-  const plate = (x: number, y: number, maxW: number) => {
-    const color = verdictColors[f.verdict];
-    const word = t.verdicts[f.verdict];
+  /** The result, or another short word, on a plate with its middle at x, y. */
+  const plate = (x: number, y: number, maxW: number, o: { word?: string; color?: string; sign?: "tick"; scale?: number } = {}) => {
+    const { word = t.verdicts[f.verdict], color = verdictColors[f.verdict], scale = 1 } = o;
+    maxW /= scale;
     let z = te ? 116 : 104;
     const fontOf = () => (te ? `400 ${z}px ${HEAD}` : `800 ${z}px ${BODY}`);
     ctx.font = fontOf();
@@ -219,6 +245,7 @@ export function brush(ctx: Ctx, f: FactCard, lang: Lang, mark: HTMLImageElement)
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-0.045);
+    ctx.scale(scale, scale);
     ctx.shadowColor = "rgba(0,0,0,.55)";
     ctx.shadowBlur = 34;
     ctx.shadowOffsetY = 16;
@@ -232,13 +259,13 @@ export function brush(ctx: Ctx, f: FactCard, lang: Lang, mark: HTMLImageElement)
     ctx.fillStyle = g;
     roundRect(ctx, -pw / 2, -ph / 2, pw, ph, 19);
     ctx.fill();
-    sign(ctx, signOf[f.verdict], -pw / 2 + 78, 0, 46, "#fff", color);
+    sign(ctx, o.sign ?? signOf[f.verdict], -pw / 2 + 78, 0, 46, "#fff", color);
     ctx.font = fontOf();
     ctx.fillStyle = "#fff";
     ctx.fillText(word, -pw / 2 + 146, z * (te ? 0.25 : 0.36));
     ctx.restore();
   };
-  return { state, fitted, head, big, emblem, topBar, sourceLine, rect, tab, truthLabel, plate };
+  return { state, fitted, head, big, emblem, header, topBar, sourceLine, rect, tab, truthLabel, plate };
 }
 
 /** Marks a picture that is not published yet. */

@@ -198,7 +198,7 @@ async function draw(f: FactCard, lang: Lang, shape: Exclude<CardShape, "story">,
     plate(px, py, post ? 860 : 760);
 
     if (post) {
-      big(t.card.result, M, 190, 90, "#fff", 700);
+      big(t.card.result, M, 170, 76, "#fff", 700);
       truthLabel(M, 1016, W - M * 2);
       paint(ctx, fitted(ctx, f.truth, W - M * 2, 196, { size: 54, min: 27, weight: 600, lh: te ? 1.46 : 1.3 }), M, 1054, "#fff");
       sourceLine(M, 1302, W - M * 2, GOLD, "rgba(255,255,255,.85)");
@@ -206,7 +206,7 @@ async function draw(f: FactCard, lang: Lang, shape: Exclude<CardShape, "story">,
       const x = 1000;
       const tw2 = W - M - x;
       big(t.card.result, x, 216, 80, "#fff", tw2);
-      rect(x, 246, 96, 6, GOLD);
+      rect(x, 256, 96, 6, GOLD);
       truthLabel(x, 322, tw2);
       paint(ctx, fitted(ctx, f.truth, tw2, 390, { size: 48, min: 26, weight: 600, lh: te ? 1.5 : 1.34 }), x, 366, "#fff");
       rect(x, 798, tw2, 2, "rgba(255,255,255,.2)");
