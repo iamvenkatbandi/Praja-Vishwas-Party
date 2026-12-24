@@ -47,11 +47,9 @@ export default function Committee() {
         actions={<span className={cx("rounded-full border px-3 py-1 text-xs font-semibold", c.status === "suggested" ? "border-gold-400 bg-gold-50 text-gold-600" : c.status === "planned" ? "border-line bg-surface text-muted" : "border-teal-600/30 bg-teal-50 text-teal-800")}>{c.phase && c.status === "planned" ? c.phase : statusLabels[c.status]}</span>}
       />
       <OrgTabs />
-      {unitHead && (
-        <div className="mb-4 rounded-xl border border-line bg-white px-4 py-3">
-          <HeadDownloads label={`${c.kind === "wing" ? "Wing" : "Department"} letterhead (blank)`} head={unitHead} letterhead={letterhead} canOpen={canOpenLetters} />
-        </div>
-      )}
+      <div className="mb-4 rounded-xl border border-line bg-white px-4 py-3">
+        <HeadDownloads label={`${c.kind === "wing" ? "Wing" : c.kind === "department" ? "Department" : "Committee"} letterhead (blank)`} head={unitHead} letterhead={letterhead} canOpen={canOpenLetters} />
+      </div>
 
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_340px]">
         <div className="space-y-6">

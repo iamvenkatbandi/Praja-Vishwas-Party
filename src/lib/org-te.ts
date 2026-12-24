@@ -126,9 +126,15 @@ export function committeeNameTe(c: Committee, unit?: OrgUnit): string {
   return unit ? `${unit.name} ${base}` : base;
 }
 
-/** The header lines of a wing or department's own letterhead. */
+const kindWords: Record<string, [string, string]> = {
+  wing: ["Frontal wing", "అనుబంధ విభాగం"],
+  department: ["Department", "విభాగం"],
+};
+
+/** The heading lines of a wing, department or committee's own letterhead: its name, then what it is. */
 export function unitHead(c: Committee, unit?: OrgUnit): LetterHead {
-  return { kind: "unit", committeeId: c.id, en: [c.name.toUpperCase()], te: [committeeNameTe(c, unit)] };
+  const [en, te] = kindWords[c.kind] ?? ["Committee", "కమిటీ"];
+  return { kind: "unit", committeeId: c.id, en: [c.name, en], te: [committeeNameTe(c, unit), te] };
 }
 
 /** The header lines of an appointed person's own letterhead: their name, then their seat and committee. */

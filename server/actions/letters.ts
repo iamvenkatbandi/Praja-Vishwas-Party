@@ -114,15 +114,16 @@ export interface HeadOption {
 }
 
 /**
- * Letterheads besides the party's own: one for each wing and department (party-wide and local), and a personal one
+ * Letterheads besides the party's own: one for each wing, department and committee (party-wide and local), and a personal one
  * for each person seated in the Party chart, ready as soon as they are seated.
  */
 export function letterHeads(db: DB): HeadOption[] {
   const unitOf = (c: Committee) => (c.unitId ? db.units.find((x) => x.id === c.unitId) : undefined);
+  const group = (c: Committee) => (c.kind === "wing" ? "Wings" : c.kind === "department" ? "Departments" : "Committees");
   const units: HeadOption[] = db.committees
-    .filter((c) => c.kind === "wing" || c.kind === "department")
-    .sort((a, b) => Number(!!a.unitId) - Number(!!b.unitId) || a.order - b.order)
-    .map((c) => ({ id: `unit:${c.id}`, group: c.kind === "wing" ? "Wings" : "Departments", label: c.name, head: unitHead(c, unitOf(c)) }));
+    .slice()
+    .sort((a, b) => ["Wings", "Departments", "Committees"].indexOf(group(a)) - ["Wings", "Departments", "Committees"].indexOf(group(b)) || Number(!!a.unitId) - Number(!!b.unitId) || a.order - b.order)
+    .map((c) => ({ id: `unit:${c.id}`, group: group(c), label: c.name, head: unitHead(c, unitOf(c)) }));
   const people: HeadOption[] = db.committees.flatMap((c) =>
     c.seats
       .filter((seat) => seat.name?.trim())
