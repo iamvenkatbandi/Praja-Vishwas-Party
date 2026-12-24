@@ -9,6 +9,7 @@ import VerifyPanel from "./VerifyPanel";
 import MembershipCard from "./docs/MembershipCard";
 import { inviteLink, whatsappShare } from "@/lib/referral";
 import { CopyLink } from "./formParts";
+import { SkillsCard } from "./Skills";
 import { Badge, Card, PageHead, ReferredBy, btn, input, secondary, fmtDate, MobileStatus } from "./ui";
 
 const founderStages = [
@@ -28,7 +29,7 @@ const linkMessage = (m: { name: string; language: string; referralCode: string }
 export default function MemberPage() {
   const { me: u } = useView("admin.panel");
   const { id } = useParams();
-  const { member: m, card, review, volunteerApp, referredBy, referred, referredPeople, canMessage, unitPath, unitChoices } = useView("admin.member", { id });
+  const { member: m, card, review, volunteerApp, skillsProfile, referredBy, referred, referredPeople, canMessage, unitPath, unitChoices } = useView("admin.member", { id });
   const row = (k: string, v?: string | number | null) => (
     <div className="grid grid-cols-[150px_1fr] gap-3 py-2 border-b border-line last:border-0">
       <dt className="text-muted">{k}</dt>
@@ -132,6 +133,7 @@ export default function MemberPage() {
               <Link href={`/admin/volunteers/applications/${volunteerApp.id}`} className="text-sm font-semibold text-teal-700 underline">Open {volunteerApp.refNo} and its PDF</Link>
             </Card>
           )}
+          {can.seeSkills(u) && <SkillsCard member={m} profile={skillsProfile} canMessage={canMessage} />}
           <Card title="Membership card">
             <MembershipCard card={card} />
           </Card>

@@ -33,6 +33,7 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | Organisation | State → district → constituency → mandal/ward → village → booth, with an in-charge for each unit and booth coverage |
 | Events | Create events in Telugu and English, publish them on the website, staff them with volunteers |
 | Volunteers | Filter volunteers by skill and district, give tasks, track them to done |
+| Skills directory | Answers to the skills and experience form (/skills) that leaders, members and karyakartas fill in: search by skill, interest, ability, experience and area, link a form to the member record, download it as a PDF |
 | Grievance desk | Public complaints with ticket numbers; status, public updates the person can see, internal notes |
 | Membership card | Preview the card design and any member's own card, with a QR code that opens the website's membership check (/verify/MEMBER-NO); download a PNG for WhatsApp or a print PDF once the member is verified |
 | Letterheads | Write a letter, or an appointment order with an adjustable table of people and positions, on the party letterhead with a live A4 preview, save it with a reference number (PVP/2026/0001), download the PDF; every saved letter is kept and can be downloaded again |

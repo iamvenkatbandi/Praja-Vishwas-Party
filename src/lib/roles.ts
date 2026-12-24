@@ -31,6 +31,9 @@ export const can = {
   editChart: (u: U) => u.role === "founder",
   manageEvents: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
   manageVolunteers: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  /** Find people by skill, from the skills and experience forms of their area. */
+  seeSkills: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
+  deleteSkills: (u: U) => u.role === "founder",
   grievances: (u: U) => ["founder", "state_coordinator", "district_coordinator", "verification_officer"].includes(u.role),
   /** Mark a member as a founding member. */
   manageForms: (u: U) => u.role === "founder",

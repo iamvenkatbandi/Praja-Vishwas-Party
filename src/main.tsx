@@ -22,6 +22,7 @@ import Join from "@/pages/site/Join";
 import News from "@/pages/site/News";
 import Post from "@/pages/site/Post";
 import Privacy from "@/pages/site/Privacy";
+import Skills from "@/pages/site/Skills";
 import Terms from "@/pages/site/Terms";
 import Transparency from "@/pages/site/Transparency";
 import Volunteer from "@/pages/site/Volunteer";
@@ -116,6 +117,8 @@ const router = createBrowserRouter(
           <Route path="volunteers" lazy={admin("Volunteers")} />
           <Route path="volunteers/applications" lazy={admin("VolunteerApplications")} />
           <Route path="volunteers/applications/:id" lazy={admin("VolunteerApplication")} />
+          <Route path="skills" lazy={admin("SkillsDirectory")} />
+          <Route path="skills/:id" lazy={admin("SkillsProfilePage")} />
           <Route path="organisation" lazy={admin("Organisation")} />
           <Route path="organisation/chart" lazy={admin("OrgChart")} />
           <Route path="organisation/committees/:id" lazy={admin("Committee")} />
@@ -147,6 +150,7 @@ const router = createBrowserRouter(
         <Route path="news" element={<News />} />
         <Route path="news/:slug" element={<Post />} />
         <Route path="privacy" element={<Privacy />} />
+        <Route path="skills" element={<Skills />} />
         <Route path="terms" element={<Terms />} />
         <Route path="transparency" element={<Transparency />} />
         <Route path="volunteer" element={<Volunteer />} />

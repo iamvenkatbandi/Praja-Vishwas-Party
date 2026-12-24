@@ -8,6 +8,7 @@ import * as appforms from "./appforms";
 import * as volunteers from "./volunteers";
 import * as letters from "./letters";
 import * as videos from "./videos";
+import * as skills from "./skills";
 import * as verification from "./verification";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
@@ -20,6 +21,11 @@ export const actions = {
   lookupGrievanceAction: publicActions.lookupGrievanceAction,
   lookupReferralAction: publicActions.lookupReferralAction,
   submitAppFormAction: appforms.submitAppFormAction,
+  submitSkillsAction: skills.submitSkillsAction,
+  setSkillsStatus: skills.setSkillsStatus,
+  addSkillsNote: skills.addSkillsNote,
+  linkSkillsMember: skills.linkSkillsMember,
+  deleteSkillsProfile: skills.deleteSkillsProfile,
   saveAppForm: appforms.saveAppForm,
   setAppFormStatus: appforms.setAppFormStatus,
   deleteAppForm: appforms.deleteAppForm,

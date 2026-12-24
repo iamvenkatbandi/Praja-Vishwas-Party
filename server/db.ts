@@ -9,7 +9,7 @@ import crypto from "node:crypto";
  * All callers go through this module, so the swap touches one file.
  */
 
-import type { Member, Application, Message, Otp, AuditEntry, AdminUser, OrgUnit, PartyEvent, VolunteerTask, Grievance, Post, SiteSettings, ChatMessage, Committee, Letter, AppForm, AppSubmission, VideoProject, VolunteerApplication } from "@/lib/types";
+import type { Member, Application, Message, Otp, AuditEntry, AdminUser, OrgUnit, PartyEvent, VolunteerTask, Grievance, Post, SiteSettings, ChatMessage, Committee, Letter, AppForm, AppSubmission, VideoProject, VolunteerApplication, SkillsProfile } from "@/lib/types";
 
 export * from "@/lib/types";
 
@@ -20,7 +20,7 @@ export interface DB {
   otps: Otp[];
   audit: AuditEntry[];
   admins: AdminUser[];
-  counters: { member: number; application: number; grievance?: number; letter?: number; submission?: number; volunteer?: number };
+  counters: { member: number; application: number; grievance?: number; letter?: number; submission?: number; volunteer?: number; skills?: number };
   units: OrgUnit[];
   committees: Committee[];
   events: PartyEvent[];
@@ -32,6 +32,7 @@ export interface DB {
   appForms: AppForm[];
   appSubmissions: AppSubmission[];
   volunteerApps: VolunteerApplication[];
+  skillsProfiles: SkillsProfile[];
   videos: VideoProject[];
   chat: ChatMessage[]; // local file store only; Postgres uses table pvp.chat
 }
@@ -39,7 +40,7 @@ export interface DB {
 const empty = (): DB => ({
   members: [], applications: [], messages: [], otps: [], audit: [], admins: [],
   counters: { member: 0, application: 0, grievance: 0 },
-  units: [], committees: [], events: [], tasks: [], grievances: [], posts: [], letters: [], appForms: [], appSubmissions: [], volunteerApps: [], videos: [], settings: {}, chat: [],
+  units: [], committees: [], events: [], tasks: [], grievances: [], posts: [], letters: [], appForms: [], appSubmissions: [], volunteerApps: [], skillsProfiles: [], videos: [], settings: {}, chat: [],
 });
 const collections = Object.keys(empty()) as (keyof DB)[];
 

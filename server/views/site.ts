@@ -97,6 +97,12 @@ export const siteViews = {
     };
   },
 
+  /** Contact lines printed at the foot of the paper skills form. */
+  "site.skillsPaper": async () => {
+    const { phone, email, address } = (await getSettings()).letterhead || {};
+    return { phone, email, address };
+  },
+
   "site.events": async () => {
     const events = (await publishedEvents()).map((e) => ({
       id: e.id, title: e.title, body: e.body, startsAt: e.startsAt, venue: e.venue,
