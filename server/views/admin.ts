@@ -5,6 +5,7 @@ import { states as places } from "@/lib/places";
 import { mayEdit } from "../actions/committees";
 import { unreadTotal, staffOf, team } from "../chat";
 import { pathOf, seedBaseUnits, subtreeIds, unitLabels, childTypes } from "../org";
+import { fillVolunteerApps, withoutApp } from "../volunteers";
 import { notFound, redirect } from "../http";
 import type { Me } from "@/lib/roles";
 
@@ -26,6 +27,11 @@ function memberRow(u: AdminUser, m: Member) {
 /** What a membership card shows. */
 export function cardOf(m: Member) {
   return { id: m.id, name: m.name, memberNo: m.memberNo, district: m.district, state: m.state, joined: m.createdAt, kind: m.kind, status: m.status };
+}
+
+/** Before showing volunteer applications: gives volunteers from before applications were kept theirs. */
+async function readyVolunteerApps() {
+  if (await read((db) => withoutApp(db).length > 0)) await tx(fillVolunteerApps);
 }
 
 const FOUNDER_SEAT = "pac-founder-seat";
@@ -62,6 +68,7 @@ export const adminViews = {
       apps: db.applications.filter((a) => a.stage === "applied").length,
       msgs: db.messages.filter((m) => m.status === "new").length,
       grv: db.grievances.filter((g) => g.status === "new" && inScope(u, g)).length,
+      vols: db.volunteerApps.filter((a) => a.status === "new" && inScope(u, a)).length,
     }));
     const chatUnread = await unreadTotal(u).catch(() => 0);
     return { me: me(u), roleLabel: roleLabels[u.role], counts, chatUnread };
@@ -138,6 +145,7 @@ export const adminViews = {
         epicForCheck: can.verify(u) ? m.epic : undefined,
       },
       card: cardOf(m),
+      volunteerApp: can.manageVolunteers(u) ? db.volunteerApps.filter((a) => a.memberId === m.id && inScope(u, a)).map((a) => ({ id: a.id, refNo: a.refNo }))[0] : undefined,
       referred: db.members.filter((x) => x.referredBy === m.referralCode).length,
       unitPath: pathOf(db.units, m.unitId).map((x) => x.name).join(" / "),
       unitChoices: db.units
@@ -260,7 +268,9 @@ export const adminViews = {
     if (!can.manageVolunteers(u)) redirect("/admin");
     const skill = str(q, "skill");
     const district = str(q, "district");
-    const { vols, tasks, events } = await read((db) => ({
+    await readyVolunteerApps();
+    const { vols, tasks, events, apps } = await read((db) => ({
+      apps: db.volunteerApps.filter((a) => inScope(u, a)).length,
       vols: db.members.filter((m) => m.kind.includes("volunteer") && inScope(u, m)),
       tasks: db.tasks.filter((t) => inScope(u, t)),
       events: db.events.filter((e) => inScope(u, e) && e.status !== "cancelled"),
@@ -268,6 +278,7 @@ export const adminViews = {
     const list = vols.filter((v) => (!skill || v.skills?.includes(skill)) && (!district || v.district === district));
     const open = tasks.filter((t) => t.status === "assigned" || t.status === "accepted").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return {
+      apps,
       total: vols.length,
       districts: [...new Set(vols.map((v) => v.district))].sort(),
       list: list.map((v) => {
@@ -282,6 +293,34 @@ export const adminViews = {
       doneCount: tasks.filter((t) => t.status === "done").length,
       events: events.map((e) => ({ id: e.id, title: e.title.en })),
     };
+  },
+
+  /** Every volunteer application of the person's area, for the list and the PDFs. */
+  "admin.volunteerApps": async () => {
+    const u = await requireAdmin();
+    if (!can.manageVolunteers(u)) redirect("/admin");
+    await readyVolunteerApps();
+    return read((db) => ({
+      submissions: db.volunteerApps.filter((a) => inScope(u, a)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      letterhead: db.settings?.letterhead || {},
+    }));
+  },
+
+  "admin.volunteerApp": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.manageVolunteers(u)) redirect("/admin");
+    const id = str(q, "id");
+    const app = await read((db) => db.volunteerApps.find((x) => x.id === id));
+    if (!app || !inScope(u, app)) notFound();
+    await tx((db) => audit(db, { actor: u.email, action: "volunteerapp.view", target: app.refNo }));
+    return read((db) => {
+      const m = db.members.find((x) => x.id === app.memberId);
+      return {
+        submission: app,
+        member: m && inScope(u, m) ? { id: m.id, name: m.name, memberNo: m.memberNo, mobile: mask(m.mobile, u), mobileVerified: m.mobileVerified, volunteer: m.kind.includes("volunteer") } : null,
+        letterhead: db.settings?.letterhead || {},
+      };
+    });
   },
 
   "admin.organisation": async (q: URLSearchParams) => {

@@ -6,7 +6,8 @@ import { can } from "@/lib/roles";
 import en from "@/content/en";
 import TaskList from "./TaskList";
 import { assignTask } from "@/actions";
-import { Card, PageHead, btn, input } from "./ui";
+import { FileText } from "lucide-react";
+import { Card, PageHead, btn, input, primary } from "./ui";
 
 const skillNames = en.forms.skillList as Record<string, string>;
 const hourNames = en.forms.hoursList as Record<string, string>;
@@ -16,11 +17,11 @@ export default function Volunteers() {
   const [sp] = useSearchParams();
   const skill = sp.get("skill") || "";
   const district = sp.get("district") || "";
-  const { total, districts, list, open, doneCount: done, events } = useView("admin.volunteers", { skill, district });
+  const { apps, total, districts, list, open, doneCount: done, events } = useView("admin.volunteers", { skill, district });
   return (
     <div className="pb-8">
       <AdminTitle title="Volunteers" />
-      <PageHead title="Volunteers" sub={`${total} volunteers · ${open.length} open tasks · ${done} tasks done`} />
+      <PageHead title="Volunteers" sub={`${total} volunteers · ${open.length} open tasks · ${done} tasks done`} actions={<Link href="/admin/volunteers/applications" className={`${btn} ${primary}`}><FileText className="size-4" />Applications and PDFs ({apps})</Link>} />
       <div className="grid xl:grid-cols-[1fr_420px] gap-6 items-start">
         <div className="space-y-6">
           <Form className="flex flex-wrap gap-2">
