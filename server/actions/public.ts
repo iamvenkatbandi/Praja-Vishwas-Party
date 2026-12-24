@@ -7,9 +7,9 @@ import { tx, read, now, newId, referralCode, audit, type MemberKind, type Grieva
 export type ErrorKey =
   | "generic" | "name" | "mobile" | "otp" | "otpFirst" | "age" | "state" | "district"
   | "epic" | "consent" | "duplicate" | "rate" | "message"
-  | "grievance" | "category" | "notFound" | "closed" | "required" | "invalid" | "referral" | "memberMatch";
+  | "grievance" | "category" | "notFound" | "closed" | "required" | "invalid" | "referral" | "memberMatch" | "email" | "contactWay";
 
-const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "message", "grievance", "category", "notFound"];
+const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "message", "grievance", "category", "notFound", "email", "contactWay"];
 
 function firstError(issues: { message: string; path: PropertyKey[] }[]): { error: ErrorKey; field?: string } {
   const i = issues[0];

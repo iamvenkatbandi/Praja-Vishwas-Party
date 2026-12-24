@@ -1,3 +1,4 @@
+import { mergePosts } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee } from "../db";
 import { areaCommitteeName, expandSeats, localWingKeys, partyCommittees } from "@/lib/org-plan";
@@ -507,7 +508,7 @@ export const adminViews = {
   "admin.content": async () => {
     const u = await requireAdmin();
     if (!can.editContent(u)) redirect("/admin");
-    return read((db) => ({ posts: [...db.posts].sort((a, b) => b.date.localeCompare(a.date)), settings: db.settings || {} }));
+    return read((db) => ({ posts: mergePosts(db), settings: db.settings || {} }));
   },
 
   "admin.post": async (q: URLSearchParams) => {
@@ -515,7 +516,7 @@ export const adminViews = {
     if (!can.editContent(u)) redirect("/admin");
     const id = str(q, "id");
     if (id === "new") return { post: null };
-    const p = await read((db) => db.posts.find((x) => x.id === id));
+    const p = await read((db) => mergePosts(db).find((x) => x.id === id));
     if (!p) notFound();
     return { post: p };
   },

@@ -13,6 +13,7 @@ export default function News() {
       <PageHero kicker={t.news.kicker} title={t.news.title} lead={t.news.lead} />
       <Container className="py-20 grid lg:grid-cols-[1.4fr_0.6fr] gap-10 items-start">
         <div className="space-y-5">
+          {posts.length === 0 && <p className="rounded-3xl bg-white ring-1 ring-line p-8 text-lg text-muted">{t.news.empty}</p>}
           {posts.map((p) => (
             <Link key={p.slug} href={`/${lang}/news/${p.slug}`} className="group block rounded-3xl bg-white ring-1 ring-line p-8 hover:ring-teal-600/40 hover:shadow-lg transition">
               <div className="flex items-center gap-3 text-[13px]">

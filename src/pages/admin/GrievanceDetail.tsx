@@ -46,7 +46,7 @@ export default function GrievanceDetail() {
         </div>
         <Card title="Update">
           <div className="mb-4"><Badge value={grvBadge[g.status]} label={statusLabel[g.status]} /></div>
-          <form action={updateGrievance} className="space-y-3">
+          <form key={g.updatedAt} action={updateGrievance} className="space-y-3">
             <input type="hidden" name="id" value={g.id} />
             <label className="block text-sm font-semibold">Status
               <select name="status" defaultValue={g.status} className={`${input} w-full mt-1 font-normal`}>

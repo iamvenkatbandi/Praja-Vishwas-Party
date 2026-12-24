@@ -191,26 +191,30 @@ export default function Home() {
             ))}
           </dl>
 
-          <div className="mt-24 flex items-end justify-between gap-6 flex-wrap">
-            <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">{t.home.newsTitle}</h2>
-            <Link href={`/${lang}/news`} className="font-semibold text-teal-700 hover:underline">
-              {t.home.allNews} →
-            </Link>
-          </div>
-          <div className="mt-10 grid md:grid-cols-2 gap-6">
-            {posts.map((p) => (
-              <Link key={p.slug} href={`/${lang}/news/${p.slug}`} className="group rounded-3xl bg-white ring-1 ring-line p-8 hover:ring-teal-600/40 hover:shadow-lg transition">
-                <div className="flex items-center gap-3 text-[13px]">
-                  <span className="rounded-full bg-gold-100 text-gold-600 px-3 py-1 font-semibold">{p.tag}</span>
-                  <time dateTime={p.date} className="text-muted">
-                    {new Date(p.date).toLocaleDateString(lang === "te" ? "te-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" })}
-                  </time>
-                </div>
-                <h3 className="font-display mt-5 text-2xl font-semibold group-hover:text-teal-700 transition">{p.title}</h3>
-                <p className="mt-3 text-muted leading-relaxed">{p.excerpt}</p>
-              </Link>
-            ))}
-          </div>
+          {posts.length > 0 && (
+            <>
+              <div className="mt-24 flex items-end justify-between gap-6 flex-wrap">
+                <h2 className="font-display text-4xl md:text-5xl font-semibold tracking-tight">{t.home.newsTitle}</h2>
+                <Link href={`/${lang}/news`} className="font-semibold text-teal-700 hover:underline">
+                  {t.home.allNews} →
+                </Link>
+              </div>
+              <div className="mt-10 grid md:grid-cols-2 gap-6">
+                {posts.map((p) => (
+                  <Link key={p.slug} href={`/${lang}/news/${p.slug}`} className="group rounded-3xl bg-white ring-1 ring-line p-8 hover:ring-teal-600/40 hover:shadow-lg transition">
+                    <div className="flex items-center gap-3 text-[13px]">
+                      <span className="rounded-full bg-gold-100 text-gold-600 px-3 py-1 font-semibold">{p.tag}</span>
+                      <time dateTime={p.date} className="text-muted">
+                        {new Date(p.date).toLocaleDateString(lang === "te" ? "te-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" })}
+                      </time>
+                    </div>
+                    <h3 className="font-display mt-5 text-2xl font-semibold group-hover:text-teal-700 transition">{p.title}</h3>
+                    <p className="mt-3 text-muted leading-relaxed">{p.excerpt}</p>
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
         </Container>
       </section>
 

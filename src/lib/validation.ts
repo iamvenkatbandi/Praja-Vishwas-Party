@@ -56,12 +56,17 @@ export const memberSchema = z
 
 export const messageSchema = z.object({
   name: text(120).refine((s) => s.length >= 2, "name"),
-  mobile: z.union([z.literal(""), mobileSchema]).optional(),
-  email: z.union([z.literal(""), z.string().trim().email().max(160)]).optional(),
+  mobile: z
+    .string()
+    .trim()
+    .default("")
+    .refine((s) => s === "" || mobileSchema.safeParse(s).success, "mobile")
+    .transform((s) => (s === "" ? "" : mobileSchema.parse(s))),
+  email: z.string().trim().max(160, "email").default("").refine((s) => s === "" || z.email().safeParse(s).success, "email"),
   topic: z.enum(["general", "media", "idea", "problem", "data"]),
   body: text(4000).refine((s) => s.length >= 5, "message"),
   website: z.string().max(0).optional(),
-});
+}).refine((v) => v.mobile || v.email, { path: ["mobile"], message: "contactWay" }); // Without either, nobody could reply.
 
 export const grievanceCategories = ["water", "roads", "power", "pension", "ration", "health", "education", "land", "jobs", "police", "corruption", "other"] as const;
 
