@@ -73,3 +73,5 @@ export const saveLetterhead = a("saveLetterhead");
 export const saveVideo = a("saveVideo");
 export const deleteVideo = a("deleteVideo");
 export const recordVideoExport = a("recordVideoExport");
+export const saveFactCheck = a("saveFactCheck");
+export const deleteFactCheck = a("deleteFactCheck");

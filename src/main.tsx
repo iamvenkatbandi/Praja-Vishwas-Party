@@ -15,6 +15,7 @@ import About from "@/pages/site/About";
 import Contact from "@/pages/site/Contact";
 import ApplyForm from "@/pages/site/ApplyForm";
 import Events from "@/pages/site/Events";
+import FactChecks, { FactCheckPage } from "@/pages/site/FactChecks";
 import Grievance from "@/pages/site/Grievance";
 import Ideas from "@/pages/site/Ideas";
 import Invite from "@/pages/site/Invite";
@@ -122,6 +123,8 @@ const router = createBrowserRouter(
           <Route path="organisation" lazy={admin("Organisation")} />
           <Route path="organisation/chart" lazy={admin("OrgChart")} />
           <Route path="organisation/committees/:id" lazy={admin("Committee")} />
+          <Route path="fact-checks" lazy={admin("FactChecks")} />
+          <Route path="fact-checks/:id" lazy={admin("FactCheckEdit")} />
           <Route path="news" lazy={admin("News")} />
           <Route path="news/:id" lazy={admin("EditPost")} />
           <Route path="website-content" lazy={admin("WebsiteContent")} />
@@ -142,6 +145,8 @@ const router = createBrowserRouter(
         <Route path="contact" element={<Contact />} />
         <Route path="apply/:slug" element={<ApplyForm />} />
         <Route path="events" element={<Events />} />
+        <Route path="fact-check" element={<FactChecks />} />
+        <Route path="fact-check/:ref" element={<FactCheckPage />} />
         <Route path="grievance" element={<Grievance />} />
         <Route path="ideas" element={<Ideas />} />
         <Route path="join" element={<Join />} />

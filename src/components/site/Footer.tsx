@@ -2,6 +2,7 @@ import Link from "@/components/Link";
 import Image from "@/components/Image";
 import type { Dict } from "@/content/en";
 import { skillsText } from "@/content/skills";
+import { factText } from "@/content/factcheck";
 import type { Locale } from "@/lib/locales";
 
 export default function Footer({ lang, t }: { lang: Locale; t: Dict }) {
@@ -38,6 +39,7 @@ export default function Footer({ lang, t }: { lang: Locale; t: Dict }) {
           { href: `/${lang}/about`, label: t.nav.about },
           { href: `/${lang}/ideas`, label: t.nav.ideas },
           { href: `/${lang}/news`, label: t.nav.news },
+          { href: `/${lang}/fact-check`, label: factText[lang].nav },
           { href: `/${lang}/events`, label: t.nav.events },
           { href: `/${lang}/grievance`, label: t.nav.grievance },
         ])}

@@ -1,6 +1,7 @@
 import Link from "@/components/Link";
 import Image from "@/components/Image";
 import type { Dict } from "@/content/en";
+import { factText } from "@/content/factcheck";
 import type { Locale } from "@/lib/locales";
 import LanguageSwitch from "./LanguageSwitch";
 import MobileMenu from "./MobileMenu";
@@ -10,6 +11,7 @@ export default function Header({ lang, t, notice }: { lang: Locale; t: Dict; not
     { href: `/${lang}/about`, label: t.nav.about },
     { href: `/${lang}/ideas`, label: t.nav.ideas },
     { href: `/${lang}/news`, label: t.nav.news },
+    { href: `/${lang}/fact-check`, label: factText[lang].nav },
     { href: `/${lang}/events`, label: t.nav.events },
     { href: `/${lang}/grievance`, label: t.nav.grievance },
   ];
@@ -33,14 +35,14 @@ export default function Header({ lang, t, notice }: { lang: Locale; t: Dict; not
               <span className="text-[12px] text-teal-700 font-medium">{t.brand.altName}</span>
             </span>
           </Link>
-          <nav aria-label="Main" className="hidden lg:flex items-center gap-7 text-[15px] font-medium text-ink/80">
+          <nav aria-label="Main" className="hidden xl:flex items-center gap-7 whitespace-nowrap text-[15px] font-medium text-ink/80">
             {links.map((l) => (
               <Link key={l.href} href={l.href} className="hover:text-teal-700 transition-colors">
                 {l.label}
               </Link>
             ))}
           </nav>
-          <div className="hidden lg:flex items-center gap-3">
+          <div className="hidden xl:flex items-center gap-3 whitespace-nowrap">
             <Link href={`/${lang}/volunteer`} className="px-4 py-2.5 rounded-full text-[15px] font-semibold text-teal-700 ring-1 ring-teal-600/30 hover:bg-teal-50 transition">
               {t.nav.volunteer}
             </Link>

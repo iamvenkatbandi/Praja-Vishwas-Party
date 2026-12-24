@@ -13,10 +13,11 @@ export const roleLabels: Record<Role, string> = {
   district_coordinator: "District coordinator",
   verification_officer: "Verification officer",
   recruitment_panel: "Recruitment panel",
+  fact_checker: "Fact checker",
 };
 
 export const can = {
-  seeMembers: (u: U) => u.role !== "recruitment_panel",
+  seeMembers: (u: U) => !["recruitment_panel", "fact_checker"].includes(u.role),
   verify: (u: U) => ["founder", "state_coordinator", "district_coordinator", "verification_officer"].includes(u.role),
   seeApplicants: (u: U) => ["founder", "state_coordinator", "recruitment_panel"].includes(u.role),
   export: (u: U) => u.role === "founder",
@@ -25,7 +26,7 @@ export const can = {
   seeMessages: (u: U) => ["founder", "state_coordinator"].includes(u.role),
   fullContact: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
   // Phase 2
-  seeOrg: (u: U) => u.role !== "recruitment_panel",
+  seeOrg: (u: U) => !["recruitment_panel", "fact_checker"].includes(u.role),
   editOrg: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
   /** Party-wide committees in the chart (leadership, independent bodies, departments, wings). */
   editChart: (u: U) => u.role === "founder",
@@ -38,9 +39,13 @@ export const can = {
   /** Mark a member as a founding member. */
   manageForms: (u: U) => u.role === "founder",
   editContent: (u: U) => ["founder", "state_coordinator"].includes(u.role),
+  /** Write fact checks and make their pictures. */
+  factCheck: (u: U) => ["founder", "state_coordinator", "fact_checker"].includes(u.role),
+  /** Approve a fact check for the website, and change or remove a published one. */
+  approveFacts: (u: U) => ["founder", "state_coordinator"].includes(u.role),
   teamRoom: () => true,
   /** Membership card preview and download: anyone who can see members. */
-  memberCards: (u: U) => u.role !== "recruitment_panel",
+  memberCards: (u: U) => !["recruitment_panel", "fact_checker"].includes(u.role),
   /** Write, keep and download letters on the party letterhead. */
   letters: (u: U) => ["founder", "state_coordinator"].includes(u.role),
   /** Write scripts and make videos in the Video studio. */
