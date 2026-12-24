@@ -1,5 +1,6 @@
 import en from "@/content/en";
 import te from "@/content/te";
+import { paragraphs } from "@/lib/paragraphs";
 import { read, type Post, type PartyEvent, type SiteSettings } from "./db";
 
 /** Reads for public pages. Never throw: the site must render even if the database is unreachable. */
@@ -55,6 +56,6 @@ export async function allPosts(lang: "te" | "en"): Promise<PublicPost[]> {
       title: p.title[lang] || p.title[other],
       excerpt: p.excerpt[lang] || p.excerpt[other],
       date: p.date,
-      body: (p.body[lang] || p.body[other]).replace(/\r\n/g, "\n").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean),
+      body: paragraphs(p.body[lang] || p.body[other]),
     }));
 }

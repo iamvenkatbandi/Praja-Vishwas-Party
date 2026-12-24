@@ -1,3 +1,4 @@
+import RichText from "@/components/RichText";
 import Link from "@/components/Link";
 import { useParams } from "react-router";
 import { usePage } from "@/lib/page";
@@ -18,7 +19,7 @@ export default function Post() {
         <h1 className="font-display mt-4 text-4xl md:text-5xl font-semibold tracking-tight text-balance">{p.title}</h1>
         <time dateTime={p.date} className="mt-4 block text-muted">{new Date(p.date).toLocaleDateString(lang === "te" ? "te-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" })}</time>
         <div className="mt-10 space-y-6 text-lg leading-[1.85] text-ink/90">
-          {p.body.map((para, i) => <p key={i} className="whitespace-pre-line">{para}</p>)}
+          <RichText paragraphs={p.body} />
         </div>
       </Container>
     </article>
