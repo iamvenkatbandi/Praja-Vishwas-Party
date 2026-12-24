@@ -165,6 +165,7 @@ export interface CommitteeSeat {
   memberId?: string; // a registered member
   memberNo?: string;
   name?: string; // shown name (member's name, or a person who is not a member yet)
+  letterId?: string; // appointment letter made when this person was put in the seat
 }
 
 export interface Committee {
@@ -290,6 +291,19 @@ export interface LetterTable {
   rows: string[][];
 }
 
+/** Telugu text of a letter. Table cells are shared; only the column names have their own Telugu. */
+export interface LetterTe {
+  title?: string;
+  to?: string;
+  subject?: string;
+  body?: string;
+  after?: string;
+  closing?: string;
+  signName?: string;
+  signTitle?: string;
+  columns?: string[];
+}
+
 export interface Letter {
   id: string;
   /** letter = ordinary letter; appointment = appointment order with a table of people and positions. Missing = letter. */
@@ -298,6 +312,10 @@ export interface Letter {
   title?: string; // heading in the middle of the page, e.g. APPOINTMENT ORDER
   table?: LetterTable;
   after?: string; // text under the table
+  /** The Telugu version. An empty field falls back to the English one when the Telugu PDF is made. */
+  te?: LetterTe;
+  /** Made automatically when someone was put in a Party chart seat. */
+  source?: { committeeId: string; seatId: string };
   date: string; // YYYY-MM-DD
   to: string; // address block, several lines
   subject: string;

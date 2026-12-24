@@ -525,15 +525,24 @@ export const adminViews = {
       const c = db.committees.find((x) => x.id === q.get("id"));
       if (!c) return null;
       const unit = c.unitId ? db.units.find((x) => x.id === c.unitId) : undefined;
-      return { c, unit, path: unit ? pathOf(db.units, unit.id).map((p) => ({ id: p.id, name: p.name })) : [] };
+      const ids = new Set(c.seats.map((x) => x.letterId).filter(Boolean));
+      return {
+        c, unit, path: unit ? pathOf(db.units, unit.id).map((p) => ({ id: p.id, name: p.name })) : [],
+        letters: db.letters.filter((l) => ids.has(l.id)),
+        letterhead: db.settings?.letterhead || {},
+      };
     });
     if (!found) notFound();
-    const { c, unit, path } = found!;
+    const { c, unit, path, letters, letterhead } = found!;
     if (unit && !inScope(u, unit)) redirect("/admin/organisation");
     return {
       committee: { ...committeeCard(c), purpose: c.purpose, seatList: c.seats, unitName: unit?.name, unitType: unit?.type },
       path,
       canEdit: mayEdit(u, c),
+      /** Appointment letters of the people in the seats, so the page can download them. */
+      letters,
+      letterhead,
+      canOpenLetters: can.letters(u),
     };
   },
 

@@ -1,16 +1,22 @@
+import { useState } from "react";
 import { useParams } from "react-router";
-import { X } from "lucide-react";
+import { FileDown, X } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { kindLabels, statusLabels } from "@/lib/org-plan";
-import { addSeat, assignSeat, deleteCommittee, removeSeat, updateCommittee } from "@/actions";
+import { addSeat, assignSeat, deleteCommittee, makeSeatLetter, removeSeat, updateCommittee } from "@/actions";
+import type { Letter, LetterheadDetails } from "@/lib/types";
+import { A4, renderLetter } from "./docs/letterhead";
+import { canvasesToPdf } from "./docs/pdf";
+import { download, fileSafe } from "./docs/canvas";
+import { langNames, type Lang } from "./docs/letter-lang";
 import OrgTabs from "./OrgTabs";
 import { Card, PageHead, StatCard, btn, cx, input, primary, secondary } from "./ui";
 
 export default function Committee() {
   const { id } = useParams();
-  const { committee: c, path, canEdit } = useView("admin.committee", { id });
+  const { committee: c, path, canEdit, letters, letterhead, canOpenLetters } = useView("admin.committee", { id });
   const empty = c.seats - c.filled;
   const anyFilled = c.filled > 0;
 
@@ -69,6 +75,14 @@ export default function Committee() {
                     ) : (
                       <p className="text-sm text-gold-600">Open seat</p>
                     )}
+                    {s.name && (
+                      <SeatLetter
+                        letter={letters.find((l) => l.id === s.letterId)}
+                        letterhead={letterhead}
+                        canOpen={canOpenLetters}
+                        make={canEdit ? { committeeId: c.id, seatId: s.id } : null}
+                      />
+                    )}
                   </div>
                   {canEdit && (
                     <form key={`${s.id}:${s.memberNo || s.name || ""}`} action={assignSeat} className="flex w-full gap-2 sm:w-auto">
@@ -107,6 +121,7 @@ export default function Committee() {
           {canEdit && (
             <p className="text-xs text-muted">
               Type a member number (like PVP-AP-000123) or mobile to link a registered member. A plain name keeps a seat for someone who has not joined yet.
+              Saving a new person makes their appointment letter, ready to download here and kept under Letterheads. Nothing is sent to them.
               Clear the box and save to empty a seat.
             </p>
           )}
@@ -153,5 +168,41 @@ export default function Committee() {
         </aside>
       </div>
     </div>
+  );
+}
+
+/** The appointment letter of the person in a seat: download it, open it under Letterheads, or make one if the seat was filled before letters were automatic. */
+function SeatLetter({ letter, letterhead, canOpen, make }: { letter?: Letter; letterhead: LetterheadDetails; canOpen: boolean; make: { committeeId: string; seatId: string } | null }) {
+  const [busy, setBusy] = useState<Lang | "">("");
+  if (!letter) {
+    if (!make) return null;
+    return (
+      <form action={makeSeatLetter} className="mt-1">
+        <input type="hidden" name="committeeId" value={make.committeeId} />
+        <input type="hidden" name="seatId" value={make.seatId} />
+        <button className="text-xs font-semibold text-teal-700 underline hover:text-teal-900">Make appointment letter</button>
+      </form>
+    );
+  }
+  async function pdf(lang: Lang) {
+    setBusy(lang);
+    try {
+      const pages = await renderLetter(letter!, letterhead, 1, [], lang);
+      const name = `${letter!.refNo} ${letter!.subject}${lang === "te" ? " Telugu" : ""}`;
+      download(await canvasesToPdf(pages, A4.mmW, A4.mmH, name), `${fileSafe(name)}.pdf`);
+    } finally {
+      setBusy("");
+    }
+  }
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+      <span>Appointment letter {letter.refNo}</span>
+      {(["en", "te"] as const).map((lang) => (
+        <button key={lang} type="button" onClick={() => pdf(lang)} disabled={!!busy} className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:text-teal-900 disabled:opacity-50">
+          <FileDown className="size-3.5" /> {busy === lang ? "Preparing…" : `PDF ${langNames[lang]}`}
+        </button>
+      ))}
+      {canOpen && <Link href={`/admin/letterheads?id=${letter.id}`} className="font-semibold text-teal-700 hover:text-teal-900">Open to edit</Link>}
+    </p>
   );
 }

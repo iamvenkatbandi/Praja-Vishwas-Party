@@ -1,5 +1,6 @@
-import type { LetterheadDetails, LetterTable } from "@/lib/types";
-import { SANS, SERIF, TELUGU_SERIF, colors as c, ensureFonts, fmtLongDate, loadImage, markSilhouette, roundRect, wrap } from "./canvas";
+import type { LetterheadDetails, LetterTable, LetterTe } from "@/lib/types";
+import { labelsFor, type Lang } from "./letter-lang";
+import { SANS, SERIF, TELUGU_SERIF, colors as c, ensureFonts, loadImage, markSilhouette, roundRect, wrap } from "./canvas";
 
 /*
  * The party letterhead: A4 at 300 dots per inch (2480 × 3508). Long letters run on to more pages,
@@ -26,7 +27,11 @@ export interface LetterText {
   closing?: string;
   signName?: string;
   signTitle?: string;
+  te?: LetterTe;
 }
+
+/** Fixed words on the page, in the language being drawn. Set by renderLetter before each drawing. */
+let T = labelsFor("en");
 
 /** One line of the page. Text lines are drawn by renderLetter; table rows bring their own paint. A row of a table carries the table's heading row, to repeat it on a new page. */
 export type Line = { text: string; font: string; color?: string; lh: number; right?: string; center?: boolean; paint?: (ctx: CanvasRenderingContext2D, y: number) => void; header?: Line };
@@ -44,7 +49,7 @@ function flow(ctx: CanvasRenderingContext2D, l: LetterText): Group[] {
     return wrap(ctx, text, WIDTH).map((t) => ({ text: t, font, lh, color }));
   };
   if (l.refNo || l.date) {
-    groups.push({ gap: 0, lines: [{ text: l.refNo ? `Ref: ${l.refNo}` : "", right: l.date ? `Date: ${fmtLongDate(l.date)}` : "", font: `600 40px ${SANS}`, lh: LH, color: c.teal900 }] });
+    groups.push({ gap: 0, lines: [{ text: l.refNo ? `${T.ref}: ${l.refNo}` : "", right: l.date ? `${T.date}: ${T.fmtDate(l.date)}` : "", font: `600 40px ${SANS}`, lh: LH, color: c.teal900 }] });
   }
   if (l.kind === "appointment") {
     const title = (l.title || "").trim();
@@ -53,8 +58,8 @@ function flow(ctx: CanvasRenderingContext2D, l: LetterText): Group[] {
       groups.push({ gap: 40, lines: wrap(ctx, title, WIDTH).map((t) => ({ text: t, font: `700 54px ${SERIF}`, lh: 84, color: c.teal900, center: true })) });
     }
   }
-  if (l.to?.trim()) groups.push({ gap: 50, keep: true, lines: [...lines("To,", BODY), ...lines(l.to.trim(), BODY)] });
-  if (l.subject?.trim()) groups.push({ gap: 50, lines: lines(`Subject: ${l.subject.trim()}`, BOLD) });
+  if (l.to?.trim()) groups.push({ gap: 50, keep: true, lines: [...lines(T.to, BODY), ...lines(l.to.trim(), BODY)] });
+  if (l.subject?.trim()) groups.push({ gap: 50, lines: lines(`${T.subject}: ${l.subject.trim()}`, BOLD) });
   const paras = (l.body || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   paras.forEach((p, i) => {
     // Each body line is its own group, so a paragraph can run on to the next page.
@@ -77,7 +82,7 @@ function flow(ctx: CanvasRenderingContext2D, l: LetterText): Group[] {
         { text: "", font: BODY, lh: 170 }, // room to sign
         ...(l.signName?.trim() ? lines(l.signName.trim(), BOLD) : []),
         ...(l.signTitle?.trim() ? lines(l.signTitle.trim(), BODY, LH, c.muted) : []),
-        ...lines("Praja Vishwas Party", BODY, LH, c.muted),
+        ...lines(T.party, BODY, LH, c.muted),
       ],
     });
   }
@@ -93,7 +98,7 @@ const PAD = 18;
 function tableLines(ctx: CanvasRenderingContext2D, t: LetterTable): Line[] {
   // The S.No. column has a fixed width; the others share the rest by their width setting.
   const SERIAL = 140;
-  const cols = [...(t.serial ? [{ label: "S.No.", width: 0 }] : []), ...t.columns];
+  const cols = [...(t.serial ? [{ label: T.serial, width: 0 }] : []), ...t.columns];
   const total = t.columns.reduce((s, x) => s + x.width, 0) || 1;
   const rest = WIDTH - (t.serial ? SERIAL : 0);
   const widths = cols.map((x, i) => (t.serial && i === 0 ? SERIAL : (x.width / total) * rest));
@@ -167,9 +172,8 @@ export function paginate(groups: Group[]): Placed[][] {
   return pages;
 }
 
-export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string, opts: { statusLine?: boolean; websiteLine?: boolean } = {}) {
+export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string, opts: { statusLine?: boolean } = {}) {
   const statusLine = opts.statusLine ?? true;
-  const websiteLine = opts.websiteLine ?? true;
   const W = A4.w;
   const H = A4.h;
   ctx.fillStyle = "#fff";
@@ -207,7 +211,7 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
   if (statusLine) {
     ctx.fillStyle = c.muted;
     ctx.font = `500 34px ${SANS}`;
-    ctx.fillText("Registration pending with the Election Commission of India", tx, 392);
+    ctx.fillText(T.registration, tx, 392);
   }
 
   // Rules under the heading.
@@ -219,13 +223,13 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
   if (page > 1 && refNo) {
     ctx.fillStyle = c.muted;
     ctx.font = `500 34px ${SANS}`;
-    ctx.fillText(`Ref: ${refNo} (continued)`, LEFT, 540);
+    ctx.fillText(`${T.ref}: ${refNo} ${T.continued}`, LEFT, 540);
   }
 
   // Foot: contact lines, page number, flag stripe.
   ctx.fillStyle = c.teal800;
   ctx.fillRect(LEFT, H - 270, WIDTH, 4);
-  const contact = [details.phone && `Phone: ${details.phone}`, details.email && `Email: ${details.email}`, websiteLine && (details.website || "praja-vishwas-party.vercel.app")].filter(Boolean).join("   ·   ");
+  const contact = [details.phone && `${T.phone}: ${details.phone}`, details.email && `${T.email}: ${details.email}`].filter(Boolean).join("   ·   ");
   ctx.textAlign = "center";
   ctx.fillStyle = c.ink;
   ctx.font = `500 34px ${SANS}`;
@@ -244,7 +248,7 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
     ctx.fillStyle = c.muted;
     ctx.font = `500 30px ${SANS}`;
     ctx.textAlign = "right";
-    ctx.fillText(`Page ${page} of ${pages}`, RIGHT, H - 292);
+    ctx.fillText(T.page(page, pages), RIGHT, H - 292);
     ctx.textAlign = "left";
   }
   ctx.fillStyle = c.gold500;
@@ -253,10 +257,31 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
   ctx.fillRect(0, H - 34, W, 34);
 }
 
+/** The letter's text in one language: Telugu fields where written, otherwise the English, with standard phrases put into Telugu. */
+export function inLanguage(l: LetterText, lang: Lang): LetterText {
+  if (lang === "en") return l;
+  const te = l.te || {};
+  const L = labelsFor("te");
+  const pick = (k: Exclude<keyof LetterTe, "columns">) => (te[k]?.trim() ? te[k] : L.known(l[k]));
+  return {
+    ...l,
+    title: pick("title"), to: pick("to"), subject: pick("subject"), body: pick("body"), after: pick("after"),
+    closing: pick("closing"), signName: pick("signName"), signTitle: pick("signTitle"),
+    table: l.table && {
+      ...l.table,
+      columns: l.table.columns.map((col, i) => ({ ...col, label: te.columns?.[i]?.trim() || L.known(col.label) || col.label })),
+      rows: l.table.rows.map((r) => r.map((cell) => L.known(cell) ?? cell)),
+    },
+  };
+}
+
 /** Draws the letter. Returns one canvas per page. scale 1 = 300 dots per inch. */
-export async function renderLetter(letter: LetterText, details: LetterheadDetails, scale = 1, reuse: HTMLCanvasElement[] = []) {
+export async function renderLetter(source: LetterText, details: LetterheadDetails, scale = 1, reuse: HTMLCanvasElement[] = [], lang: Lang = "en") {
   await ensureFonts();
   const mark = await loadImage("/brand/mark.png");
+  // From here on everything is drawn without waiting, so the labels stay those of this language.
+  T = labelsFor(lang);
+  const letter = inLanguage(source, lang);
   const measure = document.createElement("canvas").getContext("2d")!;
   const pages = paginate(flow(measure, letter));
   return pages.map((placed, i) => {

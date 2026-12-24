@@ -1,6 +1,7 @@
 import { tx, audit, now, newId, type AdminUser, type Committee, type CommitteeKind, type CommitteeStatus } from "../db";
 import { requireAdmin, can, inScope } from "../auth";
 import { redirect } from "../http";
+import { makeAppointmentLetter } from "./letters";
 import { areaCommitteeName, areaSeats, expandSeats, partyCommittees } from "@/lib/org-plan";
 
 /*
@@ -119,6 +120,7 @@ export async function assignSeat(fd: FormData) {
     const c = db.committees.find((x) => x.id === id);
     const seat = c?.seats.find((s) => s.id === seatId);
     if (!c || !seat || !mayEdit(u, c)) return;
+    const before = `${seat.memberId || ""}|${seat.name || ""}`;
     const q = raw.toUpperCase().replace(/\s/g, "");
     const m = q ? db.members.find((x) => x.memberNo === q || x.mobile === q.replace(/^\+?91/, "")) : undefined;
     if (m) {
@@ -133,6 +135,23 @@ export async function assignSeat(fd: FormData) {
     } else return; // a number that matches no member
     c.updatedAt = now();
     audit(db, { actor: u.email, action: "committee.seat", target: c.name, detail: `${seat.title}: ${seat.name || "emptied"}` });
+    // A new person in the seat gets an appointment letter, kept with the letters. An emptied seat keeps none.
+    if (!seat.name) seat.letterId = undefined;
+    else if (`${seat.memberId || ""}|${seat.name}` !== before) makeAppointmentLetter(db, u, c, seat);
+  });
+}
+
+/** Appointment letter for someone already in a seat before letters were made automatically. */
+export async function makeSeatLetter(fd: FormData) {
+  const u = await requireAdmin();
+  const id = clean(fd.get("committeeId"), 60);
+  const seatId = clean(fd.get("seatId"), 60);
+  await tx((db) => {
+    const c = db.committees.find((x) => x.id === id);
+    const seat = c?.seats.find((s) => s.id === seatId);
+    if (!c || !seat?.name || !mayEdit(u, c)) return;
+    if (seat.letterId && db.letters.some((l) => l.id === seat.letterId)) return;
+    makeAppointmentLetter(db, u, c, seat);
   });
 }
 

@@ -1,0 +1,93 @@
+import { fmtLongDate } from "./canvas";
+
+/*
+ * Words printed on letters in English and Telugu. The Telugu is a working draft for a native editor to check.
+ * Standard phrases (the template's default text, column names, role names) are put into Telugu on their own,
+ * so a Telugu PDF needs no typing unless the letter has text of its own.
+ */
+
+export type Lang = "en" | "te";
+export const langNames: Record<Lang, string> = { en: "English", te: "తెలుగు" };
+
+/** Default texts of the appointment order template, in both languages. */
+export const appointmentText = {
+  title: { en: "APPOINTMENT ORDER", te: "నియామక ఉత్తర్వు" },
+  body: {
+    en: "Praja Vishwas Party is pleased to appoint the following members to the positions shown against their names, with immediate effect. They will work under the guidance of the party leadership and follow the party's code of conduct.",
+    te: "ప్రజా విశ్వాస్ పార్టీ క్రింద పేర్కొన్న సభ్యులను వారి పేర్ల ఎదుట చూపిన పదవులకు తక్షణమే నియమిస్తున్నది. వారు పార్టీ నాయకత్వ మార్గదర్శకత్వంలో పనిచేస్తూ, పార్టీ ప్రవర్తనా నియమావళిని పాటిస్తారు.",
+  },
+  after: {
+    en: "The appointees are requested to take charge at the earliest and report to the undersigned.",
+    te: "నియమితులైనవారు వీలైనంత త్వరగా బాధ్యతలు స్వీకరించి, క్రింద సంతకం చేసినవారికి నివేదించవలసిందిగా కోరుతున్నాము.",
+  },
+  afterOne: {
+    en: "The appointee is requested to take charge at the earliest and report to the undersigned.",
+    te: "నియమితులైనవారు వీలైనంత త్వరగా బాధ్యతలు స్వీకరించి, క్రింద సంతకం చేసినవారికి నివేదించవలసిందిగా కోరుతున్నాము.",
+  },
+  closing: { en: "Yours sincerely,", te: "భవదీయులు," },
+};
+
+/** English phrase → Telugu, for text the writer left as the template gave it. */
+const phrases: Record<string, string> = {
+  [appointmentText.title.en]: appointmentText.title.te,
+  [appointmentText.body.en]: appointmentText.body.te,
+  [appointmentText.after.en]: appointmentText.after.te,
+  [appointmentText.afterOne.en]: appointmentText.afterOne.te,
+  "Yours sincerely,": "భవదీయులు,",
+  "Yours faithfully,": "భవదీయులు,",
+  "With regards,": "గౌరవంతో,",
+  Name: "పేరు",
+  "Member no.": "సభ్యత్వ నంబర్",
+  Position: "పదవి",
+  "Committee / Unit": "కమిటీ / యూనిట్",
+  District: "జిల్లా",
+  Mobile: "మొబైల్",
+  State: "రాష్ట్రం",
+  "Not a member yet": "ఇంకా సభ్యులు కాదు",
+  All: "అన్ని",
+  Founder: "వ్యవస్థాపకులు",
+  "State coordinator": "రాష్ట్ర సమన్వయకర్త",
+  "District coordinator": "జిల్లా సమన్వయకర్త",
+  "Verification officer": "ధృవీకరణ అధికారి",
+  "Recruitment panel": "నియామక ప్యానెల్",
+  "Andhra Pradesh": "ఆంధ్రప్రదేశ్",
+  Telangana: "తెలంగాణ",
+};
+
+const labels = {
+  en: {
+    ref: "Ref",
+    date: "Date",
+    to: "To,",
+    subject: "Subject",
+    serial: "S.No.",
+    party: "Praja Vishwas Party",
+    registration: "Registration pending with the Election Commission of India",
+    continued: "(continued)",
+    phone: "Phone",
+    email: "Email",
+    page: (n: number, of: number) => `Page ${n} of ${of}`,
+    fmtDate: (d: string) => fmtLongDate(d),
+    known: <T extends string | undefined>(x: T) => x,
+  },
+  te: {
+    ref: "సంఖ్య",
+    date: "తేదీ",
+    to: "వీరికి,",
+    subject: "విషయం",
+    serial: "క్ర.సం.",
+    party: "ప్రజా విశ్వాస్ పార్టీ",
+    registration: "భారత ఎన్నికల సంఘం వద్ద నమోదు ప్రక్రియలో ఉంది",
+    continued: "(కొనసాగింపు)",
+    phone: "ఫోన్",
+    email: "ఇమెయిల్",
+    page: (n: number, of: number) => `పేజీ ${n} / ${of}`,
+    fmtDate: (d: string) => {
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T00:00:00+05:30`) : new Date(d);
+      return date.toLocaleDateString("te-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+    },
+    known: <T extends string | undefined>(x: T) => ((x !== undefined && phrases[x.trim()]) || x) as T,
+  },
+};
+
+export const labelsFor = (lang: Lang) => labels[lang];
