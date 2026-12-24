@@ -11,6 +11,7 @@ import * as videos from "./videos";
 import * as skills from "./skills";
 import * as facts from "./facts";
 import * as verification from "./verification";
+import * as photos from "./photos";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
 export const actions = {
@@ -21,6 +22,9 @@ export const actions = {
   submitGrievanceAction: publicActions.submitGrievanceAction,
   lookupGrievanceAction: publicActions.lookupGrievanceAction,
   lookupReferralAction: publicActions.lookupReferralAction,
+  submitPhotoAction: photos.submitPhotoAction,
+  staffAddPhoto: photos.staffAddPhoto,
+  decidePhoto: photos.decidePhoto,
   submitAppFormAction: appforms.submitAppFormAction,
   submitSkillsAction: skills.submitSkillsAction,
   setSkillsStatus: skills.setSkillsStatus,

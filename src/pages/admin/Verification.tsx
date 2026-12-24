@@ -4,6 +4,7 @@ import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { saveVerifyRule } from "@/actions";
+import { PhotoCheck } from "./MemberPhoto";
 import VerifyPanel, { StepDots } from "./VerifyPanel";
 import { Badge, Card, PageHead, btn, cx, fmtDate, primary, secondary } from "./ui";
 
@@ -24,8 +25,9 @@ export default function Verification() {
     ["check", "To check", counts.check],
     ["waiting", "Waiting for the member", counts.waiting],
     ["decided", "Decided", counts.decided],
+    ["photos", "New photos", counts.photos],
   ] as const;
-  const empty = { check: "All clear. Nobody is waiting to be checked.", waiting: "We are not waiting for an answer from anyone.", decided: "No decisions yet." }[tab];
+  const empty = { check: "All clear. Nobody is waiting to be checked.", waiting: "We are not waiting for an answer from anyone.", decided: "No decisions yet.", photos: "No new photos to check." }[tab];
   return (
     <div className="pb-8">
       <AdminTitle title="Verification desk" />
@@ -52,19 +54,20 @@ export default function Verification() {
                   <p className="text-[13px] text-muted">{m.memberNo} · {m.kind.join(", ")} · {m.district}, {m.state} · joined {fmtDate(m.createdAt)}</p>
                   {m.referredBy && <p className="text-[13px] text-muted">Referred by {m.referredBy.name || "a member outside your area"} ({m.referredBy.memberNo})</p>}
                 </div>
-                {tab === "decided" ? (
+                {tab === "photos" ? <Badge value={m.status} /> : tab === "decided" ? (
                   <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted"><Badge value={m.status} />{m.review.decidedBy && `${m.review.decidedBy}, ${fmtDate(m.review.decidedAt)}`}{m.review.untold && <Badge value="needs_info" label="Not told yet" />}</p>
                 ) : <StepDots r={m.review} />}
                 {tab === "waiting" && <p className="text-[13px] text-orange-800">{m.review.untold ? "Message not sent yet" : "Asked"}: {m.review.reason}</p>}
               </div>
               <div className="flex items-center gap-3">
                 {tab !== "decided" && <span className={cx("text-[13px]", daysSince(m.since) >= 3 ? "font-semibold text-orange-800" : "text-muted")}>Waiting: {ago(m.since)}</span>}
-                <button type="button" aria-expanded={open === m.id} onClick={() => { setNotice(""); setOpen(open === m.id ? "" : m.id); }} className={cx(btn, open === m.id ? secondary : primary)}>
+                {tab !== "photos" && <button type="button" aria-expanded={open === m.id} onClick={() => { setNotice(""); setOpen(open === m.id ? "" : m.id); }} className={cx(btn, open === m.id ? secondary : primary)}>
                   {open === m.id ? "Close" : tab === "check" ? "Check" : "Open"}
-                </button>
+                </button>}
               </div>
             </div>
-            {open === m.id && <div className="mt-5 border-t border-line pt-5"><VerifyPanel r={m.review} onDone={setNotice} /></div>}
+            {tab === "photos" && m.review.photoNew && <div className="mt-4"><PhotoCheck id={m.id} name={m.name} photo={m.review.photo} photoNew={m.review.photoNew} onDone={setNotice} /></div>}
+            {tab !== "photos" && open === m.id && <div className="mt-5 border-t border-line pt-5"><VerifyPanel onDesk r={m.review} onDone={setNotice} /></div>}
           </section>
         ))}
         {total > rows.length && <p className="text-sm text-muted">Showing {rows.length} of {total}. {tab === "decided" ? "Find the others under Members." : "The rest appear as you finish these."}</p>}

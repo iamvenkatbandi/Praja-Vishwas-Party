@@ -1,9 +1,8 @@
 
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode, type Ref } from "react";
 import { useFormStatus } from "react-dom";
-import { useQuery } from "@tanstack/react-query";
 import { requestOtpAction, verifyOtpAction, type ErrorKey } from "@/actions";
-import { fetchView } from "@/lib/api";
+import { useFormMode } from "@/lib/form-mode";
 import { states, stateCodes, type StateCode } from "@/lib/places";
 import type { Dict } from "@/content/en";
 
@@ -48,8 +47,8 @@ export function Field({
 
 /** Mobile number field. Asks for an SMS code only once real SMS is set up; until then it is a plain number box. */
 export function OtpField({ f, error, onVerified }: { f: F; error?: string; onVerified?: (mobile: string) => void }) {
-  const mode = useQuery({ queryKey: ["site.formMode", {}], queryFn: () => fetchView("site.formMode", {}) as Promise<{ sms: boolean }>, staleTime: 5 * 60_000 });
-  if (mode.data?.sms) return <SmsMobileField f={f} error={error} onVerified={onVerified} />;
+  const mode = useFormMode();
+  if (mode?.sms) return <SmsMobileField f={f} error={error} onVerified={onVerified} />;
   return (
     <Field label={f.mobile} hint={f.mobileHintManual} f={f} htmlFor="mobile" error={error}>
       <div className="flex gap-2">

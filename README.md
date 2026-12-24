@@ -25,6 +25,7 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | Members | Search and filter everyone; open a member to add notes, change status and track a founding member's affidavit |
 | Referrals | Every member has a personal link (/join/CODE). Shows who brought in whom, how many of them are verified, and lets staff copy a member's link. Members get their own link and count at /invite with their member number and mobile |
 | Verification desk | Four checks for each new member (mobile confirmed, details right, voter ID on the ECI roll, not registered twice), each with who did it and when. Then verify, ask the member for information, or reject with a reason, and tell the member on WhatsApp. "Verify" works only when every check has passed. Decisions can be reopened; the full history stays on the member page. The founder can make a voter ID compulsory |
+| Member photos | Optional. Members add a photo while joining, or later at /photo with their member number and mobile; staff can also add one on the member page. A photo sent from the website is used only after someone accepts it (Verification desk > New photos). Never shown on the public website |
 | Messages | Contact form inbox |
 | Team and roles | Add staff with a role and an area (state or district) |
 | Audit log | Every sign-in and change, who and when |
@@ -35,7 +36,7 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | Volunteers | Filter volunteers by skill and district, give tasks, track them to done |
 | Skills directory | Answers to the skills and experience form (/skills) that leaders, members and karyakartas fill in: search by skill, interest, ability, experience and area, link a form to the member record, download it as a PDF |
 | Grievance desk | Public complaints with ticket numbers; status, public updates the person can see, internal notes |
-| Membership card | Preview the card design and any member's own card, with a QR code that opens the website's membership check (/verify/MEMBER-NO); download a PNG for WhatsApp or a print PDF once the member is verified |
+| Membership card | Preview the card design and any member's own card, with a QR code that opens the website's membership check (/verify/MEMBER-NO); shows the member's checked photo, or their initials; download a PNG for WhatsApp or a print PDF once the member is verified |
 | Letterheads | Write a letter, or an appointment order with an adjustable table of people and positions, on the party letterhead with a live A4 preview, save it with a reference number (PVP/2026/0001), download the PDF; every saved letter is kept and can be downloaded again |
 | Video studio | Founder only. Type a Telugu script, get a Telugu voice (or record your own), and make a captioned video with the masked presenter, the studio man or your own footage. The video is put together in the browser, so it costs nothing; see "Video studio" below |
 | Fact check desk | Write a checked claim, an answer to false or misleading news, or plain information, in Telugu and English, with its proof. A fact checker sends it for approval; the founder or a state coordinator publishes it on /fact-check. Makes ready-to-share pictures (upright and wide), one design each for a newspaper clipping, forwarded message, video, audio, press meet and photograph (backgrounds in public/factcheck, made in Blender), and, once the original clipping, photo, video or audio is uploaded, the same with the original in the frame (`docs/evidence.ts`); a video or audio comes out as an MP4 that plays it (`docs/original.ts`, all in the browser, at most 5 minutes; the original is never sent or stored), and a press release on the Fact Check Wing letterhead. Drafts carry a DRAFT mark |
@@ -65,7 +66,7 @@ npm run typecheck
 ## Data
 
 - **With `DATABASE_URL` set** (production, e.g. Vercel): data lives in Supabase Postgres in Mumbai,
-  table `pvp.store` from `supabase/migrations/001_pvp_store.sql` (team chat in `pvp.chat`, `002_pvp_chat.sql`). Writes run in locked database
+  table `pvp.store` from `supabase/migrations/001_pvp_store.sql` (team chat in `pvp.chat`, `002_pvp_chat.sql`; members' photos in `pvp.member_photos`, `004_pvp_member_photos.sql`, and the site offers photos only once that table exists). Writes run in locked database
   transactions, so many servers can write at once safely. The public API keys cannot read it.
 - **Without it** (your own computer): one local file, `.data/db.json` (never commit it).
 

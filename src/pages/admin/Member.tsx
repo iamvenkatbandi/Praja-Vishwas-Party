@@ -5,6 +5,7 @@ import { useView } from "@/lib/api";
 import { can } from "@/lib/roles";
 import { states } from "@/lib/places";
 import { addMemberNote, setFounderStage, assignMemberUnit, makeFounder } from "@/actions";
+import MemberPhoto from "./MemberPhoto";
 import VerifyPanel from "./VerifyPanel";
 import MembershipCard from "./docs/MembershipCard";
 import { inviteLink, whatsappShare } from "@/lib/referral";
@@ -29,7 +30,7 @@ const linkMessage = (m: { name: string; language: string; referralCode: string }
 export default function MemberPage() {
   const { me: u } = useView("admin.panel");
   const { id } = useParams();
-  const { member: m, card, review, volunteerApp, skillsProfile, referredBy, referred, referredPeople, canMessage, unitPath, unitChoices } = useView("admin.member", { id });
+  const { member: m, photosOn, card, review, volunteerApp, skillsProfile, referredBy, referred, referredPeople, canMessage, unitPath, unitChoices } = useView("admin.member", { id });
   const row = (k: string, v?: string | number | null) => (
     <div className="grid grid-cols-[150px_1fr] gap-3 py-2 border-b border-line last:border-0">
       <dt className="text-muted">{k}</dt>
@@ -101,11 +102,13 @@ export default function MemberPage() {
             <dl className="text-sm">
               {row("Membership", fmtDate(m.consent.membership))}
               {row("WhatsApp / SMS updates", m.consent.updates ? fmtDate(m.consent.updates) : "Not given")}
+              {row("Photo", m.consent.photo ? fmtDate(m.consent.photo) : "Not given")}
               {row("Public founder listing", m.consent.publicListing ? fmtDate(m.consent.publicListing) : "Not given")}
             </dl>
           </Card>
         </div>
         <div className="space-y-5">
+          {(photosOn || m.photo) && <Card title="Photo"><MemberPhoto key={m.id} m={m} canEdit={can.verify(u)} canMessage={canMessage} /></Card>}
           {review && <Card title="Verification"><VerifyPanel r={review} /></Card>}
           {m.kind.includes("founder") && can.verify(u) && (
             <Card title="Founding member progress">

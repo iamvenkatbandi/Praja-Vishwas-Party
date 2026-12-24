@@ -3,7 +3,9 @@ import { useActionState, useState } from "react";
 import { submitMemberAction, type FormResult } from "@/actions";
 import type { Dict } from "@/content/en";
 import { useInvite } from "@/lib/referral";
+import { useFormMode } from "@/lib/form-mode";
 import ShareLink from "@/components/site/ShareLink";
+import PhotoField from "./PhotoField";
 import { Check, Field, FormCard, Honeypot, inputCls, OtpField, PlaceFields, Submit, Success, useKeepValuesSubmit, useShowResult } from "./fields";
 
 type Kind = "member" | "volunteer";
@@ -20,7 +22,7 @@ export default function MemberForm({
 }: {
   kind: Kind;
   lang: "te" | "en";
-  t: Pick<Dict, "forms" | "join">;
+  t: Pick<Dict, "forms" | "join" | "photo">;
   title?: string;
   successTitle: string;
   successText: string;
@@ -32,6 +34,7 @@ export default function MemberForm({
   const [state, action, pending] = useActionState<FormResult | null, FormData>(submitMemberAction, null);
   const onSubmit = useKeepValuesSubmit(action);
   const formRef = useShowResult(state);
+  const mode = useFormMode();
   const invite = useInvite(refCode);
   // Filled from the link they opened, unless they type something else. A code nobody owns is left out.
   const [typedRef, setTypedRef] = useState<string | null>(null);
@@ -47,6 +50,11 @@ export default function MemberForm({
           <p className="font-display text-3xl font-semibold mt-1 tracking-wide">{state.ref}</p>
           {state.referral && state.application && <p className="mt-3 text-teal-100/85">{applicationLabel}: <strong>{state.application}</strong></p>}
         </div>
+        {state.photo !== undefined && (
+          <p className="mt-4 text-teal-100/90">
+            {state.photo ? t.photo.keptNote : <>{t.photo.lostNote} <a href={`/${lang}/photo`} className="font-semibold text-white underline">{t.photo.addLink}</a></>}
+          </p>
+        )}
         {state.referral && (
           <div className="mt-8">
             <h3 className="font-display text-2xl font-semibold">{t.join.shareTitle}</h3>
@@ -112,6 +120,17 @@ export default function MemberForm({
         <Field label={f.epic} hint={f.epicHint} f={f} htmlFor="epic" optional error={fieldError("epic")}>
           <input id="epic" name="epic" maxLength={20} autoCapitalize="characters" className={`${inputCls} uppercase tracking-wider`} />
         </Field>
+
+        {mode?.photos && (
+          <fieldset className="space-y-3">
+            <legend className="float-left mb-2 flex w-full items-baseline justify-between gap-3 text-[15px] font-semibold">
+              {t.photo.label}
+              <span className="text-[12px] font-normal text-muted">{f.optional}</span>
+            </legend>
+            <p className="clear-both text-[13px] text-muted">{t.photo.hint}</p>
+            <PhotoField t={t.photo} consent={t.photo.consent} error={fieldError("photo")} />
+          </fieldset>
+        )}
 
         {kind === "volunteer" && (
           <>

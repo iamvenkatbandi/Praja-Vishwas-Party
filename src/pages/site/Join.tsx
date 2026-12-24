@@ -33,10 +33,11 @@ export default function Join() {
             </ul>
             <p className="mt-6 text-[15px] text-ink/80">
               {t.invite.already}{" "}
-              <Link href={`/${lang}/invite`} className="font-semibold text-teal-700 underline">{t.invite.getLink}</Link>
+              <Link href={`/${lang}/invite`} className="font-semibold text-teal-700 underline">{t.invite.getLink}</Link>{" · "}
+              <Link href={`/${lang}/photo`} className="font-semibold text-teal-700 underline">{t.photo.addLink}</Link>
             </p>
           </div>
-          <MemberForm kind="member" lang={lang} t={{ forms: t.forms, join: t.join }} successTitle={t.join.successTitle} successText={t.join.successText} refCode={ref} />
+          <MemberForm kind="member" lang={lang} t={{ forms: t.forms, join: t.join, photo: t.photo }} successTitle={t.join.successTitle} successText={t.join.successText} refCode={ref} />
         </Container>
       </section>
     </>

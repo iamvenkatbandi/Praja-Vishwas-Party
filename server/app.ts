@@ -6,12 +6,14 @@ import * as room from "./room";
 import * as roomUpload from "./room-upload";
 import * as roomFile from "./room-file";
 import * as roomToken from "./room-token";
+import * as photos from "./photos";
 
 /*
  * The whole back end is one function: /api/*.
  *   POST /api/rpc/:name        form actions (sign-ups, OTP, control-room changes)
  *   GET  /api/view/:name       data for a page
  *   GET  /api/admin/export     member CSV (founder only)
+ *   GET  /api/admin/photos/:id  a member's photo (staff who may see that member)
  *   /api/admin/room/...        team room chat, files and call tokens
  */
 
@@ -25,6 +27,7 @@ const routes: [string, RegExp, Handler][] = [
   ["POST", /^\/api\/rpc\/([\w.]+)$/, (req, p) => rpc(req, p[1])],
   ["GET", /^\/api\/view\/([\w.-]+)$/, (req, p) => view(req, p[1])],
   ["GET", /^\/api\/admin\/export$/, (req) => exportCsv.GET(req)],
+  ["GET", /^\/api\/admin\/photos\/([\w-]+)$/, (req, p) => photos.GET(req, p[1])],
   ["GET", /^\/api\/admin\/room\/chat$/, (req) => room.GET(req)],
   ["POST", /^\/api\/admin\/room\/chat$/, (req) => room.POST(req)],
   ["POST", /^\/api\/admin\/room\/files$/, (req) => roomUpload.POST(req)],
