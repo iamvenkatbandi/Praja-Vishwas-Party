@@ -1,5 +1,5 @@
 import qrcode from "qrcode-generator";
-import { SANS, SERIF, TELUGU_SANS, TELUGU_SERIF, colors as c, ensureFonts, fitFont, fmtLongDate, loadImage, markSilhouette, roundRect } from "./canvas";
+import { SANS, SERIF, TELUGU_SANS, TELUGU_SERIF, WORDMARK, colors as c, ensureFonts, fitFont, fmtLongDate, loadImage, markSilhouette, roundRect } from "./canvas";
 
 /*
  * The membership card (one side), drawn at the size of a bank card (85.6 × 54 mm) at 300 dots per inch.
@@ -85,7 +85,7 @@ function drawCard(ctx: CanvasRenderingContext2D, d: CardData, mark: HTMLImageEle
   ctx.stroke();
 
   ctx.fillStyle = "#fff";
-  ctx.font = `700 40px ${SERIF}`;
+  ctx.font = `700 40px ${WORDMARK}`;
   spaced(ctx, "PRAJA VISHWAS PARTY", 166, 80, 1.5);
   ctx.fillStyle = c.gold400;
   ctx.font = `600 29px ${TELUGU_SERIF}`;
