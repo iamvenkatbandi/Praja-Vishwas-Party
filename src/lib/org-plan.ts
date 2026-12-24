@@ -194,3 +194,48 @@ export function expandSeats(seats: string[]): string[] {
     return m ? Array.from({ length: Number(m[2]) }, () => m[1]) : [s];
   });
 }
+
+/*
+ * Spokespersons and on-screen presenters (Founder's ask, 24 Dec 2026).
+ * Spokespersons speak for their wing or department on TV, in the press and at events, only on lines approved by the
+ * Media Head. On-screen presenters front the party's videos, live streams and programmes. Presenters go only where a
+ * wing or department makes regular video. These seats are added to new committees and, once, to existing ones.
+ */
+export const mediaSeats: Record<string, string[]> = {
+  "wing-media": ["On-screen presenter x2"],
+  "wing-social": ["On-screen presenter x2"],
+  "wing-legal": ["Spokesperson (legal matters)"],
+  "wing-grievance": ["Spokesperson"],
+  "wing-youth": ["Spokesperson", "On-screen presenter"],
+  "wing-students": ["Spokesperson", "On-screen presenter"],
+  "wing-women": ["Spokesperson", "On-screen presenter"],
+  "wing-farmers": ["Spokesperson", "On-screen presenter"],
+  "wing-workers": ["Spokesperson"],
+  "wing-social-justice": ["Spokesperson"],
+  "wing-professionals": ["Spokesperson"],
+  "wing-seniors": ["Spokesperson"],
+  "wing-fishermen": ["Spokesperson"],
+  "wing-weavers": ["Spokesperson"],
+  "wing-traders": ["Spokesperson"],
+  "wing-ex-servicemen": ["Spokesperson"],
+  "wing-divyang": ["Spokesperson"],
+  "wing-culture": ["Spokesperson", "On-screen presenter"],
+  research: ["Spokesperson (policy)"],
+  "election-management": ["Spokesperson (election matters)"],
+  training: ["On-screen presenter (training videos)"],
+};
+
+/** Area committees that get their own spokespersons and presenters. */
+export const areaMediaSeats: Partial<Record<UnitType, string[]>> = {
+  state: ["Spokesperson x2", "On-screen presenter"],
+  district: ["Spokesperson"],
+};
+
+for (const t of partyCommittees) if (mediaSeats[t.key]) t.seats = [...t.seats, ...mediaSeats[t.key]];
+for (const [type, extra] of Object.entries(areaMediaSeats)) areaSeats[type as UnitType] = [...areaSeats[type as UnitType], ...extra!];
+
+/** The media seats a committee should have: by its template key, or for an area committee by its unit's level. */
+export function mediaSeatsFor(key: string | undefined, unitType?: UnitType): string[] {
+  if (key === "area") return unitType ? expandSeats(areaMediaSeats[unitType] || []) : [];
+  return expandSeats((key && mediaSeats[key]) || []);
+}
