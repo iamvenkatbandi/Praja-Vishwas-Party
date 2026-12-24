@@ -24,7 +24,7 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | Dashboard | Members today and this week, growth chart, by state and district, work waiting, founding-member progress |
 | Members | Search and filter everyone; open a member to add notes, change status and track a founding member's affidavit |
 | Referrals | Every member has a personal link (/join/CODE). Shows who brought in whom, how many of them are verified, and lets staff copy a member's link. Members get their own link and count at /invite with their member number and mobile |
-| Verification desk | Check each voter ID on the ECI electoral search, then verify, ask for info or reject |
+| Verification desk | Four checks for each new member (mobile confirmed, details right, voter ID on the ECI roll, not registered twice), each with who did it and when. Then verify, ask the member for information, or reject with a reason, and tell the member on WhatsApp. "Verify" works only when every check has passed. Decisions can be reopened; the full history stays on the member page. The founder can make a voter ID compulsory |
 | Messages | Contact form inbox |
 | Team and roles | Add staff with a role and an area (state or district) |
 | Audit log | Every sign-in and change, who and when |

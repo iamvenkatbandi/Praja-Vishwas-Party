@@ -1,6 +1,6 @@
 import { redirect } from "../http";
 import { z } from "zod";
-import { tx, read, audit, now, newId, type VerifyStatus, type FounderStage } from "../db";
+import { tx, read, audit, now, newId, type FounderStage } from "../db";
 import { createSession, destroySession, ensureFounderSeed, hashPassword, requireAdmin, verifyPassword, can, inScope, type Role } from "../auth";
 
 const loginAttempts = new Map<string, number[]>();
@@ -28,28 +28,6 @@ export async function loginAction(_: { error?: string } | null, fd: FormData) {
 export async function logoutAction() {
   await destroySession();
   redirect("/admin/login");
-}
-
-export async function setMemberStatus(fd: FormData) {
-  const u = await requireAdmin();
-  if (!can.verify(u)) return;
-  const id = String(fd.get("id"));
-  const status = String(fd.get("status")) as VerifyStatus;
-  const note = String(fd.get("note") || "").slice(0, 500);
-  if (!["pending", "verified", "needs_info", "rejected"].includes(status)) return;
-  await tx((db) => {
-    const m = db.members.find((x) => x.id === id);
-    if (!m || !inScope(u, m)) return;
-    m.status = status;
-    // Coordinators confirm the number (WhatsApp or call) before verifying.
-    if (status === "verified") m.mobileVerified = true;
-    m.statusNote = note || undefined;
-    m.verifiedBy = u.name;
-    m.verifiedAt = now();
-    m.updatedAt = now();
-    if (note) m.notes.unshift({ at: now(), by: u.name, text: `[${status}] ${note}` });
-    audit(db, { actor: u.email, action: `member.${status}`, target: m.memberNo, detail: note });
-  });
 }
 
 export async function setFounderStage(fd: FormData) {

@@ -8,6 +8,7 @@ import * as appforms from "./appforms";
 import * as volunteers from "./volunteers";
 import * as letters from "./letters";
 import * as videos from "./videos";
+import * as verification from "./verification";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
 export const actions = {
@@ -28,6 +29,13 @@ export const actions = {
   addVolunteerAppNote: volunteers.addVolunteerAppNote,
   acceptVolunteer: volunteers.acceptVolunteer,
   ...admin,
+  recordCheck: verification.recordCheck,
+  askMember: verification.askMember,
+  correctMember: verification.correctMember,
+  decideMember: verification.decideMember,
+  reopenMember: verification.reopenMember,
+  markTold: verification.markTold,
+  saveVerifyRule: verification.saveVerifyRule,
   ...content,
   ...events,
   ...org,
