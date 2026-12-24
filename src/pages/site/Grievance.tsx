@@ -1,5 +1,6 @@
 import { usePage } from "@/lib/page";
 import { SiteMeta } from "@/components/Meta";
+import Link from "@/components/Link";
 import { Container, PageHero } from "@/components/site/ui";
 import GrievanceForm, { GrievanceStatus } from "@/components/forms/GrievanceForm";
 
@@ -26,6 +27,10 @@ export default function Grievance() {
           <aside className="space-y-6 lg:sticky lg:top-28">
             <GrievanceStatus t={ft} lang={lang} />
             <p className="rounded-3xl bg-gold-50 ring-1 ring-gold-100 p-6 text-[15px] leading-relaxed text-ink/80">{g.disclaimer}</p>
+            <p className="px-2 text-[15px] leading-relaxed text-muted">
+              {g.contactHint}{" "}
+              <Link href={`/${lang}/contact`} className="font-semibold text-teal-700 underline">{t.nav.contact}</Link>
+            </p>
           </aside>
         </div>
       </Container>

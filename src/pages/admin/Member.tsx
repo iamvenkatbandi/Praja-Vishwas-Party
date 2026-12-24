@@ -157,7 +157,7 @@ export default function MemberPage() {
             {can.editOrg(u) && (unitChoices.length ? (
               <form action={assignMemberUnit} className="flex flex-wrap gap-2">
                 <input type="hidden" name="memberId" value={m.id} />
-                <select name="unitId" defaultValue={m.unitId || ""} className={`${input} flex-1 min-w-0`}>
+                <select key={m.unitId} name="unitId" defaultValue={m.unitId || ""} className={`${input} flex-1 min-w-0`}>
                   <option value="">Not placed</option>
                   {unitChoices.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                 </select>

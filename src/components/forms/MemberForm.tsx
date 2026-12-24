@@ -4,7 +4,7 @@ import { submitMemberAction, type FormResult } from "@/actions";
 import type { Dict } from "@/content/en";
 import { useInvite } from "@/lib/referral";
 import ShareLink from "@/components/site/ShareLink";
-import { Check, Field, FormCard, Honeypot, inputCls, OtpField, PlaceFields, Submit, Success, useKeepValuesSubmit, useShowError } from "./fields";
+import { Check, Field, FormCard, Honeypot, inputCls, OtpField, PlaceFields, Submit, Success, useKeepValuesSubmit, useShowResult } from "./fields";
 
 type Kind = "member" | "founder" | "volunteer";
 
@@ -31,7 +31,7 @@ export default function MemberForm({
   const f = t.forms;
   const [state, action, pending] = useActionState<FormResult | null, FormData>(submitMemberAction, null);
   const onSubmit = useKeepValuesSubmit(action);
-  const formRef = useShowError(state);
+  const formRef = useShowResult(state);
   const invite = useInvite(refCode);
   // Filled from the link they opened, unless they type something else. A code nobody owns is left out.
   const [typedRef, setTypedRef] = useState<string | null>(null);

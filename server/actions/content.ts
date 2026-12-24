@@ -1,6 +1,7 @@
 import { redirect } from "../http";
 import { tx, audit, now, newId, type GrievanceStatus, type Post } from "../db";
 import { requireAdmin, can, inScope } from "../auth";
+import { builtInPosts, mergePosts } from "../content";
 
 const s = (v: FormDataEntryValue | null, max = 200) => String(v || "").trim().slice(0, max);
 
@@ -34,39 +35,50 @@ export async function updateGrievance(fd: FormData) {
 /* ---------- News posts ---------- */
 const slugify = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 
-export async function savePost(fd: FormData) {
+export type SavePostResult = { ok: false; error: string };
+
+/** Saves a post and goes to its page. Returns a message when it could not be saved. */
+export async function savePost(fd: FormData): Promise<SavePostResult | undefined> {
   const u = await requireAdmin();
-  if (!can.editContent(u)) return;
+  if (!can.editContent(u)) return { ok: false, error: "You cannot edit news." };
   const id = s(fd.get("id"), 60);
-  const pick = (k: string, max: number) => ({ te: s(fd.get(`${k}Te`), max), en: s(fd.get(`${k}En`), max) });
-  const fill = (b: { te: string; en: string }) => ({ te: b.te || b.en, en: b.en || b.te });
-  const title = fill(pick("title", 200));
-  if (!title.en) return;
-  const v = {
-    title,
-    tag: fill(pick("tag", 40)),
-    excerpt: fill(pick("excerpt", 400)),
-    body: fill(pick("body", 20000)),
-    date: /^\d{4}-\d{2}-\d{2}$/.test(s(fd.get("date"), 10)) ? s(fd.get("date"), 10) : now().slice(0, 10),
-    status: (s(fd.get("status")) === "published" ? "published" : "draft") as Post["status"],
-  };
-  const savedId = await tx((db) => {
+  const status: Post["status"] = s(fd.get("status")) === "published" ? "published" : "draft";
+  const saved = await tx((db): SavePostResult | { ok: true; id: string } => {
+    const old = id ? mergePosts(db).find((x) => x.id === id) : undefined;
+    if (id && !old) return { ok: false, error: "That post was deleted. Copy your text into a new post to keep it." };
+    // Each language is kept as written; an empty one shows the other on the website (see allPosts).
+    const read = (n: string, max: number) => s(fd.get(n), max * 2).replace(/\r\n/g, "\n").slice(0, max);
+    const pick = (k: string, max: number) => ({ te: read(`${k}Te`, max), en: read(`${k}En`, max) });
+    const v = {
+      title: pick("title", 200),
+      tag: pick("tag", 40),
+      excerpt: pick("excerpt", 400),
+      body: pick("body", 20000),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(s(fd.get("date"), 10)) ? s(fd.get("date"), 10) : now().slice(0, 10),
+      status,
+    };
+    if (!v.title.te && !v.title.en) return { ok: false, error: "Write a headline, in Telugu or English." };
+    if (status === "published" && !v.body.te && !v.body.en) return { ok: false, error: "Write the full text before publishing, or save it as a draft." };
     const t = now();
-    if (id) {
-      const p = db.posts.find((x) => x.id === id);
-      if (!p) return null;
-      Object.assign(p, v, { updatedAt: t });
-      audit(db, { actor: u.email, action: "post.update", target: p.slug, detail: v.status });
-      return p.id;
+    const stored = db.posts.find((x) => x.id === id);
+    if (stored) {
+      Object.assign(stored, v, { updatedAt: t });
+      audit(db, { actor: u.email, action: "post.update", target: stored.slug, detail: status });
+      return { ok: true, id: stored.id };
     }
-    let slug = slugify(s(fd.get("slug"), 80) || v.title.en) || `post-${Date.now()}`;
-    while (db.posts.some((x) => x.slug === slug)) slug = `${slug}-2`;
+    // A new post, or the first change to a built-in one, which keeps its address.
+    let slug = old?.slug || slugify(v.title.en) || `post-${Date.now()}`;
+    if (!old) {
+      const taken = new Set([...db.posts, ...builtInPosts()].map((x) => x.slug));
+      while (taken.has(slug)) slug = `${slug}-2`;
+    }
     const p: Post = { id: newId(), slug, ...v, createdBy: u.name, createdAt: t, updatedAt: t };
     db.posts.push(p);
-    audit(db, { actor: u.email, action: "post.create", target: slug, detail: v.status });
-    return p.id;
+    audit(db, { actor: u.email, action: old ? "post.update" : "post.create", target: slug, detail: status });
+    return { ok: true, id: p.id };
   });
-  if (savedId) redirect(`/admin/content/posts/${savedId}?saved=1`);
+  if (!saved.ok) return saved;
+  redirect(`/admin/content/posts/${saved.id}?saved=1`);
 }
 
 export async function deletePost(fd: FormData) {
@@ -74,9 +86,11 @@ export async function deletePost(fd: FormData) {
   if (!can.editContent(u)) return;
   const id = s(fd.get("id"), 60);
   await tx((db) => {
-    const p = db.posts.find((x) => x.id === id);
+    const p = mergePosts(db).find((x) => x.id === id);
     if (!p) return;
     db.posts = db.posts.filter((x) => x.id !== id);
+    // A built-in post would come back once the saved copy is gone, so remember that it was deleted.
+    if (builtInPosts().some((x) => x.slug === p.slug)) db.settings = { ...db.settings, hiddenPosts: [...(db.settings?.hiddenPosts || []), p.slug] };
     audit(db, { actor: u.email, action: "post.delete", target: p.slug });
   });
   redirect("/admin/content");

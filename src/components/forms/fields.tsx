@@ -221,13 +221,16 @@ export function useKeepValuesSubmit(action: (fd: FormData) => void) {
 }
 
 /**
- * Brings the error into view when a form is refused. On a phone the Submit button is far below it, so
- * without this it looks as if nothing happened. (The thank-you card already scrolls to itself.)
+ * Brings the thank-you message or the first error into view after a form is sent. On a phone the
+ * Submit button is far below both, so without this it looks as if nothing happened.
  */
-export function useShowError(state: { ok: boolean } | null) {
+export function useShowResult(state: { ok: boolean } | null) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (state?.ok === false) ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!state || !ref.current) return;
+    const target = (!state.ok && ref.current.querySelector("[role=alert]")) || ref.current;
+    const top = target.getBoundingClientRect().top + window.scrollY - 120; // clear of the fixed header
+    window.scrollTo({ top, behavior: "smooth" });
   }, [state]);
   return ref;
 }
@@ -269,7 +272,7 @@ export function Honeypot() {
 
 export function FormCard({ title, children, ref }: { title?: string; children: ReactNode; ref?: Ref<HTMLDivElement> }) {
   return (
-    <div ref={ref} className="relative scroll-mt-28 rounded-[32px] bg-white p-6 sm:p-10 ring-1 ring-line shadow-xl shadow-teal-900/5">
+    <div ref={ref} className="relative rounded-[32px] bg-white p-6 sm:p-10 ring-1 ring-line shadow-xl shadow-teal-900/5">
       {title && <h2 className="font-display text-2xl md:text-3xl font-semibold mb-8">{title}</h2>}
       {children}
     </div>

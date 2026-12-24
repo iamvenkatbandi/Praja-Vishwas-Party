@@ -10,9 +10,9 @@ import { addVolunteerApp, fillVolunteerApps } from "../volunteers";
 export type ErrorKey =
   | "generic" | "name" | "mobile" | "otp" | "otpFirst" | "age" | "state" | "district"
   | "epic" | "consent" | "duplicate" | "rate" | "statement" | "decl" | "message"
-  | "grievance" | "category" | "notFound" | "closed" | "required" | "invalid" | "referral" | "memberMatch";
+  | "grievance" | "category" | "notFound" | "closed" | "required" | "invalid" | "referral" | "memberMatch" | "email" | "contactWay";
 
-const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "statement", "decl", "message", "grievance", "category", "notFound"];
+const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "statement", "decl", "message", "grievance", "category", "notFound", "email", "contactWay"];
 
 function firstError(issues: { message: string; path: PropertyKey[] }[]): { error: ErrorKey; field?: string } {
   const i = issues[0];

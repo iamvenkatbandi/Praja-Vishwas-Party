@@ -99,7 +99,7 @@ async function view(req: Request, name: string) {
   if (!fn) return json({ error: "not_found" }, 404);
   const q = new URL(req.url).searchParams;
   // Public pages may be cached for a minute by Vercel's CDN; the control room never.
-  const cache = name.startsWith("site.") ? { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300" } : noStore;
+  const cache = name.startsWith("site.") ? { "Cache-Control": "public, max-age=0, s-maxage=60" } : noStore;
   try {
     return json({ data: await fn(q) }, 200, cache);
   } catch (e) {
