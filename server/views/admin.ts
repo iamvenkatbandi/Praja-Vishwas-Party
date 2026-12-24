@@ -544,10 +544,19 @@ export const adminViews = {
     return read((db) => ({ submission: sub, formSlug: db.appForms.find((f) => f.id === sub.formId)?.slug || "", letterhead: db.settings?.letterhead || {} }));
   },
 
-  "admin.content": async () => {
+  "admin.news": async () => {
     const u = await requireAdmin();
     if (!can.editContent(u)) redirect("/admin");
-    return read((db) => ({ posts: mergePosts(db), settings: db.settings || {} }));
+    return read((db) => ({ posts: mergePosts(db).map(({ id, title, date, status }) => ({ id, title, date, status })) }));
+  },
+
+  "admin.websiteContent": async () => {
+    const u = await requireAdmin();
+    if (!can.editContent(u)) redirect("/admin");
+    return read((db) => {
+      const { noticeTe, noticeEn, founderQuoteTe, founderQuoteEn } = db.settings || {};
+      return { settings: { noticeTe, noticeEn, founderQuoteTe, founderQuoteEn } };
+    });
   },
 
   "admin.post": async (q: URLSearchParams) => {

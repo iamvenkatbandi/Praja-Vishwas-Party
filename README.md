@@ -37,7 +37,8 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | Membership card | Preview the card design and any member's own card, with a QR code that opens the website's membership check (/verify/MEMBER-NO); download a PNG for WhatsApp or a print PDF once the member is verified |
 | Letterheads | Write a letter, or an appointment order with an adjustable table of people and positions, on the party letterhead with a live A4 preview, save it with a reference number (PVP/2026/0001), download the PDF; every saved letter is kept and can be downloaded again |
 | Video studio | Founder only. Type a Telugu script, get a Telugu voice (or record your own), and make a captioned video with the masked presenter, the studio man or your own footage. The video is put together in the browser, so it costs nothing; see "Video studio" below |
-| News and content | Write news posts and change the notice bar and founder's message without a developer |
+| News | Write, preview, publish, change and delete news posts, with headings, bold, lists and links |
+| Website content | Change the notice bar and the message on the home page without a developer |
 
 Roles: Founder, State coordinator, District coordinator, Verification officer, Recruitment panel.
 Each person only sees their own state or district. Verification officers see masked phone and voter ID numbers.

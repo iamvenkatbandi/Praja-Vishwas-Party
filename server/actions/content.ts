@@ -78,7 +78,7 @@ export async function savePost(fd: FormData): Promise<SavePostResult | undefined
     return { ok: true, id: p.id };
   });
   if (!saved.ok) return saved;
-  redirect(`/admin/content/posts/${saved.id}?saved=1`);
+  redirect(`/admin/news/${saved.id}?saved=1`);
 }
 
 export async function deletePost(fd: FormData) {
@@ -93,7 +93,7 @@ export async function deletePost(fd: FormData) {
     if (builtInPosts().some((x) => x.slug === p.slug)) db.settings = { ...db.settings, hiddenPosts: [...(db.settings?.hiddenPosts || []), p.slug] };
     audit(db, { actor: u.email, action: "post.delete", target: p.slug });
   });
-  redirect("/admin/content");
+  redirect("/admin/news");
 }
 
 /* ---------- Site text ---------- */
@@ -110,5 +110,5 @@ export async function saveSettings(fd: FormData) {
     };
     audit(db, { actor: u.email, action: "settings.update" });
   });
-  redirect("/admin/content?saved=1");
+  redirect("/admin/website-content?saved=1");
 }
