@@ -1,4 +1,4 @@
-import { mergePosts } from "../content";
+import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee } from "../db";
 import { areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, teamSeatsFor } from "@/lib/org-plan";
@@ -581,6 +581,7 @@ export const adminViews = {
     if (!can.seeApplicants(u)) redirect("/admin");
     return read((db) => ({
       canManage: can.manageForms(u),
+      joinOptional: joinOptional(db.settings),
       forms: [...db.appForms]
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .map((f) => ({

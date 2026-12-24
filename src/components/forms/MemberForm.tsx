@@ -4,6 +4,7 @@ import { submitMemberAction, type FormResult } from "@/actions";
 import type { Dict } from "@/content/en";
 import { useInvite } from "@/lib/referral";
 import { useFormMode } from "@/lib/form-mode";
+import type { JoinBox } from "@/lib/join-boxes";
 import ShareLink from "@/components/site/ShareLink";
 import PhotoField from "./PhotoField";
 import { Check, Field, FormCard, Honeypot, inputCls, Mark, OtpField, PlaceFields, Submit, Success, useKeepValuesSubmit, useShowResult } from "./fields";
@@ -35,6 +36,8 @@ export default function MemberForm({
   const onSubmit = useKeepValuesSubmit(action);
   const formRef = useShowResult(state);
   const mode = useFormMode();
+  // Required unless the Founder made it optional in the control room (Application forms).
+  const must = (box: JoinBox) => !mode?.optional.includes(box);
   const invite = useInvite(refCode);
   // Filled from the link they opened, unless they type something else. A code nobody owns is left out.
   const [typedRef, setTypedRef] = useState<string | null>(null);
@@ -96,8 +99,8 @@ export default function MemberForm({
             <input id="dob" name="dob" type="date" required className={inputCls} />
           </Field>
           {kind === "volunteer" && (
-            <Field label={f.hours} f={f} htmlFor="hours" error={fieldError("hours")}>
-              <select id="hours" name="hours" required className={inputCls} defaultValue="">
+            <Field label={f.hours} f={f} htmlFor="hours" optional={!must("hours")} error={fieldError("hours")}>
+              <select id="hours" name="hours" required={must("hours")} className={inputCls} defaultValue="">
                 <option value="">{f.choose}</option>
                 {Object.entries(f.hoursList).map(([k, v]) => (
                   <option key={k} value={k}>
@@ -112,32 +115,32 @@ export default function MemberForm({
         <PlaceFields districtRequired f={f} lang={lang} errors={{ state: fieldError("state"), district: fieldError("district") }} />
 
         <div className="grid sm:grid-cols-2 gap-5">
-          <Field label={f.constituency} f={f} htmlFor="constituency" error={fieldError("constituency")}>
-            <input id="constituency" name="constituency" required maxLength={120} className={inputCls} />
+          <Field label={f.constituency} f={f} htmlFor="constituency" optional={!must("constituency")} error={fieldError("constituency")}>
+            <input id="constituency" name="constituency" required={must("constituency")} maxLength={120} className={inputCls} />
           </Field>
-          <Field label={f.village} f={f} htmlFor="village" error={fieldError("village")}>
-            <input id="village" name="village" required maxLength={120} className={inputCls} />
+          <Field label={f.village} f={f} htmlFor="village" optional={!must("village")} error={fieldError("village")}>
+            <input id="village" name="village" required={must("village")} maxLength={120} className={inputCls} />
           </Field>
         </div>
 
-        <Field label={f.epic} hint={f.epicHint} f={f} htmlFor="epic" error={fieldError("epic")}>
-          <input id="epic" name="epic" required pattern="\s*[A-Za-z]{3}\s*[0-9]{7}\s*|\s*[A-Za-z]{2}/[0-9]{2}/[0-9]{3}/[0-9]{6}\s*" title={f.errors.epic} maxLength={20} autoCapitalize="characters" className={`${inputCls} uppercase tracking-wider`} />
+        <Field label={f.epic} hint={f.epicHint} f={f} htmlFor="epic" optional={!must("epic")} error={fieldError("epic")}>
+          <input id="epic" name="epic" required={must("epic")} pattern="\s*[A-Za-z]{3}\s*[0-9]{7}\s*|\s*[A-Za-z]{2}/[0-9]{2}/[0-9]{3}/[0-9]{6}\s*" title={f.errors.epic} maxLength={20} autoCapitalize="characters" className={`${inputCls} uppercase tracking-wider`} />
         </Field>
 
         {mode?.photos && (
           <fieldset className="space-y-3">
             <legend className="float-left mb-2 flex w-full flex-wrap items-baseline gap-x-2 text-[15px] font-semibold">
               {t.photo.label}
-              <Mark f={f} />
+              <Mark f={f} optional={!must("photo")} />
             </legend>
             <p className="clear-both text-[13px] text-muted">{t.photo.hint}</p>
-            <PhotoField required t={t.photo} consent={t.photo.consent} error={fieldError("photo")} />
+            <PhotoField required={must("photo")} t={t.photo} consent={t.photo.consent} error={fieldError("photo")} />
           </fieldset>
         )}
 
         <div className="grid sm:grid-cols-2 gap-5">
-          <Field label={f.gender} f={f} htmlFor="gender" error={fieldError("gender")}>
-            <select id="gender" name="gender" required className={inputCls} defaultValue="">
+          <Field label={f.gender} f={f} htmlFor="gender" optional={!must("gender")} error={fieldError("gender")}>
+            <select id="gender" name="gender" required={must("gender")} className={inputCls} defaultValue="">
               <option value="">{f.choose}</option>
               {Object.entries(f.genders).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -147,8 +150,8 @@ export default function MemberForm({
             </select>
           </Field>
           {kind === "volunteer" && (
-            <Field label={f.occupation} f={f} htmlFor="occupation" error={fieldError("occupation")}>
-              <input id="occupation" name="occupation" required maxLength={120} className={inputCls} />
+            <Field label={f.occupation} f={f} htmlFor="occupation" optional={!must("occupation")} error={fieldError("occupation")}>
+              <input id="occupation" name="occupation" required={must("occupation")} maxLength={120} className={inputCls} />
             </Field>
           )}
         </div>
@@ -157,7 +160,7 @@ export default function MemberForm({
           <fieldset className="space-y-3">
             <legend className="flex w-full flex-wrap items-baseline gap-x-2 text-[15px] font-semibold">
               {f.skills}
-              <Mark f={f} />
+              <Mark f={f} optional={!must("skills")} />
             </legend>
             <div className="grid sm:grid-cols-2 gap-2">
               {skills.map(([k, v], i) => (
@@ -165,7 +168,7 @@ export default function MemberForm({
                   <input
                     type="checkbox" name="skills" value={k} className="size-4 accent-teal-700"
                     // The browser cannot ask for "at least one", so the first box carries the message.
-                    ref={i === 0 ? (el) => el?.setCustomValidity(skillCount ? "" : f.errors.required) : undefined}
+                    ref={i === 0 ? (el) => el?.setCustomValidity(skillCount || !must("skills") ? "" : f.errors.required) : undefined}
                     onChange={(e) => setSkillCount((n) => n + (e.target.checked ? 1 : -1))}
                   />
                   {v}
@@ -177,8 +180,8 @@ export default function MemberForm({
         )}
 
         <div className="grid sm:grid-cols-2 gap-5">
-          <Field label={f.email} f={f} htmlFor="email" error={fieldError("email")}>
-            <input id="email" name="email" required type="email" autoComplete="email" maxLength={160} className={inputCls} />
+          <Field label={f.email} f={f} htmlFor="email" optional={!must("email")} error={fieldError("email")}>
+            <input id="email" name="email" required={must("email")} type="email" autoComplete="email" maxLength={160} className={inputCls} />
           </Field>
           <Field label={f.referral} hint={f.referralHint} f={f} htmlFor="ref" optional error={fieldError("ref")}>
             <input id="ref" name="ref" value={refValue} onChange={(e) => setTypedRef(e.target.value)} maxLength={12} autoCapitalize="characters" autoComplete="off" className={`${inputCls} uppercase`} />

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { redirect } from "../http";
 import { tx, read, audit, now, newId, type AppForm, type AppSubmission, type FormField, type FormFieldType } from "../db";
 import { requireAdmin, currentAdmin, can } from "../auth";
+import { isJoinBox } from "@/lib/join-boxes";
 import { limited, type FormResult } from "./public";
 
 /* Application forms that the team builds for any role, each with its own public link. */
@@ -201,5 +202,17 @@ export async function submitAppFormAction(_: FormResult | null, fd: FormData): P
     db.appSubmissions.push({ id: newId(), formId: form.id, refNo, formTitle: live.title, answers, consentAt: t, source: staff ? "paper" : "online", enteredBy: staff?.name, status: "new", notes: [], createdAt: t, updatedAt: t });
     audit(db, { actor: staff?.email || "public", action: staff ? "appsubmission.paper" : "appsubmission.create", target: refNo, detail: live.title });
     return { ok: true as const, ref: refNo };
+  });
+}
+
+/** Makes one box of the Join and Volunteer forms required or optional. */
+export async function setJoinBox(box: string, required: boolean) {
+  const u = await requireAdmin();
+  if (!can.manageForms(u)) redirect("/admin");
+  if (!isJoinBox(box) || typeof required !== "boolean") throw new Error("Unknown box");
+  await tx((db) => {
+    const others = (db.settings?.joinOptional || []).filter((b) => b !== box);
+    db.settings = { ...db.settings, joinOptional: required ? others : [...others, box] };
+    audit(db, { actor: u.email, action: "join.box", target: box, detail: required ? "required" : "optional" });
   });
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { JoinBox } from "./join-boxes";
 import { isValidDistrict, stateCodes, type StateCode } from "./places";
 
 export const mobileSchema = z
@@ -20,7 +21,6 @@ export function ageOn(dob: string, at = new Date()) {
 }
 
 const text = (max: number) => z.string().trim().max(max);
-const needed = (max: number) => z.string({ message: "required" }).trim().min(1, "required").max(max);
 
 export const placeSchema = z
   .object({ state: z.string(), district: z.string() })
@@ -30,20 +30,23 @@ export const placeSchema = z
       ctx.addIssue({ code: "custom", path: ["district"], message: "district" });
   });
 
-/** Every box on the Join and Volunteer forms must be filled, except the referral code and the updates consent (Founder, 2026-12-24). */
-export const memberSchema = z
+/**
+ * The Join and Volunteer forms. Every box must be filled, except the referral code, the updates consent and the ones
+ * the Founder made optional. The photo is checked where the form is received.
+ */
+export const memberSchema = (optional: JoinBox[]) => z
   .object({
     name: text(120).refine((s) => s.length >= 2, "name"),
     mobile: mobileSchema,
     token: z.string().max(100).optional(),
-    email: z.string().trim().max(160, "email").refine((s) => z.email().safeParse(s).success, "email"),
+    email: z.string().trim().max(160, "email").default("").refine((s) => s === "" ? optional.includes("email") : z.email().safeParse(s).success, "email"),
     dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "age").refine((d) => ageOn(d) >= 18 && ageOn(d) < 120, "age"),
-    gender: z.enum(["female", "male", "other", "na"], { message: "required" }),
+    gender: z.preprocess((v) => v || undefined, z.enum(["female", "male", "other", "na"]).optional()),
     state: z.string().min(1, "state"),
     district: z.string(),
-    constituency: needed(120),
-    village: needed(120),
-    epic: epicSchema.refine((s) => s !== "", "epic"),
+    constituency: text(120).optional(),
+    village: text(120).optional(),
+    epic: epicSchema.default("").refine((s) => s !== "" || optional.includes("epic"), "epic"),
     language: z.enum(["te", "en", "hi"]).default("te"),
     occupation: text(120).optional(),
     skills: z.array(z.string().max(30)).max(12).optional(),
@@ -54,9 +57,10 @@ export const memberSchema = z
     kind: z.enum(["member", "volunteer"]),
     website: z.string().max(0).optional(), // honeypot
   })
-  .refine((v) => v.kind !== "volunteer" || v.hours, { path: ["hours"], message: "required" })
-  .refine((v) => v.kind !== "volunteer" || v.occupation, { path: ["occupation"], message: "required" })
-  .refine((v) => v.kind !== "volunteer" || v.skills?.length, { path: ["skills"], message: "required" })
+  .superRefine((v, ctx) => {
+    const boxes = ["constituency", "village", "gender", ...(v.kind === "volunteer" ? (["hours", "occupation", "skills"] as const) : [])] as const;
+    for (const b of boxes) if (!v[b]?.length && !optional.includes(b)) ctx.addIssue({ code: "custom", path: [b], message: "required" });
+  })
   .refine((v) => v.district.trim(), { path: ["district"], message: "district" })
   .and(placeSchema);
 
