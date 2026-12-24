@@ -136,9 +136,6 @@ const te: Dict = {
   forms: {
     required: "తప్పనిసరి",
     optional: "ఐచ్ఛికం",
-    requiredPart: "తప్పనిసరి వివరాలు",
-    optionalPart: "ఐచ్ఛిక వివరాలు",
-    optionalPartHint: "వీటిలో దేనినైనా ఖాళీగా వదిలేయవచ్చు.",
     fullName: "పూర్తి పేరు",
     fullNameHint: "మీ ఓటరు కార్డులో ఉన్నట్లు",
     mobile: "మొబైల్ నంబర్",

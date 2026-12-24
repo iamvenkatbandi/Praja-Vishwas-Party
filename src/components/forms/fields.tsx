@@ -182,7 +182,7 @@ function SmsMobileField({ f, error, onVerified }: { f: F; error?: string; onVeri
   );
 }
 
-export function PlaceFields({ f, lang, errors }: { f: F; lang: "te" | "en"; errors?: { state?: string; district?: string } }) {
+export function PlaceFields({ f, lang, errors, districtRequired }: { /** Ask for the district in other states too. */ districtRequired?: boolean; f: F; lang: "te" | "en"; errors?: { state?: string; district?: string } }) {
   const [state, setState] = useState<StateCode | "">("");
   const districts = state ? states[state].districts : [];
   return (
@@ -197,9 +197,9 @@ export function PlaceFields({ f, lang, errors }: { f: F; lang: "te" | "en"; erro
           ))}
         </select>
       </Field>
-      <Field label={f.district} f={f} htmlFor="district" error={errors?.district} optional={state === "OTHER"}>
+      <Field label={f.district} f={f} htmlFor="district" error={errors?.district} optional={state === "OTHER" && !districtRequired}>
         {state === "OTHER" ? (
-          <input id="district" name="district" className={inputCls} maxLength={80} />
+          <input id="district" name="district" required={districtRequired} className={inputCls} maxLength={80} />
         ) : (
           <select id="district" name="district" required disabled={!state} className={inputCls} defaultValue="">
             <option value="">{f.choose}</option>

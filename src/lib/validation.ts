@@ -20,6 +20,7 @@ export function ageOn(dob: string, at = new Date()) {
 }
 
 const text = (max: number) => z.string().trim().max(max);
+const needed = (max: number) => z.string({ message: "required" }).trim().min(1, "required").max(max);
 
 export const placeSchema = z
   .object({ state: z.string(), district: z.string() })
@@ -29,19 +30,20 @@ export const placeSchema = z
       ctx.addIssue({ code: "custom", path: ["district"], message: "district" });
   });
 
+/** Every box on the Join and Volunteer forms must be filled, except the referral code and the updates consent (Founder, 2026-12-24). */
 export const memberSchema = z
   .object({
     name: text(120).refine((s) => s.length >= 2, "name"),
     mobile: mobileSchema,
     token: z.string().max(100).optional(),
-    email: z.string().trim().max(160, "email").refine((s) => s === "" || z.email().safeParse(s).success, "email").optional(),
+    email: z.string().trim().max(160, "email").refine((s) => z.email().safeParse(s).success, "email"),
     dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "age").refine((d) => ageOn(d) >= 18 && ageOn(d) < 120, "age"),
-    gender: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["female", "male", "other", "na"]).optional()),
+    gender: z.enum(["female", "male", "other", "na"], { message: "required" }),
     state: z.string().min(1, "state"),
     district: z.string(),
-    constituency: text(120).optional(),
-    village: text(120).optional(),
-    epic: epicSchema.optional(),
+    constituency: needed(120),
+    village: needed(120),
+    epic: epicSchema.refine((s) => s !== "", "epic"),
     language: z.enum(["te", "en", "hi"]).default("te"),
     occupation: text(120).optional(),
     skills: z.array(z.string().max(30)).max(12).optional(),
@@ -53,6 +55,9 @@ export const memberSchema = z
     website: z.string().max(0).optional(), // honeypot
   })
   .refine((v) => v.kind !== "volunteer" || v.hours, { path: ["hours"], message: "required" })
+  .refine((v) => v.kind !== "volunteer" || v.occupation, { path: ["occupation"], message: "required" })
+  .refine((v) => v.kind !== "volunteer" || v.skills?.length, { path: ["skills"], message: "required" })
+  .refine((v) => v.district.trim(), { path: ["district"], message: "district" })
   .and(placeSchema);
 
 export const messageSchema = z.object({

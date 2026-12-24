@@ -79,6 +79,7 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
 
   const photo = fd.get("photo") ? photoIn(fd) : undefined;
   if (photo === null) return { ok: false, error: "photo", field: "photo" };
+  if (!photo && (await photosOn())) return { ok: false, error: "photo", field: "photo" };
   if (photo && fd.get("consentPhoto") !== "on") return { ok: false, error: "photoConsent", field: "photo" };
 
   const kind = v.kind as MemberKind;
