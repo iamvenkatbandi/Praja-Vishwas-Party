@@ -123,11 +123,26 @@ export const partyCommittees: CommitteeTemplate[] = [
   { key: "election-management", kind: "department", name: "Election Management", status: "active", lead: "General Secretary", purpose: "Voter lists, booth mapping, polling agents, war room in election season.", seats: deptSeats },
   { key: "it-team", kind: "department", name: "Social Media and Technology (IT) Team", status: "active", lead: "Social Media and Technology Lead", purpose: "Website, membership system, member data and the party's pages.", seats: deptSeats },
   { key: "research", kind: "department", name: "Research Team", status: "active", lead: "Farmers and Policy Lead", purpose: "Issue research, data on the top three issues, manifesto drafts.", seats: deptSeats },
+  {
+    key: "leaders-outreach", kind: "department", name: "Leaders Outreach Team", status: "active", lead: "Organisation Coordinators", added: "2026-12-24",
+    purpose: "Finds and personally invites respected, capable people from every field to join. They join as members first; the leadership places them by their skills. No post is promised.",
+    seats: ["Head", "Deputy head", "Outreach coordinator, Andhra Pradesh", "Outreach coordinator, Telangana", "Background check member", "Member x2"],
+  },
+  {
+    key: "programmes", kind: "department", name: "Programmes and Events Team", status: "active", lead: "General Secretary", added: "2026-12-24",
+    purpose: "Plans and runs meetings, public meetings, padayatras and programmes: venue, police permission, stage, sound, volunteers, safety and travel.",
+    seats: ["Head", "Deputy head", "Venue and permissions", "Stage, sound and screens", "Volunteers and crowd safety", "Travel and hospitality", "Stage anchor x2"],
+  },
   { key: "training", kind: "department", name: "Training Team", status: "active", lead: "Vice-President", purpose: "Party school: courses for new members, booth workers, spokespeople and wings.", seats: deptSeats },
   // Frontal wings: functional
   { key: "wing-media", kind: "wing", group: "Functional", name: "Media and Communications Wing", status: "active", lead: "Media Head and Spokesperson", purpose: "Spokesperson panel, press statements, TV debates.", seats: ["President", "Chief Spokesperson", "Spokesperson x3"] },
-  { key: "wing-social", kind: "wing", group: "Functional", name: "Social Media Wing", status: "active", lead: "Social Media and Technology Lead", purpose: "Volunteers who post, share and answer fake news in every district.", seats: wingSeats },
+  { key: "wing-social", kind: "wing", group: "Functional", name: "Social Media Wing", status: "active", lead: "Social Media and Technology Lead", purpose: "Volunteers who post and share in every district, and spread the Fact Check Wing's answers to fake news.", seats: wingSeats },
   { key: "wing-it", kind: "wing", group: "Functional", name: "IT Wing", status: "planned", phase: "Phase 2", lead: "Social Media and Technology Lead", purpose: "IT professionals who volunteer on apps, data and cyber safety.", seats: wingSeats },
+  {
+    key: "wing-fact-check", kind: "wing", group: "Functional", name: "Fact Check Wing", status: "active", lead: "Media Head and Spokesperson", added: "2026-12-24",
+    purpose: "Checks every party post, speech and figure before it goes out, and answers false news about the party with proof.",
+    seats: ["President", "Chief fact-checker", "Fact-checker x3"],
+  },
   { key: "wing-legal", kind: "wing", group: "Functional", name: "Legal Wing", status: "active", purpose: "Lawyers for registration, notices, court cases and free legal help for members.", seats: ["President", "Senior advocate", "Advocate x3"] },
   { key: "wing-grievance", kind: "wing", group: "Functional", name: "Public Grievance Wing", status: "active", lead: "Vice-President", purpose: "Runs the grievance portal and follows up on citizen complaints in the field.", seats: wingSeats },
   // Frontal wings: community
@@ -185,7 +200,7 @@ export const areaCommitteeName: Record<UnitType, string> = {
 };
 
 /** Wings that can also be formed under a state, district or constituency. */
-export const localWingKeys = ["wing-youth", "wing-students", "wing-women", "wing-farmers", "wing-social", "wing-legal", "wing-grievance", "wing-media"];
+export const localWingKeys = ["wing-youth", "wing-students", "wing-women", "wing-farmers", "wing-social", "wing-legal", "wing-grievance", "wing-media", "wing-fact-check"];
 
 /** "Member x3" → ["Member", "Member", "Member"]. */
 export function expandSeats(seats: string[]): string[] {
@@ -223,6 +238,7 @@ export const mediaSeats: Record<string, string[]> = {
   research: ["Spokesperson (policy)"],
   "election-management": ["Spokesperson (election matters)"],
   training: ["On-screen presenter (training videos)"],
+  "wing-fact-check": ["Spokesperson (fact checks)", "On-screen presenter"],
 };
 
 /** Area committees that get their own spokespersons and presenters. */
@@ -238,4 +254,27 @@ for (const [type, extra] of Object.entries(areaMediaSeats)) areaSeats[type as Un
 export function mediaSeatsFor(key: string | undefined, unitType?: UnitType): string[] {
   if (key === "area") return unitType ? expandSeats(areaMediaSeats[unitType] || []) : [];
   return expandSeats((key && mediaSeats[key]) || []);
+}
+
+/*
+ * Seats added with the four teams of 24 Dec 2026 (Founder's ask). On-screen presenters stay in their own wings and
+ * departments; the Media and Communications Wing is their home team, which picks, coaches and schedules them all.
+ * Every state and district committee gets someone for leader outreach and for programmes. Added to new committees
+ * and, once, to existing ones.
+ */
+export const teamSeats: Record<string, string[]> = {
+  "wing-media": ["Presenters' coordinator", "Voice and camera coach"],
+};
+export const areaTeamSeats: Partial<Record<UnitType, string[]>> = {
+  state: ["Leaders outreach in-charge", "Programmes in-charge"],
+  district: ["Leaders outreach in-charge", "Programmes in-charge"],
+};
+
+for (const t of partyCommittees) if (teamSeats[t.key]) t.seats = [...t.seats, ...teamSeats[t.key]];
+for (const [type, extra] of Object.entries(areaTeamSeats)) areaSeats[type as UnitType] = [...areaSeats[type as UnitType], ...extra!];
+
+/** The 24 Dec 2026 team seats a committee should have, like mediaSeatsFor. */
+export function teamSeatsFor(key: string | undefined, unitType?: UnitType): string[] {
+  if (key === "area") return unitType ? expandSeats(areaTeamSeats[unitType] || []) : [];
+  return expandSeats((key && teamSeats[key]) || []);
 }
