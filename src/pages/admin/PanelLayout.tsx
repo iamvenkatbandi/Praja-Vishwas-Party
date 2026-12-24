@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
-  Activity, Award, IdCard, FileText, BadgeCheck, Briefcase, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
+  Activity, IdCard, FileText, BadgeCheck, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
   HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, ShieldCheck, Users, X,
   type LucideIcon,
 } from "lucide-react";
@@ -33,8 +33,6 @@ export default function Panel() {
     { href: "/admin/team-room", label: "Team room", icon: MessagesSquare, group: "Overview", show: can.teamRoom(), badge: chatUnread },
     { href: "/admin/members", label: "Members", icon: Users, group: "People", show: can.seeMembers(u) },
     { href: "/admin/verification", label: "Verification desk", icon: BadgeCheck, group: "People", show: can.verify(u), badge: counts.pending },
-    { href: "/admin/founders", label: "Founding members", icon: Award, group: "People", show: can.verify(u) },
-    { href: "/admin/applicants", label: "Core team hiring", icon: Briefcase, group: "People", show: can.seeApplicants(u), badge: counts.apps },
     { href: "/admin/forms", label: "Application forms", icon: ClipboardList, group: "People", show: can.seeApplicants(u) },
     { href: "/admin/volunteers", label: "Volunteers", icon: HandHeart, group: "People", show: can.manageVolunteers(u) },
     { href: "/admin/organisation", label: "Organisation", icon: Network, group: "Party work", show: can.seeOrg(u) },
@@ -126,7 +124,6 @@ export default function Panel() {
             </form>
           )}
           <div className="ml-auto flex items-center gap-1">
-            <span className="mr-2 hidden rounded-full border border-gold-500/40 bg-gold-50 px-2.5 py-0.5 text-[11px] font-semibold text-gold-600 md:inline">Proposed party</span>
             <UserMenu name={u.name} role={roleLabel} scope={scope} />
           </div>
         </header>

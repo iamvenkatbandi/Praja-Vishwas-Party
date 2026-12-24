@@ -133,7 +133,7 @@ const FIELDS = ["kind", "title", "date", "to", "subject", "body", "after", "clos
 
 const appointmentDefaults = (): Pick<LetterText, "title" | "body" | "after" | "table"> => ({
   title: "APPOINTMENT ORDER",
-  body: "Praja Vishwas Party (proposed) is pleased to appoint the following members to the positions shown against their names, with immediate effect. They will work under the guidance of the party leadership and follow the party's code of conduct.",
+  body: "Praja Vishwas Party is pleased to appoint the following members to the positions shown against their names, with immediate effect. They will work under the guidance of the party leadership and follow the party's code of conduct.",
   after: "The appointees are requested to take charge at the earliest and report to the undersigned.",
   table: {
     serial: true,

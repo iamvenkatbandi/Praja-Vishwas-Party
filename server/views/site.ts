@@ -6,7 +6,6 @@ import { publicStats } from "../stats";
 import { notFound } from "../http";
 import { currentAdmin } from "../auth";
 import { read } from "../db";
-import { foundingFormOpen, openRoleSlugs } from "../forms";
 
 /* Data for the public website. Only public fields leave the server. */
 
@@ -46,9 +45,6 @@ export const siteViews = {
     return {
       noticeTe: s.noticeTe || "",
       noticeEn: s.noticeEn || "",
-      // Which sign-up forms beyond Member and Volunteer are open (switched in the control room).
-      foundingOpen: foundingFormOpen(s.foundingFormOpen),
-      openRoles: openRoleSlugs(s.openRoles),
     };
   },
 

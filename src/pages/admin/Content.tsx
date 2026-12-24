@@ -33,7 +33,7 @@ export default function Content() {
                 </li>
               ))}
             </ul>
-          ) : <p className="text-muted">No posts written here yet. The two launch posts that came with the website still show until you add your own.</p>}
+          ) : <p className="text-muted">No posts written here yet. The launch post that came with the website still shows.</p>}
         </Card>
         <Card title="Website text">
           <form key={JSON.stringify(settings)} action={saveSettings} className="space-y-4">

@@ -99,7 +99,7 @@ export default function MemberPage() {
           )}
           {!m.kind.includes("founder") && can.manageForms(u) && (
             <Card title="Founding member">
-              <p className="text-sm text-muted mb-3">Invite this member to be one of the first 100 founding members. They join the Founding members board at the first step.</p>
+              <p className="text-sm text-muted mb-3">Invite this member to be one of the first 100 founding members. You then track their affidavit here, step by step, and find them in Members with the "Founding members" filter.</p>
               <form action={makeFounder}>
                 <input type="hidden" name="id" value={m.id} />
                 <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Add to Founding members</button>

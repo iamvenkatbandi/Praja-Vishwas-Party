@@ -1,16 +1,14 @@
 import { headers } from "../http";
-import { mobileSchema, memberSchema, applicationSchema, messageSchema, grievanceSchema } from "@/lib/validation";
+import { mobileSchema, memberSchema, messageSchema, grievanceSchema } from "@/lib/validation";
 import { sendOtp, verifyOtp, checkMobile, smsOn } from "../otp";
-import { getSettings } from "../content";
-import { foundingFormOpen, openRoleSlugs } from "../forms";
 import { tx, read, now, newId, referralCode, audit, type MemberKind, type GrievanceStatus } from "../db";
 
 export type ErrorKey =
   | "generic" | "name" | "mobile" | "otp" | "otpFirst" | "age" | "state" | "district"
-  | "epic" | "consent" | "duplicate" | "rate" | "statement" | "decl" | "message"
+  | "epic" | "consent" | "duplicate" | "rate" | "message"
   | "grievance" | "category" | "notFound" | "closed" | "required" | "invalid";
 
-const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "statement", "decl", "message", "grievance", "category", "notFound"];
+const known: ErrorKey[] = ["name", "mobile", "otp", "otpFirst", "age", "state", "district", "epic", "consent", "message", "grievance", "category", "notFound"];
 
 function firstError(issues: { message: string; path: PropertyKey[] }[]): { error: ErrorKey; field?: string } {
   const i = issues[0];
@@ -72,8 +70,6 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
   const parsed = memberSchema.safeParse(formToObject(fd));
   if (!parsed.success) return { ok: false, ...firstError(parsed.error.issues) };
   const v = parsed.data;
-  if (v.kind === "founder" && !foundingFormOpen((await getSettings()).foundingFormOpen)) return { ok: false, error: "closed" };
-  if (v.kind === "founder" && !v.epic) return { ok: false, error: "epic", field: "epic" };
   const mob = await checkMobile(v.mobile, v.token);
   if (!mob.ok) return { ok: false, error: "otpFirst", field: "mobile" };
 
@@ -89,7 +85,6 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
       }
       existing.mobileVerified = true;
       if (!existing.kind.includes(kind)) existing.kind.push(kind);
-      if (kind === "founder" && !existing.founderStage) existing.founderStage = "registered";
       if (kind === "volunteer") {
         existing.skills = Array.from(new Set([...(existing.skills || []), ...(v.skills || [])]));
         existing.hours = v.hours || existing.hours;
@@ -123,9 +118,8 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
       hours: v.hours,
       referredBy: v.ref && /^[A-Z0-9]{6}$/.test(v.ref.toUpperCase()) ? v.ref.toUpperCase() : undefined,
       referralCode: code,
-      consent: { membership: t, updates: v.consentUpdates === "on" ? t : null, publicListing: v.consentPublic === "on" ? t : null },
+      consent: { membership: t, updates: v.consentUpdates === "on" ? t : null, publicListing: null },
       status: "pending",
-      founderStage: kind === "founder" ? "registered" : undefined,
       tags: [],
       notes: [],
       createdAt: t,
@@ -133,46 +127,6 @@ export async function submitMemberAction(_: FormResult | null, fd: FormData): Pr
     });
     audit(db, { actor: "public", action: `${kind}.create`, target: memberNo });
     return { ok: true, ref: memberNo, referral: code };
-  });
-}
-
-export async function submitApplicationAction(_: FormResult | null, fd: FormData): Promise<FormResult> {
-  if (await limited("apply", smsOn() ? 10 : 4, 60 * 60 * 1000)) return { ok: false, error: "rate" };
-  const parsed = applicationSchema.safeParse(formToObject(fd));
-  if (!parsed.success) return { ok: false, ...firstError(parsed.error.issues) };
-  const v = parsed.data;
-  if (!openRoleSlugs((await getSettings()).openRoles).includes(v.role)) return { ok: false, error: "closed" };
-  const mob = await checkMobile(v.mobile, v.token);
-  if (!mob.ok) return { ok: false, error: "otpFirst", field: "mobile" };
-  return tx((db) => {
-    db.counters.application += 1;
-    const appNo = `APP-${String(db.counters.application).padStart(5, "0")}`;
-    const t = now();
-    db.applications.push({
-      id: newId(),
-      appNo,
-      role: v.role,
-      name: v.name,
-      mobile: v.mobile,
-      mobileVerified: mob.verified,
-      email: v.email || undefined,
-      state: v.state,
-      district: v.district,
-      epic: v.epic || undefined,
-      occupation: v.occupation || undefined,
-      experience: v.experience || undefined,
-      statement: v.statement,
-      profileUrl: v.profileUrl || undefined,
-      videoUrl: v.videoUrl || undefined,
-      declarations: { cases: true, party: true, truth: true },
-      stage: "applied",
-      scores: [],
-      notes: [],
-      createdAt: t,
-      updatedAt: t,
-    });
-    audit(db, { actor: "public", action: "application.create", target: appNo, detail: v.role });
-    return { ok: true, ref: appNo };
   });
 }
 

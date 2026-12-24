@@ -1,19 +1,18 @@
-# Praja Vishwas Party (proposed) : website and admin control room
+# Praja Vishwas Party: website and admin control room
 
 Public website in Telugu and English, plus a private control room for the party team.
 Built with Vite, React 19, React Router, Tailwind CSS 4 and TypeScript, the same way as Scripta House:
 a single-page app in the browser, with one small server function (`/api`) for the database, sign-in, OTP and the team room.
 
-> The party is **proposed** until the Election Commission of India registers it.
-> The site says so everywhere and takes **no money of any kind**.
+> The party is **not yet registered** with the Election Commission of India. The site says registration is
+> pending, never says or implies that the party is registered, and takes **no money of any kind**.
 
 ## What is inside
 
 **Public website** (`/te/...` and `/en/...`, Telugu is the default)
 
 - Home, About, Our ideas, News, Events, Transparency, Contact
-- Join (free membership), Founding members (the first 100 needed for ECI registration), Volunteer
-- Core team: 11 roles, each with its own page and application form
+- Join (free membership), Volunteer
 - Report a problem: public grievance form with a ticket number and a status check
 - Privacy notice and Terms (drafts, to be checked by a lawyer)
 - Every sign-up checks the mobile number with a one-time SMS code
@@ -23,10 +22,8 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | Screen | What it does |
 | --- | --- |
 | Dashboard | Members today and this week, growth chart, by state and district, work waiting, founding-member progress |
-| Members | Search and filter everyone; open a member to add notes and change status |
+| Members | Search and filter everyone; open a member to add notes, change status and track a founding member's affidavit |
 | Verification desk | Check each voter ID on the ECI electoral search, then verify, ask for info or reject |
-| Founding members | Board that tracks each founder from sign-up to notarised affidavit |
-| Core team hiring | Board by stage, scorecards (1 to 5) from each panel member, notes; only the founder makes final decisions |
 | Messages | Contact form inbox |
 | Team and roles | Add staff with a role and an area (state or district) |
 | Audit log | Every sign-in and change, who and when |

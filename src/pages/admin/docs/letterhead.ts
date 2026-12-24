@@ -77,7 +77,7 @@ function flow(ctx: CanvasRenderingContext2D, l: LetterText): Group[] {
         { text: "", font: BODY, lh: 170 }, // room to sign
         ...(l.signName?.trim() ? lines(l.signName.trim(), BOLD) : []),
         ...(l.signTitle?.trim() ? lines(l.signTitle.trim(), BODY, LH, c.muted) : []),
-        ...lines("Praja Vishwas Party (proposed)", BODY, LH, c.muted),
+        ...lines("Praja Vishwas Party", BODY, LH, c.muted),
       ],
     });
   }
@@ -167,8 +167,8 @@ export function paginate(groups: Group[]): Placed[][] {
   return pages;
 }
 
-export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string, opts: { proposedLine?: boolean; websiteLine?: boolean } = {}) {
-  const proposedLine = opts.proposedLine ?? true;
+export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, details: LetterheadDetails, page: number, pages: number, refNo?: string, opts: { statusLine?: boolean; websiteLine?: boolean } = {}) {
+  const statusLine = opts.statusLine ?? true;
   const websiteLine = opts.websiteLine ?? true;
   const W = A4.w;
   const H = A4.h;
@@ -187,7 +187,7 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
   ctx.fillStyle = c.gold500;
   ctx.fillRect(0, 34, W, 14);
 
-  // Heading: mark, party name in English and Telugu, proposed-party line.
+  // Heading: mark, party name in English and Telugu, registration line.
   ctx.save();
   roundRect(ctx, LEFT, 140, 250, 250, 30);
   ctx.clip();
@@ -197,17 +197,17 @@ export function frame(ctx: CanvasRenderingContext2D, mark: HTMLImageElement, det
   ctx.fillStyle = c.teal900;
   ctx.font = `700 96px ${SERIF}`;
   ctx.letterSpacing = "3px";
-  // Without the proposed-party line, the two names sit centred beside the mark.
-  const nudge = proposedLine ? 0 : 25;
+  // Without the registration line, the two names sit centred beside the mark.
+  const nudge = statusLine ? 0 : 25;
   ctx.fillText("PRAJA VISHWAS PARTY", tx, 245 + nudge);
   ctx.letterSpacing = "0px";
   ctx.fillStyle = c.gold600;
   ctx.font = `600 66px ${TELUGU_SERIF}`;
   ctx.fillText("ప్రజా విశ్వాస్ పార్టీ", tx, 336 + nudge);
-  if (proposedLine) {
+  if (statusLine) {
     ctx.fillStyle = c.muted;
     ctx.font = `500 34px ${SANS}`;
-    ctx.fillText("Proposed party · Registration pending with the Election Commission of India", tx, 392);
+    ctx.fillText("Registration pending with the Election Commission of India", tx, 392);
   }
 
   // Rules under the heading.

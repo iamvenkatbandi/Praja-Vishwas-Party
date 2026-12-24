@@ -1,4 +1,4 @@
--- Praja Vishwas Party (proposed): launch-phase storage.
+-- Praja Vishwas Party: launch-phase storage.
 -- Everything lives in its own schema "pvp", separate from any other app in the
 -- same Supabase project. The schema is not exposed through the Supabase API,
 -- row-level security is on with no policies, and only the dedicated login

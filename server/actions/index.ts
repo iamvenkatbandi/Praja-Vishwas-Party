@@ -13,7 +13,6 @@ export const actions = {
   requestOtpAction: publicActions.requestOtpAction,
   verifyOtpAction: publicActions.verifyOtpAction,
   submitMemberAction: publicActions.submitMemberAction,
-  submitApplicationAction: publicActions.submitApplicationAction,
   submitMessageAction: publicActions.submitMessageAction,
   submitGrievanceAction: publicActions.submitGrievanceAction,
   lookupGrievanceAction: publicActions.lookupGrievanceAction,

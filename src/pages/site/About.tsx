@@ -39,8 +39,8 @@ export default function About() {
               <h2 className="font-display text-3xl font-semibold">{a.statusTitle}</h2>
               <p className="mt-3 text-lg text-ink/80 leading-relaxed max-w-3xl">{a.status}</p>
             </div>
-            <ButtonLink href={`/${lang}/founding-members`} variant="teal">
-              {t.home.paths.founder.cta}
+            <ButtonLink href={`/${lang}/join`} variant="teal">
+              {t.home.ctaJoin}
             </ButtonLink>
           </div>
         </Container>
