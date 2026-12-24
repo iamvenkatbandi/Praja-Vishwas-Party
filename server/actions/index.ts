@@ -36,6 +36,7 @@ export const actions = {
   updateCommittee: committees.updateCommittee,
   deleteCommittee: committees.deleteCommittee,
   assignSeat: committees.assignSeat,
+  makeSeatLetter: committees.makeSeatLetter,
   addSeat: committees.addSeat,
   removeSeat: committees.removeSeat,
   saveLetter: letters.saveLetter,

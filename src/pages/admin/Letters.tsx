@@ -88,6 +88,7 @@ export default function Letters() {
                     <td className={cx(table.td, "whitespace-nowrap")}>{fmtLongDate(l.date)}</td>
                     <td className={table.td}>
                       {l.kind === "appointment" && <span className="mr-2 rounded-full bg-gold-100 px-2 py-0.5 text-[11px] font-semibold text-ink">Appointment</span>}
+                      {l.source && <span className="mr-2 rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800">From Party chart</span>}
                       {l.subject || l.title || <span className="text-muted">No subject</span>}
                     </td>
                     <td className={cx(table.td, "max-w-[220px] truncate text-muted")}>{l.kind === "appointment" ? `${l.table?.rows.filter((r) => r.some((x) => x.trim())).length ?? 0} people` : l.to.split("\n")[0]}</td>

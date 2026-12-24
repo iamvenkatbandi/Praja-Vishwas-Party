@@ -53,6 +53,7 @@ export const addCommittee = a("addCommittee");
 export const updateCommittee = a("updateCommittee");
 export const deleteCommittee = a("deleteCommittee");
 export const assignSeat = a("assignSeat");
+export const makeSeatLetter = a("makeSeatLetter");
 export const addSeat = a("addSeat");
 export const removeSeat = a("removeSeat");
 export const saveLetter = a("saveLetter");

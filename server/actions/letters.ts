@@ -1,4 +1,7 @@
-import { tx, audit, now, newId, type Letter, type LetterTable } from "../db";
+import { tx, audit, now, newId, type AdminUser, type Committee, type CommitteeSeat, type Letter, type LetterTable } from "../db";
+import { roleLabels } from "../auth";
+import { states } from "@/lib/places";
+import { unitLabels } from "@/lib/org-labels";
 import { requireAdmin, can } from "../auth";
 
 /* Letters on the party letterhead. The text is kept; the PDF is drawn again in the browser on each download. */
@@ -17,6 +20,61 @@ function readTable(raw: string): LetterTable | undefined {
   } catch {
     return undefined;
   }
+}
+
+type DB = Parameters<Parameters<typeof tx>[0]>[0];
+
+function nextRef(db: DB, date: string) {
+  db.counters.letter = (db.counters.letter || 0) + 1;
+  return `PVP/${date.slice(0, 4)}/${String(db.counters.letter).padStart(4, "0")}`;
+}
+
+/**
+ * Saves an appointment order for the person just put in a Party chart seat, signed by the staff member who
+ * made the appointment, and links it to the seat. Nothing is sent to anyone: the team downloads it when ready.
+ */
+export function makeAppointmentLetter(db: DB, u: AdminUser, c: Committee, seat: CommitteeSeat): Letter {
+  const t = now();
+  const date = t.slice(0, 10);
+  const m = seat.memberId ? db.members.find((x) => x.id === seat.memberId) : undefined;
+  const unit = c.unitId ? db.units.find((x) => x.id === c.unitId) : undefined;
+  const stateName = (code?: string) => (code ? states[code as keyof typeof states]?.en ?? code : "");
+  const district = m?.district || c.district || "";
+  const state = stateName(m?.state || c.state);
+  const where = c.unitId && unit ? `${c.name} (${unitLabels[unit.type]}: ${unit.name})` : c.name;
+  const l: Letter = {
+    id: newId(),
+    kind: "appointment",
+    refNo: nextRef(db, date),
+    title: "APPOINTMENT ORDER",
+    date,
+    to: [seat.name, m?.memberNo && `Membership no. ${m.memberNo}`, [district, state].filter(Boolean).join(", ")].filter(Boolean).join("\n"),
+    subject: `Appointment as ${seat.title}, ${c.name}`,
+    body: `Praja Vishwas Party is pleased to appoint the member named below as ${seat.title} of ${where}, with immediate effect. They will work under the guidance of the party leadership and follow the party's code of conduct.`,
+    table: {
+      serial: false,
+      columns: [
+        { label: "Name", width: 3 },
+        { label: "Member no.", width: 2 },
+        { label: "Position", width: 3 },
+        { label: "Committee / Unit", width: 3 },
+        { label: "District", width: 2 },
+      ],
+      rows: [[seat.name || "", seat.memberNo || "Not a member yet", seat.title, where, district || state || "All"]],
+    },
+    after: "The appointee is requested to take charge at the earliest and report to the undersigned.",
+    closing: "Yours sincerely,",
+    signName: u.name,
+    signTitle: roleLabels[u.role],
+    source: { committeeId: c.id, seatId: seat.id },
+    createdBy: u.name,
+    createdAt: t,
+    updatedAt: t,
+  };
+  db.letters.unshift(l);
+  seat.letterId = l.id;
+  audit(db, { actor: u.email, action: "letter.create", target: l.refNo, detail: `${l.subject} (made on appointment)` });
+  return l;
 }
 
 export type SaveLetterResult = { ok: true; id: string; refNo: string } | { ok: false; error: string };
@@ -53,8 +111,7 @@ export async function saveLetter(fd: FormData): Promise<SaveLetterResult> {
       audit(db, { actor: u.email, action: "letter.update", target: l.refNo, detail: v.subject || v.title });
       return { ok: true as const, id: l.id, refNo: l.refNo };
     }
-    db.counters.letter = (db.counters.letter || 0) + 1;
-    const refNo = `PVP/${v.date.slice(0, 4)}/${String(db.counters.letter).padStart(4, "0")}`;
+    const refNo = nextRef(db, v.date);
     const l: Letter = { id: newId(), refNo, ...v, createdBy: u.name, createdAt: t, updatedAt: t };
     db.letters.unshift(l);
     audit(db, { actor: u.email, action: "letter.create", target: refNo, detail: v.subject || v.title });

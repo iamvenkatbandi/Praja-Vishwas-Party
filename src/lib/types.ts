@@ -136,6 +136,7 @@ export interface CommitteeSeat {
   memberId?: string; // a registered member
   memberNo?: string;
   name?: string; // shown name (member's name, or a person who is not a member yet)
+  letterId?: string; // appointment letter made when this person was put in the seat
 }
 
 export interface Committee {
@@ -267,6 +268,8 @@ export interface Letter {
   title?: string; // heading in the middle of the page, e.g. APPOINTMENT ORDER
   table?: LetterTable;
   after?: string; // text under the table
+  /** Made automatically when someone was put in a Party chart seat. */
+  source?: { committeeId: string; seatId: string };
   date: string; // YYYY-MM-DD
   to: string; // address block, several lines
   subject: string;
