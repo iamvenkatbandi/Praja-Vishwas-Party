@@ -110,10 +110,10 @@ export function peaksOf(sound: AudioBuffer): number[] {
   return out.map((v) => Math.sqrt(v / top));
 }
 
-type Part = { from: number; to: number };
-type Ready = { showing: Showing; source: CanvasImageSource | null };
+export type Part = { from: number; to: number };
+export type Ready = { showing: Showing; source: CanvasImageSource | null };
 
-async function prepare(o: Original, { from, to }: Part): Promise<Ready> {
+export async function prepare(o: Original, { from, to }: Part): Promise<Ready> {
   if (o.kind === "image") return { showing: { kind: "image", w: o.w, h: o.h }, source: o.image };
   if (o.kind === "audio") {
     const sound = await soundOf(o.blob, from, to);

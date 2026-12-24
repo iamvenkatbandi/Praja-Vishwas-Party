@@ -186,27 +186,28 @@ export function brush(ctx: Ctx, f: FactCard, lang: Lang, mark: HTMLImageElement)
     ctx.fillRect(x, y, w, h);
   };
   /** A gold tab with the name of what was checked. */
-  const tab = (s: string, x: number, y: number) => {
+  const tab = (s: string, x: number, y: number, fill = GOLD, ink: string = c.teal950) => {
     ctx.font = `700 27px ${BODY}`;
     const w = ctx.measureText(s).width + 48;
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,.45)";
     ctx.shadowBlur = 16;
     ctx.shadowOffsetY = 6;
-    ctx.fillStyle = GOLD;
+    ctx.fillStyle = fill;
     roundRect(ctx, x, y, w, 56, 10);
     ctx.fill();
     ctx.restore();
-    text(ctx, s, x + 24, y + 38, 27, c.teal950, { weight: 700 });
+    text(ctx, s, x + 24, y + 38, 27, ink, { weight: 700 });
+    return w;
   };
   const truthLabel = (x: number, y: number, max: number) => {
     sign(ctx, "tick", x + 28, y, 28, "#1f9d62", "#fff");
     big(t.truth, x + 74, y + 17, 50, GOLD, max - 74);
   };
-  /** The result, on a plate with its middle at x, y. */
-  const plate = (x: number, y: number, maxW: number) => {
-    const color = verdictColors[f.verdict];
-    const word = t.verdicts[f.verdict];
+  /** The result, or another short word, on a plate with its middle at x, y. */
+  const plate = (x: number, y: number, maxW: number, o: { word?: string; color?: string; sign?: "tick"; scale?: number } = {}) => {
+    const { word = t.verdicts[f.verdict], color = verdictColors[f.verdict], scale = 1 } = o;
+    maxW /= scale;
     let z = te ? 116 : 104;
     const fontOf = () => (te ? `400 ${z}px ${HEAD}` : `800 ${z}px ${BODY}`);
     ctx.font = fontOf();
@@ -219,6 +220,7 @@ export function brush(ctx: Ctx, f: FactCard, lang: Lang, mark: HTMLImageElement)
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-0.045);
+    ctx.scale(scale, scale);
     ctx.shadowColor = "rgba(0,0,0,.55)";
     ctx.shadowBlur = 34;
     ctx.shadowOffsetY = 16;
@@ -232,7 +234,7 @@ export function brush(ctx: Ctx, f: FactCard, lang: Lang, mark: HTMLImageElement)
     ctx.fillStyle = g;
     roundRect(ctx, -pw / 2, -ph / 2, pw, ph, 19);
     ctx.fill();
-    sign(ctx, signOf[f.verdict], -pw / 2 + 78, 0, 46, "#fff", color);
+    sign(ctx, o.sign ?? signOf[f.verdict], -pw / 2 + 78, 0, 46, "#fff", color);
     ctx.font = fontOf();
     ctx.fillStyle = "#fff";
     ctx.fillText(word, -pw / 2 + 146, z * (te ? 0.25 : 0.36));
