@@ -1,8 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchView } from "@/lib/api";
-import type { JoinBox } from "@/lib/join-boxes";
+import type { JoinBox, JoinField } from "@/lib/join-boxes";
 
-/** What the server can do right now: SMS codes, keeping photos, and which Join boxes may be left empty. Undefined while loading. */
-export function useFormMode() {
-  return useQuery({ queryKey: ["site.formMode", {}], queryFn: () => fetchView("site.formMode", {}) as Promise<{ sms: boolean; photos: boolean; optional: JoinBox[] }>, staleTime: 5 * 60_000 }).data;
+type FormMode = { sms: boolean; photos: boolean; optional: JoinBox[]; order: JoinField[] };
+
+/** What the server can do right now (SMS codes, keeping photos), and how the Founder set up the Join form. */
+export function useFormModeQuery() {
+  return useQuery({
+    queryKey: ["site.formMode", {}],
+    queryFn: () => fetchView("site.formMode", {}) as Promise<FormMode>,
+    staleTime: 5 * 60_000,
+    // After a failure the form is shown with the usual settings; its boxes must not start the loading over.
+    retryOnMount: false,
+  });
 }
+
+/** The same, undefined while loading. */
+export const useFormMode = () => useFormModeQuery().data;

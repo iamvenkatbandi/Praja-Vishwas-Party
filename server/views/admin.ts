@@ -1,3 +1,4 @@
+import { joinOrder } from "@/lib/join-boxes";
 import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee } from "../db";
@@ -582,6 +583,7 @@ export const adminViews = {
     return read((db) => ({
       canManage: can.manageForms(u),
       joinOptional: joinOptional(db.settings),
+      joinOrder: joinOrder(db.settings?.joinOrder),
       forms: [...db.appForms]
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .map((f) => ({
