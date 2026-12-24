@@ -20,6 +20,7 @@ export default function Verification() {
               {m.status === "needs_info" && <p className="text-[13px] text-orange-800 mt-1">Asked for info: {m.statusNote}</p>}
             </div>
             <div className="text-sm">
+              {m.referredBy && <p className="text-muted">Referred by {m.referredBy.name || "a member outside your area"} ({m.referredBy.memberNo})</p>}
               <p>{m.district}, {m.state}</p>
               <p className="text-muted">DOB {m.dob} · {m.mobile}<MobileStatus mobile={m.mobile} verified={m.mobileVerified} /></p>
               {m.epic ? (

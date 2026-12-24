@@ -4,7 +4,7 @@ import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { can } from "@/lib/roles";
 import { states, stateCodes } from "@/lib/places";
-import { Badge, PageHead, btn, input, fmtDate } from "./ui";
+import { Badge, PageHead, ReferredBy, btn, input, fmtDate } from "./ui";
 
 export default function Members() {
   const { me: u } = useView("admin.panel");
@@ -55,13 +55,14 @@ export default function Members() {
               <th className="px-4 py-3">Mobile</th>
               <th className="px-4 py-3">Area</th>
               <th className="px-4 py-3">Type</th>
+              <th className="px-4 py-3">Referred by</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Joined</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {rows.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">No members match.</td></tr>
+              <tr><td colSpan={7} className="px-4 py-10 text-center text-muted">No members match.</td></tr>
             )}
             {rows.map((m) => (
               <tr key={m.id} className="hover:bg-teal-50/40">
@@ -72,6 +73,7 @@ export default function Members() {
                 <td className="px-4 py-3 tabular-nums">{m.mobile}</td>
                 <td className="px-4 py-3">{m.district}<div className="text-[12px] text-muted">{states[m.state as "AP"]?.en ?? m.state}</div></td>
                 <td className="px-4 py-3 capitalize">{m.kind.join(", ")}</td>
+                <td className="px-4 py-3"><ReferredBy by={m.referredBy} /></td>
                 <td className="px-4 py-3"><Badge value={m.status} /></td>
                 <td className="px-4 py-3 text-muted whitespace-nowrap">{fmtDate(m.createdAt)}</td>
               </tr>
