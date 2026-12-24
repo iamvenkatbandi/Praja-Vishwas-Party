@@ -1,5 +1,4 @@
 import { smsOn } from "../otp";
-import { getDict } from "@/lib/dict";
 import { isLocale, type Locale } from "@/lib/locales";
 import { allPosts, getSettings, publishedEvents } from "../content";
 import { publicStats } from "../stats";
@@ -54,7 +53,7 @@ export const siteViews = {
 
   "site.home": async (q: URLSearchParams) => {
     const l = lang(q);
-    const [stats, posts, settings] = await Promise.all([publicStats(), allPosts(l, getDict(l).posts), getSettings()]);
+    const [stats, posts, settings] = await Promise.all([publicStats(), allPosts(l), getSettings()]);
     return {
       stats,
       posts: posts.slice(0, 2),
@@ -64,12 +63,12 @@ export const siteViews = {
 
   "site.news": async (q: URLSearchParams) => {
     const l = lang(q);
-    return { posts: await allPosts(l, getDict(l).posts) };
+    return { posts: await allPosts(l) };
   },
 
   "site.post": async (q: URLSearchParams) => {
     const l = lang(q);
-    const p = (await allPosts(l, getDict(l).posts)).find((x) => x.slug === q.get("slug"));
+    const p = (await allPosts(l)).find((x) => x.slug === q.get("slug"));
     if (!p) notFound();
     return { post: p };
   },

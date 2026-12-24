@@ -27,13 +27,13 @@ export default function Content() {
                 <li key={p.id}>
                   <Link href={`/admin/content/posts/${p.id}`} className="flex items-center gap-4 py-3 -mx-2 px-2 rounded-lg hover:bg-teal-50/40">
                     <span className="text-sm text-muted w-24">{p.date}</span>
-                    <span className="flex-1 font-semibold text-ink">{p.title.en}<span className="block text-[13px] font-normal text-muted">{p.title.te}</span></span>
-                    <Badge value={p.status === "published" ? "verified" : "pending"} label={p.status} />
+                    <span className="flex-1 font-semibold text-ink">{p.title.en || p.title.te}{p.title.en && p.title.te && <span className="block text-[13px] font-normal text-muted">{p.title.te}</span>}</span>
+                    <Badge value={p.status === "published" ? "verified" : "pending"} label={p.status === "published" ? "On the website" : "Draft"} />
                   </Link>
                 </li>
               ))}
             </ul>
-          ) : <p className="text-muted">No posts written here yet. The two launch posts that came with the website still show until you add your own.</p>}
+          ) : <p className="text-muted">No news yet. Press New post to write the first one.</p>}
         </Card>
         <Card title="Website text">
           <form key={JSON.stringify(settings)} action={saveSettings} className="space-y-4">

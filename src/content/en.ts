@@ -256,6 +256,8 @@ const en = {
       closed: "This form is closed right now. You can still join as a member or a volunteer.",
       required: "Please answer this question.",
       invalid: "This answer does not look right. Please check it.",
+      email: "Please enter a valid email address.",
+      contactWay: "Please give a mobile number or an email so that we can reply.",
     },
   },
   join: {
@@ -336,6 +338,7 @@ const en = {
     mediaKitText: "Download the flag and logo in high resolution. For interviews, write to us through the contact page.",
     download: "Download the flag",
     back: "All news",
+    empty: "News will be posted here soon.",
   },
   posts: [
     {
@@ -405,6 +408,7 @@ const en = {
     latestUpdate: "Latest update",
     noUpdate: "No update yet. Your district team will post one soon.",
     filed: "Filed on",
+    contactHint: "Have a question, an idea or a media request instead?",
   },
   transparency: {
     kicker: "Transparency",
@@ -437,6 +441,10 @@ const en = {
     successText: "Thank you. We reply within 3 working days.",
     officeTitle: "Office",
     officeText: "Head office address will be announced soon.",
+    replyHint: "Give a mobile number or an email, so that we can reply.",
+    problemTitle: "A problem in your area?",
+    problemHint: "For water, roads, pensions, ration and other local problems, use Report a problem. You get a ticket number and can check progress.",
+    problemLink: "Report a problem",
   },
   privacy: {
     title: "Privacy notice",

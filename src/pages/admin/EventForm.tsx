@@ -13,7 +13,7 @@ function ist(iso?: string) {
 export default function EventForm({ u, e }: { u: Me; e?: PartyEvent }) {
   const when = ist(e?.startsAt);
   return (
-    <form action={saveEvent} className="space-y-4">
+    <form key={JSON.stringify(e)} action={saveEvent} className="space-y-4">
       {e && <input type="hidden" name="id" value={e.id} />}
       <div className="grid md:grid-cols-2 gap-3">
         <label className="block text-sm font-semibold">Title (Telugu)<input name="titleTe" defaultValue={e?.title.te} className={`${input} w-full mt-1 font-normal`} /></label>
