@@ -9,7 +9,6 @@ import { addSeat, assignSeat, deleteCommittee, makeSeatLetter, removeSeat, updat
 import type { Letter, LetterHead, LetterheadDetails } from "@/lib/types";
 import { downloadLetter, formatNames, formats, type Format } from "./docs/download";
 import { langNames, type Lang } from "./docs/letter-lang";
-import OrgTabs from "./OrgTabs";
 import { Card, PageHead, StatCard, btn, cx, input, primary, secondary } from "./ui";
 
 export default function Committee() {
@@ -24,7 +23,7 @@ export default function Committee() {
       <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap gap-1.5 text-sm text-muted">
         {c.unitId ? (
           <>
-            <Link href="/admin/organisation" className="hover:text-teal-700">Area units</Link>
+            <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
             {path.map((p) => (
               <span key={p.id} className="flex gap-1.5">
                 <span aria-hidden>/</span>
@@ -33,7 +32,7 @@ export default function Committee() {
             ))}
           </>
         ) : (
-          <Link href="/admin/organisation/chart" className="hover:text-teal-700">Party chart</Link>
+          <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
         )}
         <span aria-hidden>/</span>
         <span className="font-semibold text-ink">{c.name}</span>
@@ -44,7 +43,6 @@ export default function Committee() {
         sub={c.purpose}
         actions={<span className={cx("rounded-full border px-3 py-1 text-xs font-semibold", c.status === "suggested" ? "border-gold-400 bg-gold-50 text-gold-600" : c.status === "planned" ? "border-line bg-surface text-muted" : "border-teal-600/30 bg-teal-50 text-teal-800")}>{c.phase && c.status === "planned" ? c.phase : statusLabels[c.status]}</span>}
       />
-      <OrgTabs />
       <div className="mb-4 rounded-xl border border-line bg-white px-4 py-3">
         <HeadDownloads label={`${c.kind === "wing" ? "Wing" : c.kind === "department" ? "Department" : "Committee"} letterhead (blank)`} head={unitHead} letterhead={letterhead} canOpen={canOpenLetters} />
       </div>

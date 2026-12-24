@@ -4,10 +4,8 @@ import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { can } from "@/lib/roles";
 import { unitLabels } from "@/lib/org-labels";
-import { states } from "@/lib/places";
 import { addUnits, deleteUnit, formCommittee, renameUnit, setIncharge } from "@/actions";
-import OrgTabs from "./OrgTabs";
-import { CommitteeTile } from "./OrgChart";
+import OrgChart, { CommitteeTile } from "./OrgChart";
 import { Card, PageHead, StatCard, btn, cx, input, primary, secondary } from "./ui";
 
 function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
@@ -16,45 +14,16 @@ function Stat({ label, value, sub }: { label: string; value: string | number; su
   );
 }
 
+/** The Party Chart page. With ?unit=… it shows one area (state to booth) and its committees. */
 export default function Organisation() {
-  const { me: u } = useView("admin.panel");
   const [sp] = useSearchParams();
-  const data = useView("admin.organisation", { unit: sp.get("unit") || undefined });
+  return sp.get("unit") ? <AreaUnit unitId={sp.get("unit")!} /> : <OrgChart />;
+}
 
-  if (!data.unit) {
-    return (
-      <div className="pb-8">
-        <AdminTitle title="Organisation" />
-        <PageHead title="Organisation" sub="State, district, constituency, mandal, village and booth. Click a district to build its committees." />
-        <OrgTabs />
-        <div className="space-y-8">
-          {data.states.map(({ code: s, districts, booths }) => {
-            return (
-              <Card key={s} title={`${states[s].en} · ${districts.length} districts · ${booths} booths`}>
-                <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                  {districts.map((d) => {
-                    const b = d.booths;
-                    const filled = d.covered;
-                    const mem = d.members;
-                    return (
-                      <Link key={d.id} href={`/admin/organisation?unit=${d.id}`} className="group rounded-md border border-line p-4 hover:border-teal-600/50 hover:bg-teal-50/40 transition">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="font-semibold text-ink group-hover:text-teal-800">{d.name}</p>
-                          <span className={`size-2.5 rounded-full ${d.inchargeMemberId ? "bg-teal-600" : "bg-gold-500"}`} title={d.inchargeMemberId ? "In-charge assigned" : "No in-charge yet"} />
-                        </div>
-                        <p className="text-[13px] text-muted mt-1">{mem} members · {b ? `${filled}/${b} booths covered` : "no booths yet"}</p>
-                        <div className="mt-3 h-1.5 rounded-full bg-teal-50 overflow-hidden"><div className="h-full bg-teal-600" style={{ width: `${b ? (filled / b) * 100 : 0}%` }} /></div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
+function AreaUnit({ unitId }: { unitId: string }) {
+  const { me: u } = useView("admin.panel");
+  const data = useView("admin.organisation", { unit: unitId });
+  if (!data.unit) return null;
 
   const { unit, path, children, booths, boothsCovered, memberCount, nextTypes, editable, committees, committeeName, wingOptions } = data;
   const area = committees.find((c) => c.kind === "area");
@@ -65,7 +34,7 @@ export default function Organisation() {
     <div className="pb-8">
       <AdminTitle title={unit.name} />
       <nav aria-label="Breadcrumb" className="pt-6 text-sm text-muted flex flex-wrap gap-1.5">
-        <Link href="/admin/organisation" className="hover:text-teal-700">Area units</Link>
+        <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
         {path.map((p) => (
           <span key={p.id} className="flex gap-1.5">
             <span aria-hidden>/</span>
@@ -74,7 +43,6 @@ export default function Organisation() {
         ))}
       </nav>
       <PageHead title={`${unit.code ? `${unit.code}. ` : ""}${unit.name}`} sub={unitLabels[unit.type]} />
-      <OrgTabs />
       <div className="grid xl:grid-cols-[1fr_360px] gap-6 items-start">
         <div className="space-y-6">
           <div className="grid sm:grid-cols-3 gap-3">
