@@ -238,6 +238,8 @@ export interface SiteSettings {
   foundingFormOpen?: boolean;
   /** Core team roles (slugs) that take applications on the website. None unless the team switches them on. */
   openRoles?: string[];
+  /** Built-in launch posts (slugs) that the team deleted in the control room. */
+  hiddenPosts?: string[];
   /** Party chart committees already added from src/lib/org-plan.ts, so a removed one is not added back. */
   chartKeys?: string[];
   /** One-time changes already made to the live chart (see admin.orgchart). */
