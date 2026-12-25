@@ -50,6 +50,15 @@ export const committeeTe: Record<string, string> = {
   "wing-social-justice": "సామాజిక న్యాయ విభాగం",
   "wing-professionals": "వృత్తి నిపుణుల విభాగం",
   "wing-nri": "ప్రవాస తెలుగువారి విభాగం",
+  "nri-membership": "ఎన్నారై సభ్యత్వ బృందం",
+  "nri-help": "ఎన్నారై సహాయ బృందం",
+  "nri-media": "ఎన్నారై మీడియా మరియు కార్యక్రమాల బృందం",
+  "nri-money": "ఎన్నారై ఆర్థిక మరియు న్యాయ బృందం",
+  "nri-gulf": "ఎన్నారై గల్ఫ్ ప్రాంతం",
+  "nri-america": "ఎన్నారై అమెరికా ప్రాంతం",
+  "nri-europe": "ఎన్నారై యూరప్ ప్రాంతం",
+  "nri-asia": "ఎన్నారై ఆస్ట్రేలియా మరియు ఆసియా ప్రాంతం",
+  "nri-africa": "ఎన్నారై ఆఫ్రికా మరియు ఇతర దేశాల ప్రాంతం",
   "wing-seniors": "వయోవృద్ధుల విభాగం",
   "wing-fishermen": "మత్స్యకారుల విభాగం",
   "wing-weavers": "చేనేత మరియు కళాకారుల విభాగం",
@@ -138,6 +147,7 @@ const seatWords: Record<string, string> = {
   "Voice and camera coach": "వాయిస్ మరియు కెమెరా శిక్షకులు",
   "Leaders outreach in-charge": "నాయకుల ఆహ్వాన ఇన్‌చార్జి",
   "Programmes in-charge": "కార్యక్రమాల ఇన్‌చార్జి",
+  "Region Head": "ప్రాంత అధిపతి",
   "Content planner": "కంటెంట్ ప్రణాళిక బాధ్యులు",
   Lead: "బాధ్యులు",
   Coordinator: "సమన్వయకర్త",
@@ -167,6 +177,8 @@ const seatWords: Record<string, string> = {
 
 /** A seat title in Telugu, or the English title when it is not known. */
 export function seatTe(title: string): string {
+  const city = title.trim().match(/^City Coordinator, (.+)$/);
+  if (city) return `నగర సమన్వయకర్త, ${city[1]}`;
   return seatWords[title.trim()] ?? title;
 }
 
