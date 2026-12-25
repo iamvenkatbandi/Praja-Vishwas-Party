@@ -137,6 +137,7 @@ const router = createBrowserRouter(
           <Route path="scripts" lazy={admin("Scripts")} />
           <Route path="scripts/:id" lazy={admin("ScriptEdit")} />
           <Route path="presentations" lazy={admin("PresentationMaker")} />
+          <Route path="birthday-wishes" lazy={admin("BirthdayWishes")} />
           {/* The address of this page before it was called Presentation Maker. */}
           <Route path="slides" element={<Navigate to="/admin/presentations" replace />} />
           <Route path="news" lazy={admin("News")} />
