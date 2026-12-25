@@ -241,13 +241,26 @@ function drawRule(ctx: Ctx, x: number, y: number) {
   }
 }
 
-/** The pieces under each other, centred in the box. They are made smaller together until they fit. Returns true if a text was cut. */
-function stack(ctx: Ctx, make: (k: number) => Piece[], { x, y: top, w, h: room }: Box) {
+/**
+ * The pieces under each other, centred in the box. They are made smaller together until they fit. Returns true if a text was cut.
+ * `ceiling` gives how high a line of that width may reach, where the space above is not straight.
+ */
+function stack(ctx: Ctx, make: (k: number) => Piece[], box: Box, ceiling?: (width: number) => number) {
+  const { x, w } = box;
   let pieces: Piece[];
+  let top: number;
+  let room: number;
   let words: number;
   let gaps: number;
   for (let k = 1; ; k -= 0.04) {
     pieces = make(k);
+    top = box.y;
+    let above = 0;
+    if (ceiling) for (const l of pieces[0].lines) {
+      top = Math.max(top, ceiling(l.width) - above);
+      above += l.up + l.down + pieces[0].lead;
+    }
+    room = box.y + box.h - top;
     words = pieces.reduce((n, p) => n + p.h, 0);
     gaps = pieces.slice(1).reduce((n, p) => n + p.gap, 0) || 1;
     if (words + gaps * 0.75 <= room || k < 0.6) break;
@@ -320,7 +333,7 @@ function person(ctx: Ctx, words: Words, w: number, k: number, ink: { name: strin
 
 const layouts = {
   // `edge` and `mid` are the height of the teal panel at the sides and in the middle; `foot` the same for the cream one.
-  post: { heading: { x: 150, y: 48, w: 780, h: 356 }, size: 128, edge: 908, mid: 806, text: { x: 80, y: 852, w: 920, h: 356 }, foot: [1286, 1226], party: { curve: 1294, lines: 1284 } },
+  post: { heading: { x: 150, y: 48, w: 780, h: 356 }, size: 128, edge: 908, mid: 806, text: { x: 80, y: 852, w: 920, h: 366 }, foot: [1296, 1238], party: { curve: 1301, lines: 1284 } },
   story: { heading: { x: 130, y: 130, w: 820, h: 420 }, size: 150, edge: 1240, mid: 1125, text: { x: 80, y: 1180, w: 920, h: 460 }, foot: [1745, 1680], party: { curve: 1762, lines: 1722 } },
 } as const;
 
@@ -396,8 +409,9 @@ function balloons(ctx: Ctx, g: Greeting, { back, mark }: Assets, words: Words) {
     panel(0, GOLD, l.foot[0], l.foot[1]);
     panel(0, "#fffaf0", l.foot[0] + 9, l.foot[1] + 9);
   }
-  // The panel is narrow at the top, where the name is.
-  const cut = stack(ctx, (k) => person(ctx, words, l.text.w, (g.shape === "story" ? 1.12 : 1) * k, ink, 580), l.text);
+  // The panel is narrow at the top, where the name is: a longer name stands lower, clear of the gold edge.
+  const ceiling = (width: number) => l.mid + 22 + (l.edge - l.mid) * (width / W) ** 2 + 34;
+  const cut = stack(ctx, (k) => person(ctx, words, l.text.w, (g.shape === "story" ? 1.12 : 1) * k, ink, 580), l.text, ceiling);
   if (g.design === "curve") party(ctx, mark, g.lang, W / 2, l.party.curve, c.teal900);
   else party(ctx, mark, g.lang, W / 2, l.party.lines, "#fff", 480);
   return cut || cutHeading;
@@ -406,7 +420,7 @@ function balloons(ctx: Ctx, g: Greeting, { back, mark }: Assets, words: Words) {
 const frameText: Record<Shape, Box & { party: number }> = {
   post: { x: 70, y: 790, w: 940, h: 436, party: 1284 },
   story: { x: 70, y: 1120, w: 940, h: 530, party: 1730 },
-  wide: { x: 810, y: 70, w: 730, h: 650, party: 806 },
+  wide: { x: 860, y: 70, w: 690, h: 650, party: 806 },
 };
 
 /** The photo in a gold frame on a teal curtain. */
@@ -423,7 +437,7 @@ function goldFrame(ctx: Ctx, g: Greeting, { back, mark }: Assets, words: Words) 
   const heading = birthdayText[g.lang].heading.join(" ");
   const cut = stack(ctx, (k) => {
     const [first, ...rest] = person(ctx, words, at.w, (g.shape === "post" ? 0.96 : 1.08) * k, { name: "#fff", post: GOLD });
-    return [piece(ctx, heading, at.w, { ...headFace(heading), size: 118 * Math.max(k, 0.8), min: 50, paint: "gold3d" }), { ...first, gap: 40 * k }, ...rest];
+    return [piece(ctx, heading, at.w, { ...headFace(heading), size: 118 * Math.max(k, 0.8), min: 50, paint: "gold3d" }), { ...first, gap: 72 * k }, ...rest];
   }, at);
   party(ctx, mark, g.lang, at.x + at.w / 2, at.party, "#fff", at.w / 2);
   return cut;
