@@ -225,7 +225,7 @@ export function setSeries(sec: HTMLElement, series: number[][]) {
 
 export const mapColors = { first: "#F5B300", second: "#62B5AE" };
 const plain: Record<string, string> = { AP: "#DCE9E6", TG: "#EFE6CC" };
-const districtsOf = (sec: HTMLElement) => [...sec.querySelectorAll<SVGPathElement>(".map path")];
+const districtsOf = (sec: ParentNode) => [...sec.querySelectorAll<SVGPathElement>(".map path")];
 
 /** The districts of the map slide with their colours; null for every other slide. */
 export function mapOf(sec: HTMLElement) {
@@ -275,6 +275,23 @@ export function addPlace(sec: HTMLElement, clientX: number, clientY: number) {
 export function removePlace(dot: HTMLElement) {
   all(dot.parentElement!, "p[data-town]").find((p) => p.dataset.town === dot.dataset.place)?.remove();
   dot.remove();
+}
+
+/** Every district with its outline, taken from the slide with the whole map. */
+const outlines = () => districtsOf(new DOMParser().parseFromString(templateOf("district-map"), "text/html").body);
+export const districtNames = () => outlines().map((p) => ({ name: p.dataset.en!, state: p.dataset.s! })).sort((a, b) => a.name.localeCompare(b.name));
+
+/** Draws another district on the slide of one district, as large as fits, and writes its name in the heading. */
+export function setDistrict(sec: HTMLElement, name: string) {
+  const from = outlines().find((p) => p.dataset.en === name)!;
+  const svg = sec.querySelector<SVGSVGElement>(".one")!;
+  const path = svg.querySelector("path")!;
+  path.setAttribute("d", from.getAttribute("d")!);
+  const b = path.getBBox();
+  const pad = Math.max(b.width, b.height) / 50;
+  svg.setAttribute("viewBox", [b.x - pad, b.y - pad, b.width + 2 * pad, b.height + 2 * pad].map((v) => v.toFixed(1)).join(" "));
+  svg.setAttribute("stroke-width", (pad / 2.5).toFixed(2));
+  all(sec, ".dn").forEach((x) => (x.textContent = x.closest("[data-t=en]") ? name : from.dataset.te!));
 }
 
 /* ---------- the calendar ---------- */

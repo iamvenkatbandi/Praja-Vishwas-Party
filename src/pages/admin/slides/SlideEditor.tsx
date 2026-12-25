@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AArrowDown, AArrowUp, CopyPlus, ImageUp, Trash2 } from "lucide-react";
 import { btn, cx, input, secondary } from "../ui";
-import { addPlace, boxCount, boxOf, canChange, copyBox, makeEditable, mapColors, mapOf, markDistrict, mountSlide, removeBox, removePlace, resize, saved, seriesOf, setMonth, setSeries, settle, slideFonts, typed, type SlideLang } from "./dom";
+import { addPlace, boxCount, boxOf, canChange, copyBox, districtNames, makeEditable, mapColors, mapOf, markDistrict, mountSlide, removeBox, removePlace, resize, saved, seriesOf, setDistrict, setMonth, setSeries, settle, slideFonts, typed, type SlideLang } from "./dom";
 import { SlideFrame } from "./SlideView";
 
 /** The chosen picture as a data URL, not bigger than a full slide needs. */
@@ -31,6 +31,7 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
   const [series, setSeriesState] = useState<number[][] | null>(null);
   const [map, setMap] = useState<ReturnType<typeof mapOf>>(null);
   const [calendar, setCalendar] = useState(false);
+  const [districts, setDistricts] = useState<ReturnType<typeof districtNames>>([]);
   const [tool, setTool] = useState<keyof typeof mapColors | "place">("first");
   const first = useRef({ html, page, onChange, onMap: (_e: MouseEvent, _t: Element) => {} });
   useEffect(() => {
@@ -51,6 +52,7 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
     setSeriesState(seriesOf(sec));
     setMap(mapOf(sec));
     setCalendar(!!sec.querySelector(".cal"));
+    setDistricts(sec.querySelector(".one") ? districtNames() : []);
     el.dataset.edit = "";
     void slideFonts().then(() => !stop.signal.aborted && setFits(settle(sec)));
 
@@ -189,6 +191,19 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
           )}
           <p className="w-full text-[13px] text-muted">Click a coloured district or a dot again to take it away. A name on the map can be changed like any other text.</p>
         </fieldset>
+      )}
+      {districts.length > 0 && (
+        <label className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">
+          District on the slide
+          <select defaultValue="" className={input} onChange={(e) => change("district", () => setDistrict(section(), e.target.value))}>
+            <option value="" disabled>Choose a district</option>
+            {[["AP", "Andhra Pradesh"], ["TG", "Telangana"]].map(([s, name]) => (
+              <optgroup key={s} label={name}>
+                {districts.filter((d) => d.state === s).map((d) => <option key={d.name}>{d.name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
       )}
       {calendar && (
         <label className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">

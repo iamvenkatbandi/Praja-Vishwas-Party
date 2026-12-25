@@ -45,6 +45,14 @@ function prepare({ id, districts }) {
   document.querySelectorAll("x-icon").forEach((i) => (i.innerHTML = `<svg viewBox="0 0 24 24">${icons[i.getAttribute("name")]}</svg>`));
   if (id === "district-map")
     document.querySelector(".map").innerHTML = districts.map((x) => `<path d="${x.d}" fill="${x.state === "AP" ? "#DCE9E6" : "#EFE6CC"}" data-s="${x.state}" data-te="${x.te}" data-en="${x.en}" data-at="${x.at.join(" ")}"/>`).join("");
+  if (id === "one-district") {
+    const x = districts.find((d) => d.en === "Guntur");
+    document.querySelector(".one").innerHTML = `<path d="${x.d}"/>`;
+    const b = document.querySelector(".one path").getBBox();
+    const pad = Math.max(b.width, b.height) / 50;
+    document.querySelector(".one").setAttribute("viewBox", [b.x - pad, b.y - pad, b.width + 2 * pad, b.height + 2 * pad].map((v) => +v.toFixed(1)).join(" "));
+    document.querySelector(".one").setAttribute("stroke-width", (pad / 2.5).toFixed(2));
+  }
   if (id === "line-chart") {
     const [a, b] = [...document.querySelectorAll(".body p")].slice(-2);
     for (const [p, v, n] of [[a, 78, 1], [b, 45, 2]]) p.innerHTML = `<b data-v>${v}</b> <span>[అంశం ${n}]</span>`;
