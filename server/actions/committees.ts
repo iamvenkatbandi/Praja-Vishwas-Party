@@ -107,7 +107,7 @@ export async function deleteCommittee(fd: FormData) {
     if (c.seats.some((s) => s.name)) return null; // empty the seats first
     db.committees = db.committees.filter((x) => x.id !== id);
     audit(db, { actor: u.email, action: "committee.delete", target: c.name });
-    return c.unitId ? `/admin/organisation?unit=${c.unitId}` : c.under === SOCIAL_WING ? "/admin/social-media-wing" : "/admin/organisation";
+    return c.unitId ? `/admin/organisation?unit=${c.unitId}` : c.under === SOCIAL_WING ? "/admin/social-media-wing?view=teams" : "/admin/organisation";
   });
   if (back) redirect(back);
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { Flag, MapPin, Megaphone, Plus, Users } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
@@ -8,6 +9,7 @@ import { SOCIAL_WING, statusLabels } from "@/lib/org-plan";
 import { unitLabels } from "@/lib/org-labels";
 import { addCommittee } from "@/actions";
 import { Group, Stem } from "./OrgChart";
+import SocialMap from "./SocialMap";
 import { Card, PageHead, StatCard, btn, cx, input, primary, secondary } from "./ui";
 
 type Data = ViewData<"admin.socialwing">;
@@ -114,8 +116,43 @@ function Level({ level: l }: { level: Data["states"][number]["levels"][number] }
   );
 }
 
-/** The Social Media Wing's own organisation chart: lead, wing committee, teams, and in-charges in each area. */
+const views = [
+  { key: "map", label: "Organisation map", sub: "Every level from the main party to the village: its accounts, its people and what each person does." },
+  { key: "teams", label: "Teams and seats", sub: "The wing's lead, committee and teams, and the in-charge in each area. Open any box to put people in its seats." },
+] as const;
+
+/** The Social Media Wing: the map of accounts and people at every level, and the teams with their seats. */
 export default function SocialWing() {
+  const [sp] = useSearchParams();
+  const view = views.find((v) => v.key === sp.get("view")) ?? views[0];
+  return (
+    <div className="pb-8">
+      <AdminTitle title="Social Media Wing" />
+      <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap gap-1.5 text-sm text-muted">
+        <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
+        <span aria-hidden>/</span>
+        <span className="font-semibold text-ink">Social Media Wing</span>
+      </nav>
+      <PageHead title="Social Media Wing" sub={view.sub} />
+      <nav aria-label="Social Media Wing pages" className="mb-6 flex gap-6 border-b border-line text-sm">
+        {views.map((v) => (
+          <Link
+            key={v.key}
+            href={v.key === "map" ? "/admin/social-media-wing" : `/admin/social-media-wing?view=${v.key}`}
+            aria-current={v === view ? "page" : undefined}
+            className={cx("-mb-px border-b-2 pb-2.5 font-medium", v === view ? "border-teal-700 text-teal-800" : "border-transparent text-muted hover:text-ink")}
+          >
+            {v.label}
+          </Link>
+        ))}
+      </nav>
+      {view.key === "map" ? <SocialMap /> : <WingTeams />}
+    </div>
+  );
+}
+
+/** The wing's organisation chart: lead, wing committee, teams, and in-charges in each area. */
+function WingTeams() {
   const { lead, wing, teams, states, canEdit } = useView("admin.socialwing");
   const [adding, setAdding] = useState(false);
   const forming = [...(wing ? [wing] : []), ...teams].filter((c) => c.status === "active");
@@ -127,22 +164,14 @@ export default function SocialWing() {
   const total = (k: "units" | "filled") => districts.reduce((n, l) => n + l[k], 0);
 
   return (
-    <div className="pb-8">
-      <AdminTitle title="Social Media Wing" />
-      <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap gap-1.5 text-sm text-muted">
-        <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
-        <span aria-hidden>/</span>
-        <span className="font-semibold text-ink">Social Media Wing</span>
-      </nav>
-      <PageHead
-        title="Social Media Wing"
-        sub="Who does what in the wing, from its lead down to the districts. Open any box to put people in its seats."
-        actions={canEdit && !adding && (
+    <>
+      {canEdit && !adding && (
+        <div className="mb-4 flex justify-end">
           <button onClick={() => setAdding(true)} className={cx(btn, primary)}>
             <Plus className="size-4" /> Add team
           </button>
-        )}
-      />
+        </div>
+      )}
       {adding && <AddTeam onDone={() => setAdding(false)} />}
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
@@ -188,6 +217,6 @@ export default function SocialWing() {
           ))}
         </div>
       </Group>
-    </div>
+    </>
   );
 }
