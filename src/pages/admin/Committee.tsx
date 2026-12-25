@@ -4,7 +4,7 @@ import { FileDown, X } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
-import { SOCIAL_WING, kindLabels, statusLabels } from "@/lib/org-plan";
+import { kindLabels, socialPage, statusLabels } from "@/lib/org-plan";
 import { addSeat, deleteCommittee, makeSeatLetter, removeSeat, updateCommittee } from "@/actions";
 import type { Letter, LetterHead, LetterheadDetails } from "@/lib/types";
 import { downloadLetter, formatNames, formats, type Format } from "./docs/download";
@@ -17,13 +17,14 @@ export default function Committee() {
   const { committee: c, path, canEdit, letters, letterhead, canOpenLetters, unitHead, personHeads } = useView("admin.committee", { id });
   const empty = c.seats - c.filled;
   const anyFilled = c.filled > 0;
-  const team = c.under === SOCIAL_WING;
+  const team = !!c.under;
+  const page = socialPage(c);
 
   return (
     <div className="pb-8">
       <AdminTitle title={c.name} />
       <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap gap-1.5 text-sm text-muted">
-        {c.unitId && c.key !== SOCIAL_WING ? (
+        {c.unitId && !page ? (
           <>
             <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
             {path.map((p) => (
@@ -36,10 +37,10 @@ export default function Committee() {
         ) : (
           <>
             <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
-            {(team || c.key === SOCIAL_WING) && (
+            {page && (
               <span className="flex gap-1.5">
                 <span aria-hidden>/</span>
-                <Link href="/admin/social-media-wing" className="hover:text-teal-700">Social Media Wing</Link>
+                <Link href={page.href} className="hover:text-teal-700">{page.name}</Link>
               </span>
             )}
           </>
@@ -48,7 +49,7 @@ export default function Committee() {
         <span className="font-semibold text-ink">{c.name}</span>
       </nav>
       <PageHead
-        eyebrow={team ? "Social Media Wing team" : c.group ? `${c.group} wing` : kindLabels[c.kind]}
+        eyebrow={team ? `Team in the ${page?.name}` : c.group ? `${c.group} wing` : kindLabels[c.kind]}
         title={c.name}
         sub={c.purpose}
         actions={<span className={cx("rounded-full border px-3 py-1 text-xs font-semibold", c.status === "suggested" ? "border-gold-400 bg-gold-50 text-gold-600" : c.status === "planned" ? "border-line bg-surface text-muted" : "border-teal-600/30 bg-teal-50 text-teal-800")}>{c.phase && c.status === "planned" ? c.phase : statusLabels[c.status]}</span>}

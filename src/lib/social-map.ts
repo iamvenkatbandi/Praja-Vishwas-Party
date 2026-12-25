@@ -1,7 +1,7 @@
 import { states } from "./places";
 import type { UnitType } from "./types";
 
-/** The Social Media Wing's plan: which accounts each level runs, and who runs them. */
+/** The social media plan: which accounts each level runs, and who runs them. The main party level belongs to the IT Team, the rest to the Social Media Wing. */
 
 export type Platform = "youtube" | "instagram" | "facebook" | "x";
 export const platformNames: Record<Platform, string> = { youtube: "YouTube", instagram: "Instagram", facebook: "Facebook", x: "X" };
@@ -86,11 +86,14 @@ export const socialLevels: SocialLevel[] = [
   },
 ];
 
-export const teamSize = (l: SocialLevel) => l.jobs.reduce((n, j) => n + j.people, 0);
+export const mainLevel = socialLevels[0];
+export const wingLevels = socialLevels.slice(1);
+
+export const teamSize = (l: Pick<SocialLevel, "jobs">) => l.jobs.reduce((n, j) => n + j.people, 0);
 /** The seats of a new team at one level, one for each person in the plan. */
 export const teamSeatTitles = (type: UnitType) =>
   (socialLevels.find((l) => l.key === type)?.jobs ?? []).flatMap((j) => Array.from({ length: j.people }, () => j.seat ?? j.title));
-export const placeCount = (l: SocialLevel) => (l.places ? l.places.AP + l.places.TG : 1);
+export const placeCount = (l: Pick<SocialLevel, "places">) => (l.places ? l.places.AP + l.places.TG : 1);
 
 /** Accounts and people for some of the levels, in both states together. */
 export const socialTotals = (levels: SocialLevel[]) => ({
@@ -98,4 +101,4 @@ export const socialTotals = (levels: SocialLevel[]) => ({
   people: levels.reduce((n, l) => n + placeCount(l) * teamSize(l), 0),
 });
 
-export const platformTotal = (p: Platform) => socialLevels.reduce((n, l) => n + (l.platforms.includes(p) ? placeCount(l) : 0), 0);
+export const platformTotal = (p: Platform, levels: SocialLevel[]) => levels.reduce((n, l) => n + (l.platforms.includes(p) ? placeCount(l) : 0), 0);

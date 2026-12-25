@@ -15,7 +15,7 @@ export default function SocialWing() {
         <span aria-hidden>/</span>
         <span className="font-semibold text-ink">Social Media Wing</span>
       </nav>
-      <PageHead title="Social Media Wing" sub="Every level from the main party to the village: its accounts and jobs. Add teams at each level and appoint people to them." />
+      <PageHead title="Social Media Wing" sub="Every level from the state to the village: its accounts and jobs. Add teams at each level and appoint people to them." />
       <SocialMap data={data} />
     </div>
   );

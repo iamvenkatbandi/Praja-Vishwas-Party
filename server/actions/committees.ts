@@ -4,7 +4,7 @@ import { redirect } from "../http";
 import { makeAppointmentLetter } from "./letters";
 import { teamSeatTitles } from "@/lib/social-map";
 import { childTypes, unitLabels } from "@/lib/org-labels";
-import { SOCIAL_WING, areaCommitteeName, areaSeats, expandSeats, partyCommittees, type CommitteeTemplate } from "@/lib/org-plan";
+import { IT_TEAM, SOCIAL_WING, areaCommitteeName, areaSeats, expandSeats, partyCommittees, socialPage, teamOf, type CommitteeTemplate } from "@/lib/org-plan";
 
 /*
  * Forming committees: the party-wide chart (Founder only) and each area unit's committee
@@ -70,24 +70,25 @@ export type AddTeamResult = { id?: string; error?: string };
 const placeLevels = ["constituency", "mandal", "village"] as const;
 
 /**
- * Add a social media team at one level of the organisation map. A main party team gets the name and seats typed in
- * (Founder only). An area gets one team, with the jobs of its level; a constituency, mandal or village that is not in
+ * Add a social media team at one level of the organisation map. A team of the IT Team ("main") or of the wing itself
+ * ("wing") gets the name and seats typed in (Founder only). An area gets one team, with the jobs of its level; a constituency, mandal or village that is not in
  * the party chart yet is added to it.
  */
 export async function addSocialTeam(fd: FormData): Promise<AddTeamResult> {
   const u = await requireAdmin();
   const level = clean(fd.get("level"), 20);
-  if (level === "main") {
-    if (!can.editChart(u)) return { error: "Only the Founder can add a main party team." };
+  if (level === "main" || level === "wing") {
+    if (!can.editChart(u)) return { error: "Only the Founder can add this team." };
+    const body = teamOf[level === "main" ? IT_TEAM : SOCIAL_WING];
     const name = clean(fd.get("name"), 120);
     if (!name) return { error: "Write the team's name." };
     const titles = clean(fd.get("seats"), 4000).split(/\r?\n|,/).map((s) => s.trim()).filter(Boolean).slice(0, 60);
     return tx((db): AddTeamResult => {
-      if (db.committees.some((c) => c.under === SOCIAL_WING && c.name.toLowerCase() === name.toLowerCase())) return { error: `There is already a team called ${name}.` };
+      if (db.committees.some((c) => c.under === body.under && c.name.toLowerCase() === name.toLowerCase())) return { error: `There is already a team called ${name}.` };
       const t = now();
       const id = newId();
       db.committees.push({
-        id, kind: "wing", group: "Functional", under: SOCIAL_WING, name, lead: "Social Media Wing President",
+        id, ...body, name,
         purpose: clean(fd.get("purpose"), 600) || undefined, status: "active",
         seats: seatsFrom(titles.length ? titles : ["Head", "Member x2"]).slice(0, 80), order: db.committees.length, createdAt: t, updatedAt: t,
       });
@@ -181,7 +182,8 @@ export async function deleteCommittee(fd: FormData) {
     if (c.seats.some((s) => s.name)) return null; // empty the seats first
     db.committees = db.committees.filter((x) => x.id !== id);
     audit(db, { actor: u.email, action: "committee.delete", target: c.name });
-    return c.under === SOCIAL_WING || (c.unitId && c.key === SOCIAL_WING) ? "/admin/social-media-wing" : c.unitId ? `/admin/organisation?unit=${c.unitId}` : "/admin/organisation";
+    const page = c.under || c.unitId ? socialPage(c) : undefined;
+    return page ? page.href : c.unitId ? `/admin/organisation?unit=${c.unitId}` : "/admin/organisation";
   });
   if (back) redirect(back);
 }
