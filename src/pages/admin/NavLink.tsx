@@ -6,7 +6,9 @@ import { cx } from "./ui";
 
 export default function NavLink({ href, children, badge, icon: Icon, slim }: { href: string; children: ReactNode; badge?: number; icon: LucideIcon; slim?: boolean }) {
   const path = usePathname();
-  const active = href === "/admin" ? path === "/admin" : path === href || path.startsWith(`${href}/`);
+  // The Social Media Wing opens from the Party Chart, so that stays marked in the sidebar.
+  const at = path === "/admin/social-media-wing" ? "/admin/organisation" : path;
+  const active = href === "/admin" ? at === "/admin" : at === href || at.startsWith(`${href}/`);
   return (
     <Link
       href={href}
