@@ -6,7 +6,6 @@ import * as room from "./room";
 import * as roomUpload from "./room-upload";
 import * as roomFile from "./room-file";
 import * as roomToken from "./room-token";
-import * as live from "./live";
 import * as photos from "./photos";
 import * as presentations from "./presentations";
 
@@ -17,7 +16,6 @@ import * as presentations from "./presentations";
  *   GET  /api/admin/export     member CSV (founder only)
  *   GET  /api/admin/photos/:id  a member's photo (staff who may see that member)
  *   /api/admin/presentation-pictures  pictures in saved presentations (staff)
- *   /api/admin/live/...        going live from Live Manager (founder)
  *   /api/admin/room/...        team room chat, files and call tokens
  */
 
@@ -39,10 +37,6 @@ const routes: [string, RegExp, Handler][] = [
   ["POST", /^\/api\/admin\/room\/files$/, (req) => roomUpload.POST(req)],
   ["GET", /^\/api\/admin\/room\/files\/([\w-]+)$/, (req, p) => roomFile.GET(req, p[1])],
   ["GET", /^\/api\/admin\/room\/token$/, (req) => roomToken.GET(req)],
-  ["GET", /^\/api\/admin\/live\/token$/, () => live.token()],
-  ["POST", /^\/api\/admin\/live\/start$/, (req) => live.start(req)],
-  ["GET", /^\/api\/admin\/live\/status$/, (req) => live.status(req)],
-  ["POST", /^\/api\/admin\/live\/stop$/, (req) => live.stop(req)],
 ];
 
 /** Blocks form posts from other websites (the same check Next.js made for server actions). */
