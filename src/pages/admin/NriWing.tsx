@@ -60,7 +60,7 @@ export default function NriWing() {
               {r.purpose && <p className="text-sm text-muted">{r.purpose}</p>}
               {r.onHold && <HoldNote />}
               <ul className="divide-y divide-line">{others.map((s) => <SeatRow key={s.id} part={r} seat={s} held={r.onHold} />)}</ul>
-              {!r.onHold && (
+              {(
                 <>
                   <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-gold-600">Country Committees ({r.countries.length})</p>
                   {r.countries.length ? (
@@ -79,11 +79,11 @@ export default function NriWing() {
                     <p className="py-2 text-sm text-muted">No country committee yet.</p>
                   )}
                   {open && <FormPlaceCommittee parentId={r.id} placeholder="Country, e.g. Sweden" button="Form committee" />}
-                  <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-gold-600">Country Contacts ({contacts.length})</p>
+                  {(!r.onHold || contacts.length > 0) && <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-gold-600">Country Contacts ({contacts.length})</p>}
                   {contacts.length ? (
-                    <ul className="divide-y divide-line">{contacts.map((s) => <SeatRow key={s.id} part={r} seat={s} title={s.title.slice(CONTACT.length)} />)}</ul>
+                    <ul className="divide-y divide-line">{contacts.map((s) => <SeatRow key={s.id} part={r} seat={s} title={s.title.slice(CONTACT.length)} held={r.onHold} />)}</ul>
                   ) : (
-                    <p className="py-1 text-sm text-muted">For a country with only a few members.</p>
+                    !r.onHold && <p className="py-1 text-sm text-muted">For a country with only a few members.</p>
                   )}
                   {open && <AddPlaceSeat part={r} prefix={CONTACT} placeholder="Country, e.g. Sweden" button="Add contact" />}
                 </>

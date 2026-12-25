@@ -236,22 +236,25 @@ export const nriCountry = (country: string, region: string): CommitteeTemplate =
 export const nriCity = (city: string, country: string): CommitteeTemplate => ({
   ...nriPart(nriCityKey(city), `${city} City Committee`, `The party's members living in ${city}.`, citySeats), parent: country, lead: "Country Convener",
 });
-/** Countries with a committee from the start, and their cities with a committee. The Gulf has none while it is on hold. */
+/** Countries with a committee from the start, and their cities with a committee. The Founder opened the Gulf on 25 Dec 2026 after being told of the legal risk. */
 export const nriPlaces: Record<string, Record<string, string[]>> = {
+  [NRI_GULF]: { UAE: ["Dubai", "Abu Dhabi", "Sharjah"], "Saudi Arabia": ["Riyadh", "Jeddah", "Dammam"], Qatar: ["Doha"], Kuwait: ["Kuwait City"], Oman: ["Muscat"], Bahrain: ["Manama"] },
   "nri-america": { USA: ["New Jersey", "New York", "Washington DC", "Atlanta", "Charlotte", "Chicago", "Detroit", "Dallas", "Houston", "Austin", "Phoenix", "Bay Area", "Los Angeles", "Seattle"], Canada: ["Toronto"] },
   "nri-europe": { "United Kingdom": ["London", "Manchester"], Ireland: ["Dublin"], Germany: ["Frankfurt", "Munich", "Berlin"], Netherlands: ["Amsterdam"], France: ["Paris"] },
   "nri-asia": { Australia: ["Sydney", "Melbourne", "Brisbane"], "New Zealand": ["Auckland"], Singapore: ["Singapore"], Malaysia: ["Kuala Lumpur"], "Hong Kong": ["Hong Kong"], Japan: ["Tokyo"] },
   "nri-africa": { "South Africa": ["Johannesburg", "Durban"], Kenya: ["Nairobi"], Nigeria: ["Lagos"], Mauritius: ["Port Louis"] },
 };
 export const nriRegions: CommitteeTemplate[] = [
-  { ...nriPart(NRI_GULF, "Gulf Region", "UAE, Saudi Arabia, Qatar, Kuwait, Oman and Bahrain. On hold: these countries ban political parties, so no committees or named posts until a lawyer advises.", ["Region Head"]), phase: ON_HOLD },
+  nriPart(NRI_GULF, "Gulf Region", "UAE, Saudi Arabia, Qatar, Kuwait, Oman and Bahrain. Take care: these countries ban political parties.", ["Region Head"]),
   nriPart("nri-america", "America Region", "United States and Canada.", ["Region Head"]),
   nriPart("nri-europe", "Europe Region", "United Kingdom, Ireland and the rest of Europe.", ["Region Head"]),
   nriPart("nri-asia", "Australia and Asia Region", "Australia, New Zealand, Singapore, Malaysia and the rest of Asia.", ["Region Head"]),
   nriPart("nri-africa", "Africa and Others Region", "South Africa, Kenya, Nigeria, Mauritius and other countries.", ["Region Head"]),
 ];
 export const nriCountries: CommitteeTemplate[] = Object.entries(nriPlaces).flatMap(([region, countries]) =>
-  Object.entries(countries).flatMap(([country, cities]) => [nriCountry(country, region), ...cities.map((city) => nriCity(city, nriCountryKey(country)))]),
+  Object.entries(countries).flatMap(([country, cities]) =>
+    [nriCountry(country, region), ...cities.map((city) => nriCity(city, nriCountryKey(country)))].map((c) => (region === NRI_GULF ? { ...c, added: "2026-12-25b" } : c)),
+  ),
 );
 partyCommittees.push(...nriTeams, ...nriRegions, ...nriCountries);
 

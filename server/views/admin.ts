@@ -60,6 +60,7 @@ const MAIN_ACCOUNTS = "main-accounts-2026-12-25";
 const SPLIT_NRI = "split-professionals-nri-2026-12-25";
 const NRI_ABROAD = "nri-abroad-2026-12-25";
 const NRI_COMMITTEES = "nri-committees-2026-12-25";
+const GULF_OPEN = "gulf-open-2026-12-25";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -80,7 +81,7 @@ function committeeCard(c: Committee) {
 
 /** The committees and areas, after adding anything the plan has and the live chart does not have yet. */
 async function readyChart(u: AdminUser) {
-  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
+  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
   if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
     all = await tx((db) => {
       if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -188,6 +189,25 @@ async function readyChart(u: AdminUser) {
         }
         db.settings.chartFixes = [...(db.settings.chartFixes || []), NRI_COMMITTEES];
         if (moved) audit(db, { actor: u.email, action: "committee.move", target: "NRI Wing", detail: `${moved} City Coordinators to their city committees` });
+      }
+      // Founder's decision, 25 Dec 2026 (told of the legal risk): the Gulf gets its committees and is no longer on hold.
+      // City Coordinators added on the Gulf region move to their city committee, as in the other regions.
+      if (!(db.settings.chartFixes || []).includes(GULF_OPEN)) {
+        for (const c of db.committees.filter((x) => !x.unitId && x.under === NRI_WING && x.phase === ON_HOLD)) Object.assign(c, { phase: undefined, updatedAt: now() });
+        const gulf = db.committees.find((x) => !x.unitId && x.key === NRI_GULF);
+        if (gulf) {
+          if (gulf.purpose?.includes("On hold:")) gulf.purpose = partyCommittees.find((p) => p.key === NRI_GULF)?.purpose;
+          for (const seat of gulf.seats.filter((s) => s.title.startsWith("City Coordinator, "))) {
+            const city = db.committees.find((x) => !x.unitId && x.key === nriCityKey(seat.title.slice("City Coordinator, ".length)));
+            const to = city?.seats.find((s) => s.title === "City Coordinator");
+            if (!to || to.name) continue;
+            if (seat.name) Object.assign(to, { name: seat.name, memberId: seat.memberId, memberNo: seat.memberNo, since: seat.since, letterId: seat.letterId });
+            gulf.seats = gulf.seats.filter((s) => s.id !== seat.id);
+            city!.updatedAt = now();
+          }
+          gulf.updatedAt = now();
+        }
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), GULF_OPEN];
       }
       db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
       return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
