@@ -66,6 +66,7 @@ function languages({ id, words }) {
   const visit = (el) => {
     if (el.tagName === "ASIDE" || el.classList.contains("foot")) return;
     if (!isText(el)) return [...el.children].forEach(visit);
+    if (el.querySelector("[data-t]")) return; // the calendar has its parts already
     const parent = el.parentElement;
     let inner = el;
     while (inner.childNodes.length === 1 && inner.firstChild.nodeType === 1 && inner.firstChild.nodeName !== "BR") inner = inner.firstChild;

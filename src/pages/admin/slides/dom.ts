@@ -31,6 +31,7 @@ x-icon svg,.wire{width:100%;height:100%;display:block}
 [contenteditable]:hover{outline-color:#F5B300}
 [contenteditable]:focus{outline:3px solid #F5B300}
 [contenteditable]:empty{display:inline-block;min-width:80px;min-height:1em;outline-color:#F5B300}
+.cal [contenteditable]:empty{outline:1px dashed #B9CFCB}
 img[role=button]{cursor:pointer}
 :host([data-edit]) .map path,:host([data-edit]) [data-place]{cursor:pointer}
 :host([data-edit]) .map path:hover{fill-opacity:.7}
@@ -276,6 +277,39 @@ export function removePlace(dot: HTMLElement) {
   dot.remove();
 }
 
+/* ---------- the calendar ---------- */
+
+const monthsTe = "జనవరి ఫిబ్రవరి మార్చి ఏప్రిల్ మే జూన్ జులై ఆగస్టు సెప్టెంబర్ అక్టోబర్ నవంబర్ డిసెంబర్".split(" ");
+
+function part(lang: string) {
+  const t = document.createElement("span");
+  t.dataset.t = lang;
+  return t;
+}
+
+/** Arranges the days of another month. What is written on a day stays with its date. */
+export function setMonth(sec: HTMLElement, year: number, month: number) {
+  const table = sec.querySelector<HTMLTableElement>(".cal")!;
+  const words = new Map(all(table, "td").flatMap((td) => (td.querySelector("b") ? [[Number(td.querySelector("b")!.textContent), [...td.querySelectorAll("[data-t]")]] as const] : [])));
+  const last = new Date(year, month + 1, 0).getDate();
+  const first = new Date(year, month, 1).getDay();
+  [...table.rows].slice(1).forEach((r) => r.remove());
+  for (let start = 1 - first; start <= last; start += 7) {
+    const row = table.tBodies[0].insertRow();
+    for (let n = start; n < start + 7; n++) {
+      const td = row.insertCell();
+      if (n < 1 || n > last) continue;
+      const b = document.createElement("b");
+      b.dataset.v = "";
+      b.textContent = String(n);
+      td.append(b, " ", ...(words.get(n) ?? ["te", "en"].map(part)));
+    }
+  }
+  const en = `Programmes in ${new Date(year, month).toLocaleString("en", { month: "long" })} ${year}`;
+  sec.querySelector("h2 [data-t=te]")!.textContent = `${monthsTe[month]} ${year} కార్యక్రమాలు`;
+  sec.querySelectorAll("h2 [data-t=en],.en [data-t=en]").forEach((x) => (x.textContent = en));
+}
+
 /** Everything that has to follow after a text was typed in. Returns whether the slide still fits. */
 export function typed(t: HTMLElement) {
   const sec = t.closest("section")!;
@@ -285,7 +319,7 @@ export function typed(t: HTMLElement) {
   return settle(sec);
 }
 
-const fixed = new Set(["share-chart", "press-backdrop", "team-chart", "line-chart", "district-map"]);
+const fixed = new Set(["share-chart", "press-backdrop", "team-chart", "line-chart", "district-map", "month-plan"]);
 const kind = (el: Element) => el.tagName + el.className;
 /** The repeated box, row or line around a text: a card, a table row, a step. */
 export function boxOf(t: Element): HTMLElement | null {
