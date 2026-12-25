@@ -5,11 +5,12 @@ import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { SOCIAL_WING, kindLabels, statusLabels } from "@/lib/org-plan";
-import { addSeat, assignSeat, deleteCommittee, makeSeatLetter, removeSeat, updateCommittee } from "@/actions";
+import { addSeat, deleteCommittee, makeSeatLetter, removeSeat, updateCommittee } from "@/actions";
 import type { Letter, LetterHead, LetterheadDetails } from "@/lib/types";
 import { downloadLetter, formatNames, formats, type Format } from "./docs/download";
 import { langNames, type Lang } from "./docs/letter-lang";
-import { Card, PageHead, StatCard, btn, cx, input, primary, secondary } from "./ui";
+import AppointForm from "./AppointForm";
+import { Card, PageHead, StatCard, btn, cx, input, primary } from "./ui";
 
 export default function Committee() {
   const { id } = useParams();
@@ -22,7 +23,7 @@ export default function Committee() {
     <div className="pb-8">
       <AdminTitle title={c.name} />
       <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap gap-1.5 text-sm text-muted">
-        {c.unitId ? (
+        {c.unitId && c.key !== SOCIAL_WING ? (
           <>
             <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
             {path.map((p) => (
@@ -38,7 +39,7 @@ export default function Committee() {
             {(team || c.key === SOCIAL_WING) && (
               <span className="flex gap-1.5">
                 <span aria-hidden>/</span>
-                <Link href="/admin/social-media-wing?view=teams" className="hover:text-teal-700">Social Media Wing chart</Link>
+                <Link href="/admin/social-media-wing" className="hover:text-teal-700">Social Media Wing</Link>
               </span>
             )}
           </>
@@ -94,18 +95,7 @@ export default function Committee() {
                     {personHeads[s.id] && <HeadDownloads label="Personal letterhead" head={personHeads[s.id]} letterhead={letterhead} canOpen={canOpenLetters} />}
                   </div>
                   {canEdit && (
-                    <form key={`${s.id}:${s.memberNo || s.name || ""}`} action={assignSeat} className="flex w-full gap-2 sm:w-auto">
-                      <input type="hidden" name="committeeId" value={c.id} />
-                      <input type="hidden" name="seatId" value={s.id} />
-                      <input
-                        name="person"
-                        defaultValue={s.memberNo || s.name || ""}
-                        aria-label={`Person for ${s.title}`}
-                        placeholder="Member no., mobile or name"
-                        className={cx(input, "w-full sm:w-56")}
-                      />
-                      <button className={cx(btn, secondary, "px-3")}>Save</button>
-                    </form>
+                    <AppointForm committeeId={c.id} seat={s} />
                   )}
                   {canEdit && !s.name && (
                     <form action={removeSeat}>

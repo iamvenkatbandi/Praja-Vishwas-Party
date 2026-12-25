@@ -1,4 +1,5 @@
 import { states } from "./places";
+import type { UnitType } from "./types";
 
 /** The Social Media Wing's plan: which accounts each level runs, and who runs them. */
 
@@ -13,9 +14,10 @@ export const mainAccounts: Record<Platform, { handle: string; href: string } | n
   x: { handle: "@prajavishwas", href: "https://x.com/prajavishwas" },
 };
 
-type Job = { people: number; title: string; does: string };
+/** `seat` is the name of one seat when the title is for several people. */
+type Job = { people: number; title: string; seat?: string; does: string };
 export type SocialLevel = {
-  key: string;
+  key: "main" | "state" | "district" | "constituency" | "mandal" | "village";
   name: string;
   /** What this level is for, in one line. */
   role: string;
@@ -38,11 +40,11 @@ export const socialLevels: SocialLevel[] = [
   {
     key: "main", name: "Main party", role: "Makes the main posts for everyone", places: null, one: "team", many: "teams", platforms: all, runBy: "volunteers",
     jobs: [
-      { people: 4, title: "Writers", does: "Write the day's Telugu script and captions. Check every fact." },
-      { people: 4, title: "Designers", does: "Make posters, covers and ready designs for the teams below." },
-      { people: 5, title: "Video makers", does: "Shoot and edit Shorts and Reels. Add subtitles." },
-      { people: 3, title: "Publishers", does: "Post on the 4 main accounts. Send approved posts down." },
-      { people: 4, title: "Replies", does: "Answer comments and messages. Report abuse." },
+      { people: 4, title: "Writers", seat: "Writer", does: "Write the day's Telugu script and captions. Check every fact." },
+      { people: 4, title: "Designers", seat: "Designer", does: "Make posters, covers and ready designs for the teams below." },
+      { people: 5, title: "Video makers", seat: "Video maker", does: "Shoot and edit Shorts and Reels. Add subtitles." },
+      { people: 3, title: "Publishers", seat: "Publisher", does: "Post on the 4 main accounts. Send approved posts down." },
+      { people: 4, title: "Replies", seat: "Reply team member", does: "Answer comments and messages. Report abuse." },
     ],
   },
   {
@@ -50,11 +52,11 @@ export const socialLevels: SocialLevel[] = [
     example: { AP: "Andhra Pradesh", TG: "Telangana" },
     jobs: [
       { people: 1, title: "Lead", does: "Plans the day. Checks each post before it goes out." },
-      { people: 2, title: "Writers", does: "Write state news in the state's own Telugu." },
-      { people: 2, title: "Designers", does: "Make state posters and covers." },
-      { people: 3, title: "Video makers", does: "Make state videos and edit clips from below." },
-      { people: 2, title: "Publishers", does: "Post on the 4 state accounts." },
-      { people: 2, title: "Replies", does: "Answer people in the state." },
+      { people: 2, title: "Writers", seat: "Writer", does: "Write state news in the state's own Telugu." },
+      { people: 2, title: "Designers", seat: "Designer", does: "Make state posters and covers." },
+      { people: 3, title: "Video makers", seat: "Video maker", does: "Make state videos and edit clips from below." },
+      { people: 2, title: "Publishers", seat: "Publisher", does: "Post on the 4 state accounts." },
+      { people: 2, title: "Replies", seat: "Reply team member", does: "Answer people in the state." },
     ],
   },
   {
@@ -85,6 +87,9 @@ export const socialLevels: SocialLevel[] = [
 ];
 
 export const teamSize = (l: SocialLevel) => l.jobs.reduce((n, j) => n + j.people, 0);
+/** The seats of a new team at one level, one for each person in the plan. */
+export const teamSeatTitles = (type: UnitType) =>
+  (socialLevels.find((l) => l.key === type)?.jobs ?? []).flatMap((j) => Array.from({ length: j.people }, () => j.seat ?? j.title));
 export const placeCount = (l: SocialLevel) => (l.places ? l.places.AP + l.places.TG : 1);
 
 /** Accounts and people for some of the levels, in both states together. */
