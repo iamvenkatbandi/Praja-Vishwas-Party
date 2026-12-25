@@ -57,6 +57,7 @@ const TEAM_SEATS = "team-seats-2026-12-24";
 /** Where a social media team is: the IT Team, the wing itself, or an area. */
 type TeamLevel = UnitType | "main" | "wing";
 const MAIN_ACCOUNTS = "main-accounts-2026-12-25";
+const SPLIT_NRI = "split-professionals-nri-2026-12-25";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -77,7 +78,7 @@ function committeeCard(c: Committee) {
 
 /** The committees and areas, after adding anything the plan has and the live chart does not have yet. */
 async function readyChart(u: AdminUser) {
-  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
+  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
   if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
     all = await tx((db) => {
       if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -140,6 +141,20 @@ async function readyChart(u: AdminUser) {
         for (const c of moved) Object.assign(c, teamOf[IT_TEAM], { updatedAt: now() });
         db.settings.chartFixes = [...(db.settings.chartFixes || []), MAIN_ACCOUNTS];
         if (moved.length) audit(db, { actor: u.email, action: "committee.move", target: "Social Media and Technology (IT) Team", detail: `${moved.length} teams from the Social Media Wing` });
+      }
+      // Founder's ask, 25 Dec 2026: the Professionals and NRI Wing becomes the Professionals' Wing; the NRI Wing is
+      // seeded as a new committee. Its seats and the people in them stay; a name or purpose already edited is kept.
+      if (!(db.settings.chartFixes || []).includes(SPLIT_NRI)) {
+        const plan = partyCommittees.find((p) => p.key === "wing-professionals")!;
+        for (const c of db.committees.filter((x) => x.key === "wing-professionals")) {
+          if (c.name.includes("Professionals and NRI Wing")) c.name = c.name.replace("Professionals and NRI Wing", plan.name);
+          if (c.purpose === "Doctors, engineers, teachers, Telugu people abroad.") c.purpose = plan.purpose;
+          c.updatedAt = now();
+        }
+        const prof = db.committees.find((x) => !x.unitId && x.key === "wing-professionals");
+        const nri = db.committees.find((x) => !x.unitId && x.key === "wing-nri");
+        if (prof && nri) nri.order = prof.order + 0.5;
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), SPLIT_NRI];
       }
       db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
       return { committees: db.committees, units: db.units, toAdd: [], fixes: false };

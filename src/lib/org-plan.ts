@@ -154,7 +154,9 @@ export const partyCommittees: CommitteeTemplate[] = [
   { key: "wing-farmers", kind: "wing", group: "Community", name: "Farmers' Wing (Rythu)", status: "active", lead: "Farmers and Policy Lead", purpose: "Farmers, farm workers, water users.", seats: wingSeats },
   { key: "wing-workers", kind: "wing", group: "Community", name: "Workers' Wing", status: "planned", phase: "Phase 2", purpose: "Daily wage, gig and unorganised workers.", seats: wingSeats },
   { key: "wing-social-justice", kind: "wing", group: "Community", name: "Social Justice Wing", status: "planned", phase: "Phase 2", purpose: "SC, ST, BC and minority communities.", seats: wingSeats },
-  { key: "wing-professionals", kind: "wing", group: "Community", name: "Professionals and NRI Wing", status: "planned", phase: "Phase 2", purpose: "Doctors, engineers, teachers, Telugu people abroad.", seats: wingSeats },
+  { key: "wing-professionals", kind: "wing", group: "Community", name: "Professionals' Wing", status: "planned", phase: "Phase 2", purpose: "Doctors, engineers, teachers, lawyers, chartered accountants and other professionals at home.", seats: wingSeats },
+  // Founder, 25 Dec 2026: the Professionals and NRI Wing becomes two wings.
+  { key: "wing-nri", kind: "wing", group: "Community", name: "NRI Wing", status: "planned", phase: "Phase 2", added: "2026-12-25", purpose: "Telugu people living abroad or in other states: support networks, expert advice and links back home.", seats: wingSeats },
   { key: "wing-seniors", kind: "wing", group: "Community", name: "Senior Citizens' Wing", status: "planned", phase: "Phase 3", purpose: "Pensioners and elders.", seats: wingSeats },
   { key: "wing-fishermen", kind: "wing", group: "Community", name: "Fishermen's Wing", status: "suggested", purpose: "Fishing families along the coast and lakes.", seats: wingSeats },
   { key: "wing-weavers", kind: "wing", group: "Community", name: "Weavers and Artisans Wing", status: "suggested", purpose: "Handloom weavers, potters and craft workers.", seats: wingSeats },
@@ -268,6 +270,7 @@ export const mediaSeats: Record<string, string[]> = {
   "wing-workers": ["Spokesperson"],
   "wing-social-justice": ["Spokesperson"],
   "wing-professionals": ["Spokesperson"],
+  "wing-nri": ["Spokesperson"],
   "wing-seniors": ["Spokesperson"],
   "wing-fishermen": ["Spokesperson"],
   "wing-weavers": ["Spokesperson"],
