@@ -1,67 +1,138 @@
+import nibUrl from "@fontsource/ntr/files/ntr-telugu-400-normal.woff2?url";
 import { birthdayText, respectful } from "@/content/birthday";
 import { BODY, GOLD, HEAD, ensureHeadFont, type Ctx } from "./factBrush";
-import { SERIF, colors as c, ensureFonts, fit, loadImage, roundRect, wrap } from "./canvas";
-import { garland, marigold, petals, seeded } from "./marigold";
+import { SERIF, colors as c, ensureFonts, fit, loadImage, wrap } from "./canvas";
+import type { Cutout } from "./cutout";
 import type { Lang } from "./letter-lang";
 
-/* Birthday greeting pictures for leaders. Everything is drawn in the browser; the photo never leaves it. */
+/*
+ * Birthday greeting pictures for leaders. Everything is drawn in the browser; the photo never leaves it.
+ * The backgrounds in public/birthday were made in Blender with scripts/birthday/backgrounds.py; the frame is open where
+ * the photo shows through.
+ */
 
 export type Shape = "post" | "story" | "wide";
-export type Design = "festive" | "clean" | "photo";
+export type Design = "curve" | "lines" | "frame";
 export const sizes: Record<Shape, [number, number]> = { post: [1080, 1350], story: [1080, 1920], wide: [1600, 900] };
+/** Designs that show the leader cut out of the photo. */
+export const needsCutout = (d: Design) => d !== "frame";
 
-/** The part of the photo shown: zoom, and the centre as a share of the photo's width and height. */
+/** How the photo was moved: zoom, and the shift as a share of the photo's box. */
 export interface View { zoom: number; x: number; y: number }
-export interface Greeting { design: Design; shape: Shape; lang: Lang; name: string; post: string; wish: string; photo: HTMLCanvasElement | null; view: View }
+export interface Photo { full: HTMLCanvasElement; cutout: Cutout | null }
+export interface Greeting { design: Design; shape: Shape; lang: Lang; name: string; post: string; wish: string; photo: Photo | null; view: View }
 interface Box { x: number; y: number; w: number; h: number }
 
-/** Where the photo sits in each design. */
-export const frames: Record<Design, Record<Shape, Box>> = {
-  festive: { post: { x: 310, y: 186, w: 460, h: 460 }, story: { x: 250, y: 270, w: 580, h: 580 }, wide: { x: 150, y: 180, w: 500, h: 500 } },
-  clean: { post: { x: 548, y: 440, w: 452, h: 690 }, story: { x: 500, y: 640, w: 500, h: 900 }, wide: { x: 1000, y: 96, w: 480, h: 708 } },
-  photo: { post: { x: 0, y: 0, w: 1080, h: 830 }, story: { x: 0, y: 0, w: 1080, h: 1230 }, wide: { x: 700, y: 0, w: 900, h: 900 } },
+/** The leader's box: the head touches its top and stands in the middle, and nobody ends above its foot. */
+const people: Record<Shape, Box> = {
+  post: { x: 220, y: 436, w: 640, h: 476 },
+  story: { x: 160, y: 596, w: 760, h: 650 },
+  wide: { x: 160, y: 330, w: 470, h: 572 },
 };
+/** The opening of the gold frame, a little larger than what shows. */
+const openings: Record<Shape, Box> = {
+  post: { x: 240, y: 105, w: 600, h: 580 },
+  story: { x: 220, y: 250, w: 640, h: 740 },
+  wide: { x: 160, y: 165, w: 460, h: 570 },
+};
+const boxOf = (g: Pick<Greeting, "design" | "shape">) => (needsCutout(g.design) ? people : openings)[g.shape];
 
-/** Size of the photo in the picture, and how far its centre may move before an edge shows. */
-function placed(photo: HTMLCanvasElement, f: Box, v: View) {
-  const k = Math.max(f.w / photo.width, f.h / photo.height) * v.zoom;
-  const [w, h] = [photo.width * k, photo.height * k];
-  const inside = (at: number, frame: number, size: number) => Math.min(1 - frame / size / 2, Math.max(frame / size / 2, at));
-  return { w, h, x: inside(v.x, f.w, w), y: inside(v.y, f.h, h) };
+const between = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** Where the picture goes for a view, with the view kept inside its limits. */
+function placed(g: Pick<Greeting, "design" | "shape" | "photo" | "view">) {
+  const f = boxOf(g);
+  const { zoom } = g.view;
+  if (needsCutout(g.design)) {
+    const cut = g.photo?.cutout;
+    if (!cut) return null;
+    const { box: { x: bx, y: by, w: bw, h: bh }, head } = cut;
+    // Heads come out equally large, from a close-up as well as from a photo of the whole person.
+    const fits = head ? (f.h * 0.6) / head.h : Math.min(f.w / bw, (f.h * 1.1) / bh);
+    const middle = head ? head.x : bx + bw / 2;
+    const x = between(g.view.x, -0.6, 0.6);
+    // The foot of the cut-out must stay hidden. The panel is higher in the middle, so a narrow cut-out may end sooner.
+    const hidden = (k: number) => {
+      if (g.shape === "wide") return f.h;
+      const { edge, mid } = layouts[g.shape];
+      const half = sizes[g.shape][0] / 2;
+      const reach = Math.min(half, Math.max(middle - bx, bx + bw - middle) * k + Math.abs(x) * f.w);
+      return Math.min(f.h, mid + (edge - mid) * (reach / half) ** 2 + 10 - f.y);
+    };
+    let k = fits * zoom;
+    for (let i = 0; i < 12; i++) k = Math.max(k, hidden(k) / bh);
+    const y = between(g.view.y, Math.min(0.6, (hidden(k) - bh * k) / f.h), 0.6);
+    return { img: cut.canvas, k, left: f.x + f.w / 2 + x * f.w - middle * k, top: f.y + y * f.h - by * k, x, y };
+  }
+  const img = g.photo?.full;
+  if (!img) return null;
+  const k = Math.max(f.w / img.width, f.h / img.height) * zoom;
+  const [spareX, spareY] = [(img.width * k) / f.w - 1, (img.height * k) / f.h - 1];
+  // At first the head is in the middle, near the top. Without a known head: on an upright photo it is usually above the middle.
+  const cut = g.photo?.cutout;
+  const [faceX, faceY] = cut
+    ? [(cut.head?.x ?? cut.box.x + cut.box.w / 2) / img.width, (cut.box.y + (0.38 * f.h) / k) / img.height]
+    : [0.5, img.height > img.width ? 0.3 : 0.5];
+  const restX = between((0.5 - faceX) * (1 + spareX), -spareX / 2, spareX / 2);
+  const rest = between((0.5 - faceY) * (1 + spareY), -spareY / 2, spareY / 2);
+  const x = between(g.view.x, -spareX / 2 - restX, spareX / 2 - restX);
+  const y = between(g.view.y, -spareY / 2 - rest, spareY / 2 - rest);
+  return { img, k, left: f.x + f.w * (x + restX - spareX / 2), top: f.y + f.h * (y + rest - spareY / 2), x, y };
 }
 
 /** The view after the photo is pulled by dx, dy pixels of the picture. */
 export function pulled(g: Pick<Greeting, "design" | "shape" | "photo" | "view">, dx: number, dy: number): View {
-  if (!g.photo) return g.view;
-  const f = frames[g.design][g.shape];
-  const p = placed(g.photo, f, g.view);
-  return { zoom: g.view.zoom, x: p.x - dx / p.w, y: p.y - dy / p.h };
+  const p = placed(g);
+  if (!p) return g.view;
+  const f = boxOf(g);
+  return { zoom: g.view.zoom, x: p.x + dx / f.w, y: p.y + dy / f.h };
 }
 
-function photoIn(ctx: Ctx, g: Greeting, f: Box) {
-  if (g.photo) {
-    const p = placed(g.photo, f, g.view);
-    ctx.drawImage(g.photo, f.x + f.w / 2 - p.x * p.w, f.y + f.h / 2 - p.y * p.h, p.w, p.h);
+function drawPhoto(ctx: Ctx, g: Greeting) {
+  const f = boxOf(g);
+  const p = placed(g);
+  if (!needsCutout(g.design)) {
+    ctx.fillStyle = "#e9dcc0";
+    ctx.fillRect(f.x, f.y, f.w, f.h);
+  }
+  if (p) {
+    ctx.save();
+    if (needsCutout(g.design)) {
+      ctx.shadowColor = "rgba(5,43,45,.32)";
+      ctx.shadowBlur = 30;
+      ctx.shadowOffsetY = 10;
+    } else {
+      ctx.beginPath();
+      ctx.rect(f.x, f.y, f.w, f.h);
+      ctx.clip();
+    }
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(p.img, p.left, p.top, p.img.width * p.k, p.img.height * p.k);
+    ctx.restore();
     return;
   }
-  // The outline of a person, until a photo is added.
+  // The outline of a person, until there is a photo.
   const r = Math.min(f.w, f.h);
-  const [x, y] = [f.x + f.w / 2, f.y + f.h * 0.42];
-  ctx.fillStyle = "rgba(255,255,255,.28)";
+  const [x, y] = [f.x + f.w / 2, f.y + r * 0.27];
+  ctx.fillStyle = "rgba(12,103,107,.28)";
   ctx.beginPath();
-  ctx.arc(x, y, r * 0.17, 0, Math.PI * 2);
+  ctx.arc(x, y, r * 0.23, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.ellipse(x, y + r * 0.55, r * 0.32, r * 0.32, 0, Math.PI, 0);
+  ctx.moveTo(x - r * 0.5, f.y + f.h);
+  ctx.bezierCurveTo(x - r * 0.5, y + r * 0.3, x - r * 0.25, y + r * 0.3, x, y + r * 0.3);
+  ctx.bezierCurveTo(x + r * 0.25, y + r * 0.3, x + r * 0.5, y + r * 0.3, x + r * 0.5, f.y + f.h);
   ctx.fill();
 }
 
 /* ---- Type. Telugu letters reach far above and below their line, so lines are placed by their real height. ---- */
 
 interface Line { text: string; font: string; up: number; down: number; width: number }
-interface Piece { lines: Line[]; h: number; lead: number; gap: number; paint: string | "gold3d"; cut: boolean }
+interface Piece { lines: Line[]; h: number; lead: number; gap: number; paint: string; cut: boolean; rule?: true }
 interface Style { size: number; min: number; weight?: number; family?: string; rows?: number; gap?: number; paint: string; lead?: number }
 
+/** Handwritten Telugu letters for the wishes. */
+const NIB = `"PVP NTR", "Noto Sans Telugu Variable", "Inter Variable", sans-serif`;
 const isTe = (s: string) => /[\u0C00-\u0C7F]/.test(s);
 const headFace = (s: string) => (isTe(s) ? { weight: 400, family: HEAD } : { weight: 700, family: SERIF });
 
@@ -100,6 +171,20 @@ function piece(ctx: Ctx, text: string, w: number, s: Style): Piece {
 
 function drawLine(ctx: Ctx, l: Line, x: number, base: number, paint: string) {
   ctx.font = l.font;
+  if (paint === "gold") {
+    const g = ctx.createLinearGradient(0, base - l.up, 0, base + l.down);
+    g.addColorStop(0, "#fff3c0");
+    g.addColorStop(0.45, "#fdc935");
+    g.addColorStop(1, "#f0a01c");
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.45)";
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = g;
+    ctx.fillText(l.text, x, base);
+    ctx.restore();
+    return;
+  }
   if (paint !== "gold3d") {
     ctx.fillStyle = paint;
     ctx.fillText(l.text, x, base);
@@ -125,31 +210,79 @@ function drawLine(ctx: Ctx, l: Line, x: number, base: number, paint: string) {
   ctx.fillText(l.text, x, base);
 }
 
-/** The pieces under each other, in the middle of the room from top to bottom. Centred, or from the left. */
-function stack(ctx: Ctx, pieces: Piece[], x: number, w: number, top: number, bottom: number, centre: boolean) {
-  const total = pieces.reduce((n, p, i) => n + p.h + (i ? p.gap : 0), 0);
-  // With room to spare the pieces move a little apart; with too little they move closer.
-  const gaps = pieces.slice(1).reduce((n, p) => n + p.gap, 0) || 1;
-  const spread = Math.min(1.5, Math.max(0.45, (bottom - top - (total - gaps)) / gaps));
-  let y = top + Math.max(0, (bottom - top - (total - gaps) - gaps * spread) / 2);
+const RULE = 22;
+const rule = (gap: number): Piece => ({ lines: [], h: RULE, lead: 0, gap, paint: GOLD, cut: false, rule: true });
+
+function fade(ctx: Ctx, from: number, to: number, y: number) {
+  const g = ctx.createLinearGradient(from, 0, to, 0);
+  g.addColorStop(0, "rgba(253,190,22,0)");
+  g.addColorStop(1, GOLD);
+  ctx.fillStyle = g;
+  ctx.fillRect(Math.min(from, to), y - 1.5, Math.abs(to - from), 3);
+}
+
+function drawRule(ctx: Ctx, x: number, y: number) {
+  fade(ctx, x - 210, x - 32, y);
+  fade(ctx, x + 210, x + 32, y);
+  ctx.fillStyle = GOLD;
+  ctx.beginPath();
+  ctx.moveTo(x, y - 11);
+  ctx.lineTo(x + 11, y);
+  ctx.lineTo(x, y + 11);
+  ctx.lineTo(x - 11, y);
+  ctx.fill();
+  for (const d of [-22, 22]) {
+    ctx.beginPath();
+    ctx.arc(x + d, y, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** The pieces under each other, centred in the box. They are made smaller together until they fit. Returns true if a text was cut. */
+function stack(ctx: Ctx, make: (k: number) => Piece[], { x, y: top, w, h: room }: Box) {
+  let pieces: Piece[];
+  let words: number;
+  let gaps: number;
+  for (let k = 1; ; k -= 0.04) {
+    pieces = make(k);
+    words = pieces.reduce((n, p) => n + p.h, 0);
+    gaps = pieces.slice(1).reduce((n, p) => n + p.gap, 0) || 1;
+    if (words + gaps * 0.75 <= room || k < 0.6) break;
+  }
+  const spread = between((room - words) / gaps, 0.5, 1.35);
+  let y = top + Math.max(0, (room - words - gaps * spread) / 2);
   pieces.forEach((p, i) => {
     if (i) y += p.gap * spread;
+    if (p.rule) {
+      drawRule(ctx, x + w / 2, y + RULE / 2);
+      y += RULE;
+    }
     p.lines.forEach((l, at) => {
       if (at) y += p.lead;
-      drawLine(ctx, l, centre ? x + (w - l.width) / 2 : x, y + l.up, p.paint);
+      drawLine(ctx, l, x + (w - l.width) / 2, y + l.up, p.paint);
       y += l.up + l.down;
     });
   });
+  return pieces.some((p) => p.cut);
 }
 
-/** The emblem and the party name on one line, from the left or with its middle at x. */
-function party(ctx: Ctx, mark: HTMLImageElement, lang: Lang, x: number, y: number, ink: string, centre: boolean) {
-  const r = 32;
+/** The emblem and the party name with their middle at x, y. With `lines`, a gold line runs out on both sides. */
+function party(ctx: Ctx, mark: HTMLImageElement, lang: Lang, x: number, y: number, ink: string, lines = 0) {
+  const r = 38;
   const name = birthdayText[lang].party;
   const face = headFace(name);
-  ctx.font = `${face.weight} ${lang === "te" ? 36 : 32}px ${face.family}`;
+  ctx.font = `${face.weight} ${lang === "te" ? 44 : 38}px ${face.family}`;
   const m = ctx.measureText(name);
-  const left = centre ? x - (r * 2 + 18 + m.width) / 2 : x;
+  const half = (r * 2 + 18 + m.width) / 2;
+  const left = x - half;
+  if (lines) {
+    fade(ctx, x - lines, left - 24, y);
+    fade(ctx, x + lines, x + half + 24, y);
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(left + r, y, r + 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.save();
   ctx.beginPath();
   ctx.arc(left + r, y, r, 0, Math.PI * 2);
@@ -160,281 +293,155 @@ function party(ctx: Ctx, mark: HTMLImageElement, lang: Lang, x: number, y: numbe
   ctx.fillText(name, left + r * 2 + 18, y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
 }
 
-function fill(ctx: Ctx, w: number, h: number, paint: string | CanvasGradient) {
-  ctx.fillStyle = paint;
-  ctx.fillRect(0, 0, w, h);
+interface Words { name: string; post: string; wish: string }
+
+/** Name, post, a gold rule and the wishes. In wishes of three lines the middle one is the main line, large and in gold. */
+function person(ctx: Ctx, words: Words, w: number, k: number, ink: { name: string; post: string }, nameWidth = w): Piece[] {
+  const te = isTe(words.name);
+  const lines = words.wish.split("\n").map((s) => s.trim()).filter(Boolean);
+  const soft = (s: string, rows: number, gap: number) =>
+    piece(ctx, s, w, { size: (isTe(s) ? 42 : 36) * k, min: 22, rows, weight: isTe(s) ? 400 : 500, family: isTe(s) ? NIB : SERIF, paint: "#fdf3d8", gap: gap * k, lead: 0.3 });
+  const wishes = lines.length === 3
+    ? [soft(lines[0], 2, 20), piece(ctx, lines[1], w, { ...headFace(lines[1]), size: (isTe(lines[1]) ? 66 : 56) * k, min: 28, paint: "gold", gap: 20 * k }), soft(lines[2], 2, 18)]
+    : lines.length ? [soft(lines.join("\n"), 6, 24)] : [];
+  // On one line if it can stay large, or else on two.
+  const nameSize = (te ? 72 : 64) * k;
+  const nameIn = (rows: number, min: number) => piece(ctx, words.name, nameWidth, { ...headFace(words.name), size: nameSize, min, rows, paint: ink.name, gap: 34 * k, lead: 0.16 });
+  const one = nameIn(1, Math.min(46, nameSize));
+  return [
+    one.cut ? nameIn(2, 28) : one,
+    ...(words.post ? [piece(ctx, words.post, w, { size: 34 * k, min: 22, rows: 2, weight: 600, paint: ink.post, gap: 24 * k })] : []),
+    ...(wishes.length ? [rule(26 * k), ...wishes] : []),
+  ];
 }
 
-/* ---- The three designs. `back` is under the photo and `front` over it; both stay the same while the text changes. ---- */
+const layouts = {
+  // `edge` and `mid` are the height of the teal panel at the sides and in the middle; `foot` the same for the cream one.
+  post: { heading: { x: 150, y: 48, w: 780, h: 356 }, size: 128, edge: 908, mid: 806, text: { x: 80, y: 852, w: 920, h: 356 }, foot: [1286, 1226], party: { curve: 1294, lines: 1284 } },
+  story: { heading: { x: 130, y: 130, w: 820, h: 420 }, size: 150, edge: 1240, mid: 1125, text: { x: 80, y: 1180, w: 920, h: 460 }, foot: [1745, 1680], party: { curve: 1762, lines: 1722 } },
+} as const;
 
-const layers = new Map<string, HTMLCanvasElement>();
-function layer(key: string, [w, h]: [number, number], draw: (ctx: Ctx) => void) {
-  let cv = layers.get(key);
-  if (!cv) {
-    cv = document.createElement("canvas");
-    cv.width = w;
-    cv.height = h;
-    draw(cv.getContext("2d")!);
-    layers.set(key, cv);
+/** The balloons, with the party name on a cream curve or between two gold lines. */
+function balloons(ctx: Ctx, g: Greeting, { back, mark }: Assets, words: Words) {
+  const [W, H] = sizes[g.shape];
+  const wide = g.shape === "wide";
+  const t = birthdayText[g.lang];
+  const te = g.lang === "te";
+  ctx.drawImage(back, 0, 0, W, H);
+  const at = g.shape === "wide" ? { heading: { x: 180, y: 36, w: 420, h: 268 }, size: 84 } : layouts[g.shape];
+  // Calm behind the heading, so that no confetti runs through the letters.
+  const { x, y, w, h } = at.heading;
+  ctx.save();
+  ctx.filter = "blur(24px)";
+  ctx.fillStyle = "#fdf0d6";
+  ctx.fillRect(x + w * 0.12, y - 6, w * 0.76, h);
+  ctx.restore();
+  const cutHeading = stack(ctx, (k) => [
+    piece(ctx, t.warm, w, { size: (te ? 0.35 : 0.29) * at.size * k, min: 20, weight: te ? 400 : 600, family: te ? HEAD : SERIF, paint: "#b3750a" }),
+    ...t.heading.map((s) => piece(ctx, s, w, { ...headFace(s), size: at.size * (te ? 1 : 1.04) * k, min: 40, paint: c.teal800, gap: at.size * 0.24 * k })),
+  ], at.heading);
+  drawPhoto(ctx, g);
+
+  const panel = (from: number, colour: string | CanvasGradient, edge: number, mid: number) => {
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.moveTo(from, edge);
+    ctx.quadraticCurveTo((from + W) / 2, mid * 2 - edge, W, edge);
+    ctx.lineTo(W, H);
+    ctx.lineTo(from, H);
+    ctx.fill();
+  };
+  const ink = { name: "#ffd45e", post: "#fff" };
+  if (wide) {
+    // The panel stands on the right, with its curve towards the leader.
+    const side = (d: number) => {
+      ctx.beginPath();
+      ctx.moveTo(810 + d, 0);
+      ctx.quadraticCurveTo(650 + d, H / 2, 810 + d, H);
+      ctx.lineTo(W, H);
+      ctx.lineTo(W, 0);
+      ctx.closePath();
+    };
+    side(0);
+    ctx.fillStyle = GOLD;
+    ctx.fill();
+    ctx.save();
+    side(20);
+    ctx.clip();
+    const teal = ctx.createLinearGradient(0, 0, 0, H);
+    teal.addColorStop(0, "#0c6e73");
+    teal.addColorStop(1, "#042c30");
+    ctx.fillStyle = teal;
+    ctx.fillRect(0, 0, W, H);
+    if (g.design === "curve") {
+      panel(760, GOLD, 806, 752);
+      panel(760, "#fffaf0", 814, 760);
+    }
+    ctx.restore();
+    const cut = stack(ctx, (k) => person(ctx, words, 720, 1.12 * k, ink), { x: 820, y: 70, w: 720, h: 640 });
+    if (g.design === "curve") party(ctx, mark, g.lang, 1190, 826, c.teal900);
+    else party(ctx, mark, g.lang, 1180, 806, "#fff", 360);
+    return cut || cutHeading;
   }
-  return cv;
-}
-
-type Draw = (ctx: Ctx, g: Greeting, mark: HTMLImageElement, words: { name: string; post: string; wish: string }) => boolean;
-
-const festive: Draw = (ctx, g, mark, words) => {
-  const size = sizes[g.shape];
-  const [W, H] = size;
-  const f = frames.festive[g.shape];
-  const r = f.w / 2;
-  const [x, y] = [f.x + r, f.y + r];
-  const wide = g.shape === "wide";
-  ctx.drawImage(layer(`festive:${g.shape}`, size, (b) => {
-    const bg = b.createRadialGradient(x, y, r * 0.4, x, y, Math.hypot(W, H) * 0.72);
-    bg.addColorStop(0, "#1a9195");
-    bg.addColorStop(0.4, c.teal800);
-    bg.addColorStop(1, "#031f21");
-    fill(b, W, H, bg);
-    // Rays from behind the photo.
-    b.save();
-    b.translate(x, y);
-    const ray = b.createRadialGradient(0, 0, r, 0, 0, r * 3.4);
-    ray.addColorStop(0, "rgba(253,201,80,.20)");
-    ray.addColorStop(1, "rgba(253,201,80,0)");
-    b.fillStyle = ray;
-    for (let i = 0; i < 24; i++) {
-      b.rotate(Math.PI / 12);
-      b.beginPath();
-      b.moveTo(0, 0);
-      b.lineTo(W * 2, -W * 0.13);
-      b.lineTo(W * 2, W * 0.13);
-      b.fill();
-    }
-    b.restore();
-    // Soft lights.
-    const rnd = seeded(7);
-    for (let i = 0; i < 34; i++) {
-      const [lx, ly, lr] = [rnd() * W, rnd() * H, 5 + rnd() * 26];
-      const lamp = b.createRadialGradient(lx, ly, 0, lx, ly, lr);
-      lamp.addColorStop(0, `rgba(255,214,110,${0.1 + rnd() * 0.22})`);
-      lamp.addColorStop(1, "rgba(255,214,110,0)");
-      b.fillStyle = lamp;
-      b.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
-    }
-    garland(b, W, wide ? 5 : 3, wide ? 58 : 62, wide ? 66 : 74);
-    // The gold ring, with its shadow.
-    b.save();
-    b.shadowColor = "rgba(0,0,0,.55)";
-    b.shadowBlur = 50;
-    b.shadowOffsetY = 20;
-    const ring = b.createLinearGradient(x - r, y - r, x + r, y + r);
-    ["#fff0b8", "#f3b62a", "#b87a0c", "#fbd566", "#c98d12"].forEach((s, i) => ring.addColorStop(i / 4, s));
-    b.fillStyle = ring;
-    b.beginPath();
-    b.arc(x, y, r + 22, 0, Math.PI * 2);
-    b.fill();
-    b.restore();
-    b.fillStyle = "#6d4505";
-    b.beginPath();
-    b.arc(x, y, r + 5, 0, Math.PI * 2);
-    b.fill();
-    b.fillStyle = "#fff7da";
-    for (let i = 0; i < 72; i++) {
-      const a = (i / 72) * Math.PI * 2;
-      b.beginPath();
-      b.arc(x + Math.cos(a) * (r + 13.5), y + Math.sin(a) * (r + 13.5), 3.2, 0, Math.PI * 2);
-      b.fill();
-    }
-    const inside = b.createLinearGradient(0, f.y, 0, f.y + f.h);
-    inside.addColorStop(0, "#f7ead0");
-    inside.addColorStop(1, "#d9a94a");
-    b.fillStyle = inside;
-    b.beginPath();
-    b.arc(x, y, r, 0, Math.PI * 2);
-    b.fill();
-  }), 0, 0);
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.clip();
-  photoIn(ctx, g, f);
-  ctx.restore();
-
-  // The name on a gold plate over the foot of the ring.
-  const te = g.lang === "te";
-  const name = piece(ctx, words.name, wide ? 600 : 800, { ...headFace(words.name), size: te ? 58 : 52, min: 30, paint: c.teal950 });
-  const [pw, ph] = [Math.max(name.lines[0].width + 110, r * 1.5), Math.max(92, name.h + 40)];
-  const py = y + r - 26;
-  for (const side of [-1, 1]) {
-    marigold(ctx, x + side * (pw / 2 + 4), py + ph / 2 - 20, 74, "orange", 1);
-    marigold(ctx, x + side * (pw / 2 + 12), py + ph / 2 + 28, 62, "yellow", 2);
+  const l = layouts[g.shape as "post" | "story"];
+  const teal = ctx.createLinearGradient(0, l.mid, 0, H);
+  teal.addColorStop(0, "#0c6e73");
+  teal.addColorStop(1, "#042c30");
+  panel(0, GOLD, l.edge, l.mid);
+  panel(0, teal, l.edge + 22, l.mid + 22);
+  if (g.design === "curve") {
+    panel(0, GOLD, l.foot[0], l.foot[1]);
+    panel(0, "#fffaf0", l.foot[0] + 9, l.foot[1] + 9);
   }
-  ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,.45)";
-  ctx.shadowBlur = 26;
-  ctx.shadowOffsetY = 12;
-  const gold = ctx.createLinearGradient(0, py, 0, py + ph);
-  gold.addColorStop(0, "#ffe189");
-  gold.addColorStop(0.5, GOLD);
-  gold.addColorStop(1, "#e59a10");
-  ctx.fillStyle = gold;
-  roundRect(ctx, x - pw / 2, py, pw, ph, 18);
-  ctx.fill();
-  ctx.restore();
-  stack(ctx, [name], x - pw / 2, pw, py, py + ph, true);
-  const post = piece(ctx, words.post, wide ? 640 : 860, { size: 33, min: 24, rows: 2, weight: 600, paint: "#fff" });
-  const under = py + ph + 22;
-  stack(ctx, [post], x - 440, 880, under, under + post.h, true);
-
-  const t = birthdayText[g.lang];
-  const [cx, cw] = wide ? [770, 750] : [90, W - 180];
-  const heading = t.heading.join(" ");
-  const pieces = [
-    piece(ctx, t.warm, cw, { size: te ? 46 : 38, min: 28, weight: te ? 400 : 600, family: te ? HEAD : SERIF, paint: "#ffe9b0" }),
-    ...(wide || g.shape === "story"
-      ? t.heading.map((s) => piece(ctx, s, cw, { ...headFace(s), size: wide ? 124 : 150, min: 60, paint: "gold3d", gap: te ? 22 : 26 }))
-      : [piece(ctx, heading, cw, { ...headFace(heading), size: 118, min: 60, paint: "gold3d", gap: 22 })]),
-    piece(ctx, words.wish, wide ? cw : cw - 40, { size: g.shape === "story" ? 40 : 34, min: 24, rows: 4, paint: "#fff", gap: 46 }),
-  ];
-  const foot = wide ? H - 74 : g.shape === "story" ? H - 200 : H - 70;
-  stack(ctx, pieces, cx, cw, wide ? 210 : under + post.h + 26, foot - 54, true);
-  party(ctx, mark, g.lang, cx + cw / 2, foot, "#fff", true);
-  return [name, post, ...pieces].some((p) => p.cut);
-};
-
-function arch(ctx: Ctx, { x, y, w, h }: Box, out = 0) {
-  const r = w / 2 + out;
-  ctx.beginPath();
-  ctx.moveTo(x - out, y + h + out);
-  ctx.lineTo(x - out, y + w / 2);
-  ctx.arc(x + w / 2, y + w / 2, r, Math.PI, 0);
-  ctx.lineTo(x + w + out, y + h + out);
-  ctx.closePath();
+  // The panel is narrow at the top, where the name is.
+  const cut = stack(ctx, (k) => person(ctx, words, l.text.w, (g.shape === "story" ? 1.12 : 1) * k, ink, 580), l.text);
+  if (g.design === "curve") party(ctx, mark, g.lang, W / 2, l.party.curve, c.teal900);
+  else party(ctx, mark, g.lang, W / 2, l.party.lines, "#fff", 480);
+  return cut || cutHeading;
 }
 
-const clean: Draw = (ctx, g, mark, words) => {
-  const size = sizes[g.shape];
-  const [W, H] = size;
-  const f = frames.clean[g.shape];
-  const wide = g.shape === "wide";
-  const story = g.shape === "story";
-  const te = g.lang === "te";
-  ctx.drawImage(layer(`clean:${g.shape}`, size, (b) => {
-    fill(b, W, H, "#fbf7ee");
-    // A pale gold sun behind the arch.
-    const sun = b.createRadialGradient(f.x + f.w / 2, f.y + f.h * 0.45, 60, f.x + f.w / 2, f.y + f.h * 0.45, f.h * 0.95);
-    sun.addColorStop(0, "rgba(245,179,0,.26)");
-    sun.addColorStop(1, "rgba(245,179,0,0)");
-    fill(b, W, H, sun);
-    b.strokeStyle = "#e0a21a";
-    b.lineWidth = 3;
-    arch(b, f, 20);
-    b.stroke();
-    b.save();
-    b.shadowColor = "rgba(5,43,45,.28)";
-    b.shadowBlur = 44;
-    b.shadowOffsetY = 18;
-    const teal = b.createLinearGradient(0, f.y, 0, f.y + f.h);
-    teal.addColorStop(0, "#17868a");
-    teal.addColorStop(1, c.teal900);
-    b.fillStyle = teal;
-    arch(b, f);
-    b.fill();
-    b.restore();
-  }), 0, 0);
-  ctx.save();
-  arch(ctx, f);
-  ctx.clip();
-  photoIn(ctx, g, f);
-  ctx.restore();
-  // Flowers at the foot of the arch.
-  const base = f.y + f.h + 6;
-  ([[-6, -4, 104, "orange"], [66, 22, 82, "yellow"], [-44, 44, 70, "yellow"], [20, 52, 66, "orange"]] as const).forEach(([dx, dy, s, kind], i) => marigold(ctx, f.x + dx, base + dy, s, kind, i));
-
-  const t = birthdayText[g.lang];
-  const left = wide ? 100 : 80;
-  const headW = wide ? 780 : W - left * 2;
-  const headTop = wide ? 76 : story ? 200 : 70;
-  const heading = [
-    piece(ctx, t.warm, headW, { size: te ? 48 : 38, min: 28, weight: te ? 400 : 600, family: te ? HEAD : SERIF, paint: "#b87a0c" }),
-    ...t.heading.map((s) => piece(ctx, s, headW, { ...headFace(s), size: (wide ? 122 : story ? 156 : 128) * (te ? 1 : 1.06), min: 60, paint: c.teal900, gap: te ? 24 : 30 })),
-  ];
-  const headEnd = wide ? 420 : story ? 596 : 418;
-  stack(ctx, heading, left, headW, headTop, headEnd, false);
-  const colW = wide ? 760 : f.x - left - 50;
-  const foot = wide ? H - 72 : story ? H - 210 : H - 84;
-  const name = piece(ctx, words.name, colW, { ...headFace(words.name), size: te ? 60 : 56, min: 30, rows: wide ? 1 : 3, paint: c.teal700, lead: 0.24 });
-  const post = piece(ctx, words.post, colW, { size: 31, min: 23, rows: 3, weight: 600, paint: c.ink, gap: 24 });
-  const wish = piece(ctx, words.wish, colW, { size: story ? 36 : 32, min: 23, rows: wide ? 3 : 9, paint: c.muted, gap: 44, lead: 0.3 });
-  const top = wide ? 452 : f.y + (story ? 60 : 30);
-  ctx.fillStyle = GOLD;
-  ctx.fillRect(left, top, 84, 7);
-  const body = [name, post, wish];
-  const need = body.reduce((n, p, i) => n + p.h + (i ? p.gap : 0), 0);
-  stack(ctx, body, left, colW, top + 36, wide ? foot - 56 : Math.min(f.y + f.h, top + 36 + need * 1.12), false);
-  party(ctx, mark, g.lang, left, foot, c.teal900, false);
-  return [...heading, ...body].some((p) => p.cut);
+const frameText: Record<Shape, Box & { party: number }> = {
+  post: { x: 70, y: 790, w: 940, h: 436, party: 1284 },
+  story: { x: 70, y: 1120, w: 940, h: 530, party: 1730 },
+  wide: { x: 810, y: 70, w: 730, h: 650, party: 806 },
 };
 
-const bigPhoto: Draw = (ctx, g, mark, words) => {
-  const size = sizes[g.shape];
-  const [W, H] = size;
-  const f = frames.photo[g.shape];
-  const wide = g.shape === "wide";
-  const story = g.shape === "story";
-  const te = g.lang === "te";
-  const back = ctx.createLinearGradient(0, 0, wide ? W : 0, H);
-  back.addColorStop(0, "#1a8c90");
-  back.addColorStop(1, c.teal950);
-  fill(ctx, W, H, back);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(f.x, f.y, f.w, f.h);
-  ctx.clip();
-  photoIn(ctx, g, f);
-  ctx.restore();
-  ctx.drawImage(layer(`photo:${g.shape}`, size, (b) => {
-    const deep = "5,43,45";
-    const g1 = wide ? b.createLinearGradient(f.x, 0, f.x + f.w * 0.52, 0) : b.createLinearGradient(0, f.y + f.h, 0, f.y + f.h * 0.5);
-    [[0, 1], [0.12, 0.97], [0.45, 0.62], [0.75, 0.2], [1, 0]].forEach(([at, a]) => g1.addColorStop(at, `rgba(${deep},${a})`));
-    fill(b, W, H, g1);
-    const glow = wide ? b.createRadialGradient(300, H, 40, 300, H, 900) : b.createRadialGradient(W / 2, H + 80, 40, W / 2, H + 80, 760);
-    glow.addColorStop(0, "rgba(26,145,149,.55)");
-    glow.addColorStop(1, "rgba(26,145,149,0)");
-    fill(b, W, H, glow);
-    petals(b, W, H, wide ? 26 : 30, 21, (x, y) => (wide ? (x < 720 && (y < 90 || y > H - 18 || x < 60)) || (x > W - 110 && y > 420) : y > f.h * 0.72 && (x < 74 || x > W - 74 || y > H - 18)));
-  }), 0, 0);
+/** The photo in a gold frame on a teal curtain. */
+function goldFrame(ctx: Ctx, g: Greeting, { back, mark }: Assets, words: Words) {
+  const [W, H] = sizes[g.shape];
+  const at = frameText[g.shape];
+  drawPhoto(ctx, g);
+  ctx.drawImage(back, 0, 0, W, H);
+  const dark = g.shape === "wide" ? ctx.createLinearGradient(660, 0, 900, 0) : ctx.createLinearGradient(0, at.y - 90, 0, at.y + 150);
+  dark.addColorStop(0, "rgba(1,24,27,0)");
+  dark.addColorStop(1, "rgba(1,24,27,.74)");
+  ctx.fillStyle = dark;
+  ctx.fillRect(0, 0, W, H);
+  const heading = birthdayText[g.lang].heading.join(" ");
+  const cut = stack(ctx, (k) => {
+    const [first, ...rest] = person(ctx, words, at.w, (g.shape === "post" ? 0.96 : 1.08) * k, { name: "#fff", post: GOLD });
+    return [piece(ctx, heading, at.w, { ...headFace(heading), size: 118 * Math.max(k, 0.8), min: 50, paint: "gold3d" }), { ...first, gap: 40 * k }, ...rest];
+  }, at);
+  party(ctx, mark, g.lang, at.x + at.w / 2, at.party, "#fff", at.w / 2);
+  return cut;
+}
 
-  const t = birthdayText[g.lang];
-  const heading = t.heading.join(" ");
-  const [x, w] = wide ? [90, 780] : [80, W - 160];
-  const pieces = [
-    piece(ctx, t.warm, w, { size: te ? 44 : 36, min: 26, weight: te ? 400 : 600, family: te ? HEAD : SERIF, paint: "#ffe9b0" }),
-    ...(wide || story ? t.heading.map((s) => piece(ctx, s, w, { ...headFace(s), size: wide ? 124 : 148, min: 60, paint: "gold3d", gap: 24 })) : [piece(ctx, heading, w, { ...headFace(heading), size: 118, min: 60, paint: "gold3d", gap: 20 })]),
-    piece(ctx, words.name, w, { ...headFace(words.name), size: te ? 60 : 54, min: 32, paint: "#fff", gap: 46 }),
-    piece(ctx, words.post, w, { size: 32, min: 24, rows: 2, weight: 600, paint: GOLD, gap: 20 }),
-    piece(ctx, words.wish, w, { size: story ? 36 : 31, min: 23, rows: 4, paint: "rgba(255,255,255,.92)", gap: 32 }),
-  ];
-  const foot = story ? H - 200 : H - 74;
-  stack(ctx, pieces, x, w, wide ? 80 : story ? 1010 : 690, foot - 58, !wide);
-  party(ctx, mark, g.lang, wide ? x : W / 2, foot, "#fff", !wide);
-  return pieces.some((p) => p.cut);
-};
+export interface Assets { back: HTMLImageElement; mark: HTMLImageElement }
 
-const designs: Record<Design, Draw> = { festive, clean, photo: bigPhoto };
-
-/** Loads what the drawing needs. Drawing itself is then instant, so the photo can be moved smoothly. */
-export async function birthdayTools() {
-  const [mark] = await Promise.all([loadImage("/brand/mark.png"), ensureFonts(), ensureHeadFont()]);
-  return mark;
+let nib: Promise<unknown> | null = null;
+/** Loads what a design needs. Drawing itself is then instant, so the photo can be moved smoothly. */
+export async function birthdayAssets(design: Design, shape: Shape): Promise<Assets> {
+  nib ??= new FontFace("PVP NTR", `url(${nibUrl})`, { unicodeRange: "U+0C00-0C7F, U+200C-200D" }).load().then((f) => document.fonts.add(f)).catch(() => {});
+  const [back, mark] = await Promise.all([loadImage(`/birthday/${needsCutout(design) ? "balloons" : "frame"}-${shape}.webp`), loadImage("/brand/mark.png"), ensureFonts(), ensureHeadFont(), nib]);
+  return { back, mark };
 }
 
 /** Draws the greeting. Returns true if some text was too long and ends in "…". */
-export function drawBirthday(canvas: HTMLCanvasElement, g: Greeting, mark: HTMLImageElement) {
+export function drawBirthday(canvas: HTMLCanvasElement, g: Greeting, assets: Assets) {
   [canvas.width, canvas.height] = sizes[g.shape];
   const t = birthdayText[g.lang];
   const name = g.name.trim();
-  return designs[g.design](canvas.getContext("2d")!, g, mark, {
+  return (g.design === "frame" ? goldFrame : balloons)(canvas.getContext("2d")!, g, assets, {
     name: name ? (g.lang === "te" ? respectful(name) : name) : t.name,
     post: g.post.trim() || (name ? "" : t.post),
     wish: g.wish,

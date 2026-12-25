@@ -1,4 +1,5 @@
-/* Words of the birthday greetings (/admin/birthday-wishes). The Telugu is a draft: a native speaker should check it. */
+/* Words of the birthday greetings (/admin/birthday-wishes). In wishes of three lines the middle line is shown large.
+ * The Telugu is a draft: a native speaker should check it. */
 
 export const birthdayText = {
   te: {
@@ -8,9 +9,9 @@ export const birthdayText = {
     name: "నాయకుని పేరు",
     post: "పదవి, ప్రాంతం",
     wishes: [
-      "మీరు ఆయురారోగ్యాలతో, సుఖసంతోషాలతో నిండు నూరేళ్లు వర్ధిల్లాలని మనస్ఫూర్తిగా కోరుకుంటున్నాం.",
-      "ప్రజాసేవలో మీరు మరిన్ని విజయాలు సాధించాలని, మీ కుటుంబం సుఖసంతోషాలతో ఉండాలని కోరుకుంటున్నాం.",
-      "ప్రజల కోసం మీరు చేస్తున్న కృషి మా అందరికీ స్ఫూర్తి. మీరు సంపూర్ణ ఆరోగ్యంతో ఉండాలని ఆకాంక్షిస్తున్నాం.",
+      "మీరు ఆయురారోగ్యాలతో, సుఖసంతోషాలతో\nనిండు నూరేళ్లు వర్ధిల్లాలని\nమనస్ఫూర్తిగా కోరుకుంటున్నాం",
+      "ప్రజాసేవలో మీరు మరెన్నో\nఘన విజయాలు సాధించాలని\nహృదయపూర్వకంగా ఆకాంక్షిస్తున్నాం",
+      "ప్రజల కోసం మీరు చేస్తున్న కృషి\nమా అందరికీ స్ఫూర్తి\nమీరు సంపూర్ణ ఆరోగ్యంతో ఉండాలని కోరుకుంటున్నాం",
     ],
   },
   en: {
@@ -20,9 +21,9 @@ export const birthdayText = {
     name: "Leader's name",
     post: "Post, place",
     wishes: [
-      "May you be blessed with good health, happiness and a long life.",
-      "We wish you many more successes in public service, and joy to you and your family.",
-      "Your work for the people inspires us all. We wish you good health and strength in the year ahead.",
+      "Wishing you a life full of\nHealth, Happiness and Success\ntoday and in the years ahead",
+      "May your service to the people bring\nMany More Victories\nand joy to you and your family",
+      "Your work for the people\nInspires Us All\nWe wish you good health and strength",
     ],
   },
 } as const;
