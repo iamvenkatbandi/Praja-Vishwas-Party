@@ -156,7 +156,7 @@ export const partyCommittees: CommitteeTemplate[] = [
   { key: "wing-social-justice", kind: "wing", group: "Community", name: "Social Justice Wing", status: "planned", phase: "Phase 2", purpose: "SC, ST, BC and minority communities.", seats: wingSeats },
   { key: "wing-professionals", kind: "wing", group: "Community", name: "Professionals' Wing", status: "planned", phase: "Phase 2", purpose: "Doctors, engineers, teachers, lawyers, chartered accountants and other professionals at home.", seats: wingSeats },
   // Founder, 25 Dec 2026: the Professionals and NRI Wing becomes two wings.
-  { key: "wing-nri", kind: "wing", group: "Community", name: "NRI Wing", status: "planned", phase: "Phase 2", added: "2026-12-25", purpose: "Telugu people living abroad or in other states: support networks, expert advice and links back home.", seats: wingSeats },
+  { key: "wing-nri", kind: "wing", group: "Community", name: "NRI Wing", status: "planned", phase: "Phase 2", added: "2026-12-25", purpose: "Telugu people living abroad: support networks, help in trouble, expert advice and links back home.", seats: wingSeats },
   { key: "wing-seniors", kind: "wing", group: "Community", name: "Senior Citizens' Wing", status: "planned", phase: "Phase 3", purpose: "Pensioners and elders.", seats: wingSeats },
   { key: "wing-fishermen", kind: "wing", group: "Community", name: "Fishermen's Wing", status: "suggested", purpose: "Fishing families along the coast and lakes.", seats: wingSeats },
   { key: "wing-weavers", kind: "wing", group: "Community", name: "Weavers and Artisans Wing", status: "suggested", purpose: "Handloom weavers, potters and craft workers.", seats: wingSeats },
@@ -178,9 +178,11 @@ export const teamOf = {
   [IT_TEAM]: { kind: "department", group: undefined, under: IT_TEAM, lead: "Social Media and Technology Lead" },
   [SOCIAL_WING]: { kind: "wing", group: "Functional", under: SOCIAL_WING, lead: "Social Media Wing President" },
 } as const;
-/** The page with the teams of the IT Team or the Social Media Wing; undefined for every other committee. */
+export const NRI_WING = "wing-nri";
+/** The page with the teams of the IT Team, the Social Media Wing or the NRI Wing; undefined for every other committee. */
 export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
-  c.under === IT_TEAM || (!c.unitId && c.key === IT_TEAM) ? { href: "/admin/it-team", name: "Social Media and Technology (IT) Team" }
+  c.under === NRI_WING || (!c.unitId && c.key === NRI_WING) ? { href: "/admin/nri-wing", name: "NRI Wing" }
+  : c.under === IT_TEAM || (!c.unitId && c.key === IT_TEAM) ? { href: "/admin/it-team", name: "Social Media and Technology (IT) Team" }
   : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing", name: "Social Media Wing" }
   : undefined;
 const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
@@ -203,6 +205,28 @@ export const socialTeams: CommitteeTemplate[] = [
     ["Head", "Volunteers coordinator, Andhra Pradesh", "Volunteers coordinator, Telangana", "Volunteer trainer"], "Phase 2", SOCIAL_WING),
 ];
 partyCommittees.push(...socialTeams);
+
+/*
+ * The NRI Wing's teams and regions (Founder's plan, 25 Dec 2026). Shown on the NRI Wing page, not in the Party Chart.
+ * A region's City Coordinators are added there as seats, one for each city.
+ */
+const nriPart = (key: string, name: string, purpose: string, seats: string[]): CommitteeTemplate => ({
+  key, kind: "wing", group: "Community", under: NRI_WING, lead: "NRI Wing President", name, purpose, seats, status: "active", added: "2026-12-25",
+});
+export const nriTeams: CommitteeTemplate[] = [
+  nriPart("nri-membership", "Membership Team", "Joins and checks new members living abroad.", ["Head", "Member x2"]),
+  nriPart("nri-help", "Help Team", "Helps NRIs in trouble and their families back home.", ["Head", "Member x2"]),
+  nriPart("nri-media", "Media and Events Team", "Online news, meetings and leaders' visits.", ["Head", "Member x2"]),
+  nriPart("nri-money", "Money and Legal Team", "Keeps all money within the law: only from Indian citizens, only into the party's Indian bank account.", ["Head", "Member x2"]),
+];
+export const nriRegions: CommitteeTemplate[] = [
+  nriPart("nri-gulf", "Gulf Region", "For example Dubai, Abu Dhabi, Riyadh, Jeddah, Doha, Kuwait and Muscat.", ["Region Head"]),
+  nriPart("nri-america", "America Region", "For example New Jersey, Dallas, Bay Area, Chicago and Toronto.", ["Region Head"]),
+  nriPart("nri-europe", "Europe Region", "For example London, Dublin and Germany.", ["Region Head"]),
+  nriPart("nri-asia", "Australia and Asia Region", "For example Sydney, Melbourne, Singapore and Kuala Lumpur.", ["Region Head"]),
+  nriPart("nri-africa", "Africa and Others Region", "For example Johannesburg, Nairobi and other countries.", ["Region Head"]),
+];
+partyCommittees.push(...nriTeams, ...nriRegions);
 
 /** Who sits in the General Body. Delegates are counted here, not given seats in the chart. */
 export const generalBodyMembers = [
