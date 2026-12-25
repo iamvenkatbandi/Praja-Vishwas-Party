@@ -110,7 +110,7 @@ export function FormPlaceCommittee({ parentId, placeholder, button }: { parentId
 export function HoldNote() {
   return (
     <p className="my-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-      <b>On hold until a lawyer advises.</b> These countries ban political parties, so nobody can be appointed here and no committees can be formed.
+      <b>On hold until a lawyer advises.</b> These countries ban political parties, so nobody can be appointed here and no new seats or committees can be added.
     </p>
   );
 }
