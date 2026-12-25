@@ -195,6 +195,7 @@ export interface Committee {
   purpose?: string;
   group?: string; // wings: "Functional" or "Community"
   under?: string; // a team inside a wing: the key of that wing (see socialTeams in src/lib/org-plan.ts)
+  parent?: string; // NRI Wing: the key of the region (for a country) or the country (for a city) above it
   unitId?: string; // area unit this committee belongs to; empty = party-wide
   state?: string; // copied from the unit, for scope checks
   district?: string;

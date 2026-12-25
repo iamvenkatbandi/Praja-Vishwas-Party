@@ -64,6 +64,7 @@ export const actions = {
   assignSeat: committees.assignSeat,
   makeSeatLetter: committees.makeSeatLetter,
   addSeat: committees.addSeat,
+  formNriCommittee: committees.formNriCommittee,
   removeSeat: committees.removeSeat,
   saveLetter: letters.saveLetter,
   deleteLetter: letters.deleteLetter,

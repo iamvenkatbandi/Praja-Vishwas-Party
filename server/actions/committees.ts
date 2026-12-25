@@ -4,7 +4,7 @@ import { redirect } from "../http";
 import { makeAppointmentLetter } from "./letters";
 import { teamSeatTitles } from "@/lib/social-map";
 import { childTypes, unitLabels } from "@/lib/org-labels";
-import { IT_TEAM, SOCIAL_WING, areaCommitteeName, areaSeats, expandSeats, partyCommittees, socialPage, teamOf, type CommitteeTemplate } from "@/lib/org-plan";
+import { IT_TEAM, NRI_WING, ON_HOLD, SOCIAL_WING, areaCommitteeName, citySeats, countrySeats, nriCityKey, nriCountryKey, areaSeats, expandSeats, partyCommittees, socialPage, teamOf, type CommitteeTemplate } from "@/lib/org-plan";
 
 /*
  * Forming committees: the party-wide chart (Founder only) and each area unit's committee
@@ -14,6 +14,13 @@ import { IT_TEAM, SOCIAL_WING, areaCommitteeName, areaSeats, expandSeats, partyC
 const clean = (v: FormDataEntryValue | null, max = 160) => String(v || "").trim().slice(0, max);
 const kinds: CommitteeKind[] = ["general", "leadership", "independent", "department", "wing", "area"];
 const statuses: CommitteeStatus[] = ["active", "planned", "suggested"];
+
+/** Is this committee, or the NRI region or country above it, on hold? Nobody may be appointed there. */
+export function onHold(committees: Committee[], c: Committee) {
+  for (let x: Committee | undefined = c, i = 0; x && i < 4; x = x.parent ? committees.find((y) => !y.unitId && y.key === x!.parent) : undefined, i++)
+    if (x.phase === ON_HOLD) return true;
+  return false;
+}
 
 /** May this person change this committee? */
 export function mayEdit(u: AdminUser, c: Pick<Committee, "unitId" | "state" | "district">) {
@@ -199,6 +206,7 @@ export async function assignSeat(fd: FormData): Promise<{ error?: string }> {
     const seat = c?.seats.find((s) => s.id === seatId);
     if (!c || !seat) return { error: "This seat is no longer here. Reload the page." };
     if (!mayEdit(u, c)) return { error: "You cannot change this team." };
+    if (raw && onHold(db.committees, c)) return { error: "This team is on hold. Nobody can be appointed now." };
     const before = `${seat.memberId || ""}|${seat.name || ""}`;
     const q = raw.toUpperCase().replace(/\s/g, "");
     const m = q ? db.members.find((x) => x.memberNo === q || x.mobile === q.replace(/^\+?91/, "")) : undefined;
@@ -243,10 +251,40 @@ export async function addSeat(fd: FormData) {
   if (!title) return;
   await tx((db) => {
     const c = db.committees.find((x) => x.id === id);
-    if (!c || !mayEdit(u, c) || c.seats.length >= 80) return;
+    if (!c || !mayEdit(u, c) || c.seats.length >= 80 || onHold(db.committees, c)) return;
     c.seats.push(...seatsFrom([title]));
     c.updatedAt = now();
     audit(db, { actor: u.email, action: "committee.seat.add", target: c.name, detail: title });
+  });
+}
+
+/** NRI Wing: forms a country committee under a region, or a city committee under a country. The answer says why, when nothing was saved. */
+export async function formNriCommittee(fd: FormData): Promise<{ error?: string; id?: string }> {
+  const u = await requireAdmin();
+  const parentId = clean(fd.get("parentId"), 60);
+  const place = clean(fd.get("place"), 50).replace(/\s+/g, " ");
+  if (!place) return { error: "Type the name of the place." };
+  return tx((db): { error?: string; id?: string } => {
+    const parent = db.committees.find((x) => x.id === parentId && !x.unitId && x.under === NRI_WING);
+    if (!parent || !parent.key) return { error: "This region or country is no longer here. Reload the page." };
+    if (!mayEdit(u, parent)) return { error: "Only the Founder can form NRI Wing committees." };
+    if (onHold(db.committees, parent)) return { error: "This region is on hold. No committees can be formed now." };
+    const isRegion = parent.seats.some((s) => s.title === "Region Head");
+    const isCountry = !isRegion && !!parent.parent && db.committees.some((x) => !x.unitId && x.key === parent.parent && x.seats.some((s) => s.title === "Region Head"));
+    if (!isRegion && !isCountry) return { error: "A committee can be formed only under a region or a country." };
+    const key = isRegion ? nriCountryKey(place) : nriCityKey(place);
+    if (db.committees.some((x) => !x.unitId && x.key === key)) return { error: `${place} already has a committee.` };
+    const t = now();
+    const id = newId();
+    db.committees.push({
+      id, kind: "wing", key, group: "Community", under: NRI_WING, parent: parent.key, status: "active", lead: isRegion ? "Region Head" : "Country Convener",
+      name: isRegion ? `${place} Committee` : `${place} City Committee`,
+      purpose: isRegion ? `Leads the party's members and cities in ${place}.` : `The party's members living in ${place}.`,
+      seats: seatsFrom(isRegion ? countrySeats : citySeats),
+      order: Math.max(0, ...db.committees.map((x) => x.order)) + 1, createdAt: t, updatedAt: t,
+    });
+    audit(db, { actor: u.email, action: "committee.add", target: isRegion ? `${place} Committee` : `${place} City Committee`, detail: parent.name });
+    return { id };
   });
 }
 

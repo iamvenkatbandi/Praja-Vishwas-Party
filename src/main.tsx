@@ -128,6 +128,7 @@ const router = createBrowserRouter(
           <Route path="social-media-wing" lazy={admin("SocialWing")} />
           <Route path="it-team" lazy={admin("ItTeam")} />
           <Route path="nri-wing" lazy={admin("NriWing")} />
+          <Route path="nri-wing/:id" lazy={admin("NriCountry")} />
           <Route path="organisation/committees/:id" lazy={admin("Committee")} />
           <Route path="fact-checks" lazy={admin("FactChecks")} />
           <Route path="fact-checks/:id" lazy={admin("FactCheckEdit")} />

@@ -148,6 +148,12 @@ const seatWords: Record<string, string> = {
   "Leaders outreach in-charge": "నాయకుల ఆహ్వాన ఇన్‌చార్జి",
   "Programmes in-charge": "కార్యక్రమాల ఇన్‌చార్జి",
   "Region Head": "ప్రాంత అధిపతి",
+  "Country Convener": "దేశ కన్వీనర్",
+  "City Coordinator": "నగర సమన్వయకర్త",
+  "Membership in-charge": "సభ్యత్వ ఇన్‌చార్జి",
+  "Help in-charge": "సహాయ ఇన్‌చార్జి",
+  "Media and Events in-charge": "మీడియా మరియు కార్యక్రమాల ఇన్‌చార్జి",
+  "Events in-charge": "కార్యక్రమాల ఇన్‌చార్జి",
   "Content planner": "కంటెంట్ ప్రణాళిక బాధ్యులు",
   Lead: "బాధ్యులు",
   Coordinator: "సమన్వయకర్త",
@@ -179,11 +185,16 @@ const seatWords: Record<string, string> = {
 export function seatTe(title: string): string {
   const city = title.trim().match(/^City Coordinator, (.+)$/);
   if (city) return `నగర సమన్వయకర్త, ${city[1]}`;
+  const contact = title.trim().match(/^Country Contact, (.+)$/);
+  if (contact) return `దేశ ప్రతినిధి, ${contact[1]}`;
   return seatWords[title.trim()] ?? title;
 }
 
 /** A committee's name in Telugu: by its plan key, with the area's name in front for an area's own committees. */
 export function committeeNameTe(c: Committee, unit?: OrgUnit): string {
+  // NRI Wing country and city committees keep the place name in English.
+  if (c.key?.startsWith("nri-country-") && c.name.endsWith(" Committee")) return `${c.name.slice(0, -" Committee".length)} దేశ కమిటీ`;
+  if (c.key?.startsWith("nri-city-") && c.name.endsWith(" City Committee")) return `${c.name.slice(0, -" City Committee".length)} నగర కమిటీ`;
   const base = c.key === "area" && unit ? areaCommitteeTe[unit.type] : c.key ? committeeTe[c.key] : undefined;
   if (!base) return c.name;
   return unit ? `${unit.name} ${base}` : base;
