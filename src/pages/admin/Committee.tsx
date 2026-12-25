@@ -38,7 +38,7 @@ export default function Committee() {
             {(team || c.key === SOCIAL_WING) && (
               <span className="flex gap-1.5">
                 <span aria-hidden>/</span>
-                <Link href="/admin/social-media-wing" className="hover:text-teal-700">Social Media Wing chart</Link>
+                <Link href="/admin/social-media-wing?view=teams" className="hover:text-teal-700">Social Media Wing chart</Link>
               </span>
             )}
           </>
