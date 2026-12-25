@@ -1,3 +1,4 @@
+import nameUrl from "@fontsource/timmana/files/timmana-telugu-400-normal.woff2?url";
 import nibUrl from "@fontsource/ntr/files/ntr-telugu-400-normal.woff2?url";
 import { birthdayText, respectful } from "@/content/birthday";
 import { BODY, GOLD, HEAD, ensureHeadFont, type Ctx } from "./factBrush";
@@ -133,6 +134,8 @@ interface Style { size: number; min: number; weight?: number; family?: string; r
 
 /** Handwritten Telugu letters for the wishes. */
 const NIB = `"PVP NTR", "Noto Sans Telugu Variable", "Inter Variable", sans-serif`;
+/** Telugu letters for the name and the post. */
+const NAME = `"PVP Name", ${HEAD}`;
 const isTe = (s: string) => /[\u0C00-\u0C7F]/.test(s);
 const headFace = (s: string) => (isTe(s) ? { weight: 400, family: HEAD } : { weight: 700, family: SERIF });
 
@@ -305,12 +308,12 @@ function person(ctx: Ctx, words: Words, w: number, k: number, ink: { name: strin
     ? [soft(lines[0], 2, 20), piece(ctx, lines[1], w, { ...headFace(lines[1]), size: (isTe(lines[1]) ? 66 : 56) * k, min: 28, paint: "gold", gap: 20 * k }), soft(lines[2], 2, 18)]
     : lines.length ? [soft(lines.join("\n"), 6, 24)] : [];
   // On one line if it can stay large, or else on two.
-  const nameSize = (te ? 72 : 64) * k;
-  const nameIn = (rows: number, min: number) => piece(ctx, words.name, nameWidth, { ...headFace(words.name), size: nameSize, min, rows, paint: ink.name, gap: 34 * k, lead: 0.16 });
+  const nameSize = (te ? 84 : 64) * k;
+  const nameIn = (rows: number, min: number) => piece(ctx, words.name, nameWidth, { ...headFace(words.name), ...(te ? { family: NAME } : {}), size: nameSize, min, rows, paint: ink.name, gap: 34 * k, lead: 0.16 });
   const one = nameIn(1, Math.min(46, nameSize));
   return [
     one.cut ? nameIn(2, 28) : one,
-    ...(words.post ? [piece(ctx, words.post, w, { size: 34 * k, min: 22, rows: 2, weight: 600, paint: ink.post, gap: 24 * k })] : []),
+    ...(words.post ? [piece(ctx, words.post, w, { size: (isTe(words.post) ? 40 : 34) * k, min: 22, rows: 2, ...(isTe(words.post) ? { weight: 400, family: NAME } : { weight: 600 }), paint: ink.post, gap: 24 * k })] : []),
     ...(wishes.length ? [rule(26 * k), ...wishes] : []),
   ];
 }
@@ -428,11 +431,13 @@ function goldFrame(ctx: Ctx, g: Greeting, { back, mark }: Assets, words: Words) 
 
 export interface Assets { back: HTMLImageElement; mark: HTMLImageElement }
 
-let nib: Promise<unknown> | null = null;
+const telugu = (name: string, url: string) =>
+  new FontFace(name, `url(${url})`, { unicodeRange: "U+0C00-0C7F, U+200C-200D" }).load().then((f) => document.fonts.add(f)).catch(() => {});
+let letters: Promise<unknown> | null = null;
 /** Loads what a design needs. Drawing itself is then instant, so the photo can be moved smoothly. */
 export async function birthdayAssets(design: Design, shape: Shape): Promise<Assets> {
-  nib ??= new FontFace("PVP NTR", `url(${nibUrl})`, { unicodeRange: "U+0C00-0C7F, U+200C-200D" }).load().then((f) => document.fonts.add(f)).catch(() => {});
-  const [back, mark] = await Promise.all([loadImage(`/birthday/${needsCutout(design) ? "balloons" : "frame"}-${shape}.webp`), loadImage("/brand/mark.png"), ensureFonts(), ensureHeadFont(), nib]);
+  letters ??= Promise.all([telugu("PVP NTR", nibUrl), telugu("PVP Name", nameUrl)]);
+  const [back, mark] = await Promise.all([loadImage(`/birthday/${needsCutout(design) ? "balloons" : "frame"}-${shape}.webp`), loadImage("/brand/mark.png"), ensureFonts(), ensureHeadFont(), letters]);
   return { back, mark };
 }
 

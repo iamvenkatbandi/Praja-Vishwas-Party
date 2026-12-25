@@ -20,6 +20,7 @@
     "@fontsource-variable/noto-serif-telugu": "^5.3.1",
     "@fontsource/ntr": "^5.3.1",
     "@fontsource/ramabhadra": "^5.3.1",
+    "@fontsource/timmana": "^5.3.1",
     "@gradio/client": "^2.9.0",
     "@livekit/components-react": "^2.9.26",
     "@livekit/components-styles": "^1.2.0",
