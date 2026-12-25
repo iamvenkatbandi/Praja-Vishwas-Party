@@ -265,13 +265,26 @@ export function markDistrict(sec: HTMLElement, name: string, color: string) {
 export function addPlace(sec: HTMLElement, clientX: number, clientY: number) {
   const r = sec.querySelector(".map")!.getBoundingClientRect();
   const [x, y] = [clientX - r.left, clientY - r.top].map((v) => Math.round((v * 927) / r.width));
+  dotOnMap(sec, x, y, "[ఊరు]", "[Town]", "#A8452A");
+}
+function dotOnMap(sec: HTMLElement, x: number, y: number, te: string, en: string, color: string) {
   const key = crypto.randomUUID().slice(0, 8);
   const dot = document.createElement("div");
   dot.dataset.place = key;
-  dot.style.cssText = `position:absolute;left:${x - 9}px;top:${y - 9}px;width:18px;height:18px;box-sizing:border-box;border-radius:50%;background:#A8452A;border:2px solid #FFFEFA`;
+  dot.style.cssText = `position:absolute;left:${x - 9}px;top:${y - 9}px;width:18px;height:18px;box-sizing:border-box;border-radius:50%;background:${color};border:2px solid #FFFEFA`;
   sec.querySelector(".map")!.parentElement!.append(dot);
-  nameOnMap(sec, x, y + 24, "[ఊరు]", "[Town]").dataset.town = key;
+  nameOnMap(sec, x, y + 24, te, en).dataset.town = key;
+  return dot;
 }
+/** Marks a small village, which has no border of its own, with a dot and its name; again takes it away. */
+export function markSpot(sec: HTMLElement, { en, te, at }: Spot, color: string) {
+  const old = all(sec, "[data-spot]").find((x) => x.dataset.spot === en);
+  if (old) return removePlace(old);
+  const dot = dotOnMap(sec, at[0], at[1], te, en, color);
+  dot.dataset.spot = en;
+  dot.style.borderColor = "#1E2B2C"; // to be seen on a village of the same colour
+}
+export const spotsOf = (sec: ParentNode) => all(sec, "[data-spot]").map((x) => x.dataset.spot!);
 export function removePlace(dot: HTMLElement) {
   all(dot.parentElement!, "p[data-town]").find((p) => p.dataset.town === dot.dataset.place)?.remove();
   dot.remove();
@@ -297,7 +310,9 @@ export function setDistrict(sec: HTMLElement, name: string) {
 /* ---------- the maps of the mandals of a district and the villages of a mandal ---------- */
 
 interface Place { en?: string; te?: string; at?: [number, number]; d: string }
-export interface Mandal extends Place { en: string; te: string; villages: Place[] }
+/** A small village or hamlet inside the border of another village. */
+export interface Spot { en: string; te: string; at: [number, number] }
+export interface Mandal extends Place { en: string; te: string; villages: Place[]; places?: Spot[] }
 
 /** The mandals of a district with their villages. A file for each district, read when it is chosen. */
 export async function loadMandals(district: string): Promise<Mandal[]> {

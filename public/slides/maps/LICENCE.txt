@@ -2,3 +2,6 @@ Mandal and village borders: Local Government Directory (Ministry of Panchayati R
 collected by DataMeet, github.com/ramSeraph/indian_admin_boundaries, CC0 1.0. Simplified for the slides.
 Telugu names: Local Government Directory, Government Open Data License - India (list of 11 March 2022).
 Mandal names missing from that list were written by hand. This is not an official map.
+Small villages and hamlets (points): PMGSY Rural Connectivity Datasets, Ministry of Rural Development, 2022 (habitations updated
+October 2024), and Census 2011 village points; Government Open Data License - India. About 1,370 gram panchayats with no known point are
+placed inside the village they belong to, so their dot is approximate.

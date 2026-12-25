@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AArrowDown, AArrowUp, CopyPlus, ImageUp, Trash2 } from "lucide-react";
 import { btn, cx, input, secondary } from "../ui";
-import { addPlace, areaOf, boxCount, boxOf, canChange, copyBox, districtNames, loadMandals, makeEditable, mapColors, mapOf, markDistrict, mountSlide, removeBox, removePlace, resize, saved, seriesOf, setArea, setDistrict, setMonth, setSeries, settle, slideFonts, typed, type Mandal, type SlideLang } from "./dom";
+import { addPlace, areaOf, boxCount, boxOf, canChange, copyBox, districtNames, loadMandals, makeEditable, mapColors, mapOf, markDistrict, markSpot, mountSlide, removeBox, removePlace, resize, saved, seriesOf, setArea, setDistrict, setMonth, setSeries, settle, slideFonts, spotsOf, typed, type Mandal, type SlideLang } from "./dom";
 import { SlideFrame } from "./SlideView";
 
 /** The chosen picture as a data URL, not bigger than a full slide needs. */
@@ -34,6 +34,11 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
   const [districts, setDistricts] = useState<ReturnType<typeof districtNames>>([]);
   const [area, setAreaState] = useState<ReturnType<typeof areaOf>>(null);
   const [mandals, setMandals] = useState<Mandal[]>([]);
+  const [spots, setSpots] = useState<string[]>([]);
+  const readMap = (sec: HTMLElement) => {
+    setMap(mapOf(sec));
+    setSpots(spotsOf(sec));
+  };
   const [tool, setTool] = useState<keyof typeof mapColors | "place">("first");
   const first = useRef({ html, page, onChange, onMap: (_e: MouseEvent, _t: Element) => {} });
   useEffect(() => {
@@ -52,7 +57,7 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
     const sec = mountSlide(el, first.current.html, lang, first.current.page);
     makeEditable(sec);
     setSeriesState(seriesOf(sec));
-    setMap(mapOf(sec));
+    readMap(sec);
     setCalendar(!!sec.querySelector(".cal"));
     setAreaState(areaOf(sec));
     setDistricts(sec.querySelector(".one,.map[data-area]") ? districtNames() : []);
@@ -131,11 +136,20 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
   };
   const mark = (name: string) => {
     if (tool !== "place") change("map", () => markDistrict(section(), name, mapColors[tool]));
-    setMap(mapOf(section()));
+    readMap(section());
+  };
+  const places = area?.kind === "villages" ? (mandals.find((m) => m.en === area.mandal)?.places ?? []) : [];
+  const markPlace = (name: string) => {
+    const p = places.find((x) => x.en === name)!;
+    change("map", () => markSpot(section(), p, tool === "place" ? "#A8452A" : mapColors[tool]));
+    readMap(section());
   };
   useEffect(() => {
     first.current.onMap = (e, t) => {
-      if (t.matches("[data-place]")) change("place", () => removePlace(t as HTMLElement));
+      if (t.matches("[data-place]")) {
+        change("place", () => removePlace(t as HTMLElement));
+        readMap(section());
+      }
       else if (t.matches(".map path")) {
         if (tool === "place") change("place", () => addPlace(section(), e.clientX, e.clientY));
         else mark((t as SVGElement).dataset.en!);
@@ -158,7 +172,7 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
       const list = await loadMandals(district);
       if (sec !== section()) return;
       change("area", () => setArea(sec, district, list, area!.kind === "villages" ? (list.find((m) => m.en === mandal) ?? list[0]) : undefined));
-      setMap(mapOf(sec));
+      readMap(sec);
       setAreaState(areaOf(sec));
       setMandals(list);
     } catch {
@@ -216,6 +230,13 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
               ))}
             </select>
           )}
+          {places.length > 0 && (
+            <select value="" aria-label="Choose a small village from the list" onChange={(e) => markPlace(e.target.value)} className={input}>
+              <option value="" disabled>Small villages and hamlets ({places.length})</option>
+              {places.map((p) => <option key={p.en} value={p.en}>{spots.includes(p.en) ? "✓ " : ""}{p.en}</option>)}
+            </select>
+          )}
+          {places.length > 0 && <p className="w-full text-[13px] text-muted">Can't find a village? It may have no border of its own, because it lies inside another village. Look in the list of small villages: it is marked with a dot.</p>}
           <p className="w-full text-[13px] text-muted">Click a coloured {unit} or a dot again to take it away. A name on the map can be changed like any other text.</p>
         </fieldset>
       )}
