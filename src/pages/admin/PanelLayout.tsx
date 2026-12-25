@@ -43,7 +43,7 @@ export default function Panel() {
     { href: "/admin/grievances", label: "Grievance desk", icon: LifeBuoy, group: "Party work", show: can.grievances(u), badge: counts.grv },
     { href: "/admin/research", label: "Research", icon: BookOpenText, group: "Outreach", show: can.seeResearch(u), badge: counts.research },
     { href: "/admin/scripts", label: "Scripts", icon: PenLine, group: "Outreach", show: can.writeScripts(u), badge: counts.scripts },
-    { href: "/admin/slides", label: "Slide templates", icon: Presentation, group: "Outreach", show: true },
+    { href: "/admin/presentations", label: "Presentation Maker", icon: Presentation, group: "Outreach", show: true },
     { href: "/admin/fact-checks", label: "Fact check desk", icon: SearchCheck, group: "Outreach", show: can.factCheck(u), badge: counts.facts },
     { href: "/admin/news", label: "News", icon: Newspaper, group: "Outreach", show: can.editContent(u) },
     { href: "/admin/website-content", label: "Website content", icon: Globe, group: "Outreach", show: can.editContent(u) },
