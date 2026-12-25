@@ -14,10 +14,16 @@ export const roleLabels: Record<Role, string> = {
   verification_officer: "Verification officer",
   recruitment_panel: "Recruitment panel",
   fact_checker: "Fact checker",
+  researcher: "Researcher",
+  script_writer: "Script writer",
 };
 
+/** Roles for one kind of desk work. They never see members, the party chart or complaints. */
+const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer"];
+const leaders: Role[] = ["founder", "state_coordinator"];
+
 export const can = {
-  seeMembers: (u: U) => !["recruitment_panel", "fact_checker"].includes(u.role),
+  seeMembers: (u: U) => !deskOnly.includes(u.role),
   verify: (u: U) => ["founder", "state_coordinator", "district_coordinator", "verification_officer"].includes(u.role),
   seeApplicants: (u: U) => ["founder", "state_coordinator", "recruitment_panel"].includes(u.role),
   export: (u: U) => u.role === "founder",
@@ -26,7 +32,7 @@ export const can = {
   seeMessages: (u: U) => ["founder", "state_coordinator"].includes(u.role),
   fullContact: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
   // Phase 2
-  seeOrg: (u: U) => !["recruitment_panel", "fact_checker"].includes(u.role),
+  seeOrg: (u: U) => !deskOnly.includes(u.role),
   editOrg: (u: U) => ["founder", "state_coordinator", "district_coordinator"].includes(u.role),
   /** Party-wide committees in the chart (leadership, independent bodies, departments, wings). */
   editChart: (u: U) => u.role === "founder",
@@ -47,9 +53,17 @@ export const can = {
   factCheck: (u: U) => ["founder", "state_coordinator", "fact_checker"].includes(u.role),
   /** Approve a fact check for the website, and change or remove a published one. */
   approveFacts: (u: U) => ["founder", "state_coordinator"].includes(u.role),
+  /** Write research and send it for approval. */
+  doResearch: (u: U) => leaders.includes(u.role) || u.role === "researcher",
+  /** Read approved research and ask the Research Team for more. */
+  seeResearch: (u: U) => leaders.includes(u.role) || ["researcher", "script_writer"].includes(u.role),
+  /** Write scripts and send them for approval. */
+  writeScripts: (u: U) => leaders.includes(u.role) || u.role === "script_writer",
+  /** Approve research and scripts, and change them after that. */
+  approveScripts: (u: U) => leaders.includes(u.role),
   teamRoom: () => true,
   /** Membership card preview and download: anyone who can see members. */
-  memberCards: (u: U) => !["recruitment_panel", "fact_checker"].includes(u.role),
+  memberCards: (u: U) => !deskOnly.includes(u.role),
   /** Write, keep and download letters on the party letterhead. */
   letters: (u: U) => ["founder", "state_coordinator"].includes(u.role),
   /** Write scripts and make videos in the Video studio. */

@@ -14,7 +14,7 @@ import { DaysBar, LevelBadge, fmtDay } from "./MemberWork";
 const areaNames: Record<string, string> = {
   member: "members", verify: "verification checks", founder: "founding members", photo: "member photos", grievance: "complaints", task: "tasks", event: "events", work: "work reports",
   volunteer: "volunteers", volunteerapp: "volunteer applications", skills: "skills forms", fact: "fact checks", post: "news", letter: "letters", committee: "Party Chart",
-  org: "areas", message: "messages", video: "videos", appform: "application forms", appsubmission: "applications", settings: "website text", letterhead: "letterhead", members: "members",
+  org: "areas", research: "research", script: "scripts", message: "messages", video: "videos", appform: "application forms", appsubmission: "applications", settings: "website text", letterhead: "letterhead", members: "members",
 };
 
 /** A friendly check-in, in the language the member chose. */
