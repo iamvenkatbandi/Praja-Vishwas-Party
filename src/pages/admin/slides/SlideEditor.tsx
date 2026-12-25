@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AArrowDown, AArrowUp, CopyPlus, ImageUp, Trash2 } from "lucide-react";
 import { btn, cx, input, secondary } from "../ui";
-import { addPlace, boxCount, boxOf, canChange, copyBox, districtNames, makeEditable, mapColors, mapOf, markDistrict, mountSlide, removeBox, removePlace, resize, saved, seriesOf, setDistrict, setMonth, setSeries, settle, slideFonts, typed, type SlideLang } from "./dom";
+import { addPlace, areaOf, boxCount, boxOf, canChange, copyBox, districtNames, loadMandals, makeEditable, mapColors, mapOf, markDistrict, mountSlide, removeBox, removePlace, resize, saved, seriesOf, setArea, setDistrict, setMonth, setSeries, settle, slideFonts, typed, type Mandal, type SlideLang } from "./dom";
 import { SlideFrame } from "./SlideView";
 
 /** The chosen picture as a data URL, not bigger than a full slide needs. */
@@ -32,6 +32,8 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
   const [map, setMap] = useState<ReturnType<typeof mapOf>>(null);
   const [calendar, setCalendar] = useState(false);
   const [districts, setDistricts] = useState<ReturnType<typeof districtNames>>([]);
+  const [area, setAreaState] = useState<ReturnType<typeof areaOf>>(null);
+  const [mandals, setMandals] = useState<Mandal[]>([]);
   const [tool, setTool] = useState<keyof typeof mapColors | "place">("first");
   const first = useRef({ html, page, onChange, onMap: (_e: MouseEvent, _t: Element) => {} });
   useEffect(() => {
@@ -52,7 +54,8 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
     setSeriesState(seriesOf(sec));
     setMap(mapOf(sec));
     setCalendar(!!sec.querySelector(".cal"));
-    setDistricts(sec.querySelector(".one") ? districtNames() : []);
+    setAreaState(areaOf(sec));
+    setDistricts(sec.querySelector(".one,.map[data-area]") ? districtNames() : []);
     el.dataset.edit = "";
     void slideFonts().then(() => !stop.signal.aborted && setFits(settle(sec)));
 
@@ -139,12 +142,36 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
       }
     };
   });
+  const wantsMandals = area?.kind === "villages" ? area.district : "";
+  useEffect(() => {
+    if (!wantsMandals) return;
+    let stop = false;
+    loadMandals(wantsMandals).then((m) => !stop && setMandals(m), () => !stop && setError("The map could not be loaded. Check the internet and open the slide again."));
+    return () => {
+      stop = true;
+    };
+  }, [wantsMandals]);
+  const chooseArea = async (district: string, mandal?: string) => {
+    setError("");
+    const sec = section();
+    try {
+      const list = await loadMandals(district);
+      if (sec !== section()) return;
+      change("area", () => setArea(sec, district, list, area!.kind === "villages" ? (list.find((m) => m.en === mandal) ?? list[0]) : undefined));
+      setMap(mapOf(sec));
+      setAreaState(areaOf(sec));
+      setMandals(list);
+    } catch {
+      setError("The map could not be loaded. Check the internet and try again.");
+    }
+  };
   const setPoint = (line: number, i: number, value: string) => {
     const next = series!.map((l, n) => (n === line ? l.map((v, x) => (x === i ? Math.max(0, Number(value) || 0) : v)) : l));
     setSeriesState(next);
     setSeries(section(), next);
     commit(`series ${line} ${i}`);
   };
+  const unit = area ? area.kind.slice(0, -1) : "district";
   const small = cx(btn, secondary, "min-h-9 px-3 py-1.5");
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();
   return (
@@ -172,7 +199,7 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
       {map && (
         <fieldset className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
           <legend className="mb-2 text-sm font-semibold">Click on the map to</legend>
-          {([["first", "Colour a district"], ["second", "Use the second colour"], ["place", "Put a dot on a town"]] as const).map(([k, label]) => (
+          {([["first", `Colour a ${unit}`], ["second", "Use the second colour"], ["place", area ? "Put a dot on a place" : "Put a dot on a town"]] as const).map(([k, label]) => (
             <label key={k} className="flex items-center gap-2 text-sm">
               <input type="radio" name="map-tool" checked={tool === k} onChange={() => setTool(k)} className="size-4 accent-teal-800" />
               <span aria-hidden className={cx("size-4", k === "place" && "rounded-full")} style={{ background: k === "place" ? "#A8452A" : mapColors[k] }} />
@@ -180,22 +207,22 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
             </label>
           ))}
           {tool !== "place" && (
-            <select value="" aria-label="Choose a district from the list" onChange={(e) => mark(e.target.value)} className={input}>
+            <select value="" aria-label={`Choose a ${unit} from the list`} onChange={(e) => mark(e.target.value)} className={input}>
               <option value="" disabled>Or choose from the list</option>
-              {[["AP", "Andhra Pradesh"], ["TG", "Telangana"]].map(([s, name]) => (
+              {[["AP", "Andhra Pradesh"], ["TG", "Telangana"]].filter(([s]) => map.some((d) => d.state === s)).map(([s, name]) => (
                 <optgroup key={s} label={name}>
                   {map.filter((d) => d.state === s).map((d) => <option key={d.name} value={d.name}>{d.color ? "✓ " : ""}{d.name}</option>)}
                 </optgroup>
               ))}
             </select>
           )}
-          <p className="w-full text-[13px] text-muted">Click a coloured district or a dot again to take it away. A name on the map can be changed like any other text.</p>
+          <p className="w-full text-[13px] text-muted">Click a coloured {unit} or a dot again to take it away. A name on the map can be changed like any other text.</p>
         </fieldset>
       )}
       {districts.length > 0 && (
         <label className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">
           District on the slide
-          <select defaultValue="" className={input} onChange={(e) => change("district", () => setDistrict(section(), e.target.value))}>
+          <select {...(area ? { value: area.district } : { defaultValue: "" })} className={input} onChange={(e) => (area ? void chooseArea(e.target.value) : change("district", () => setDistrict(section(), e.target.value)))}>
             <option value="" disabled>Choose a district</option>
             {[["AP", "Andhra Pradesh"], ["TG", "Telangana"]].map(([s, name]) => (
               <optgroup key={s} label={name}>
@@ -203,6 +230,15 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
               </optgroup>
             ))}
           </select>
+          {area?.kind === "villages" && (
+            <>
+              Mandal
+              <select value={area.mandal} aria-label="Mandal on the slide" className={input} onChange={(e) => void chooseArea(area.district, e.target.value)}>
+                {!mandals.some((m) => m.en === area.mandal) && <option>{area.mandal}</option>}
+                {mandals.map((m) => <option key={m.en}>{m.en}</option>)}
+              </select>
+            </>
+          )}
         </label>
       )}
       {calendar && (

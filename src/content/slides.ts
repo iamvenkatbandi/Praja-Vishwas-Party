@@ -20,7 +20,7 @@ const names: Record<SlideGroup, Record<string, string>> = {
   evidence: {
     "big-number": "One big number", "three-numbers": "Three numbers", "bar-chart": "Bar chart", "line-chart": "Line chart", "share-chart": "Where each rupee goes", "data-table": "Table",
     "before-after": "Before and after", document: "Document as proof", "two-places": "Two places compared", survey: "Survey results", "rti-reply": "RTI question and reply", "photo-grid": "Four photos",
-    "district-map": "Map of the districts", "one-district": "Map of one district with mandals",
+    "district-map": "Map of the districts", "mandal-map": "Map of the mandals", "village-map": "Map of the villages", "one-district": "Map of one district with mandals",
   },
   policy: {
     divider: "Section start", "problem-plan": "Problem, cause, solution", "policy-page": "Policy on one page", "who-benefits": "Who benefits", roadmap: "100 days to five years", budget: "Cost and funding",

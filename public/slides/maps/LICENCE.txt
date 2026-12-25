@@ -1,0 +1,4 @@
+Mandal and village borders: Local Government Directory (Ministry of Panchayati Raj, Government of India),
+collected by DataMeet, github.com/ramSeraph/indian_admin_boundaries, CC0 1.0. Simplified for the slides.
+Telugu names: Local Government Directory, Government Open Data License - India (list of 11 March 2022).
+Mandal names missing from that list were written by hand. This is not an official map.
