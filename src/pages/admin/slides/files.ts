@@ -98,6 +98,10 @@ async function paint(sec: HTMLElement, slide: Slide) {
         if (r.fill) {
           g.fillStyle = `#${r.fill}`;
           g.fillRect(i.x, y, i.w, r.h);
+        } else if (i.grid) {
+          g.strokeStyle = `#${i.grid}`;
+          g.lineWidth = 1;
+          i.cols.reduce((x, w) => (g.strokeRect(x, y, w, r.h), x + w), i.x);
         }
         y += r.h;
       }

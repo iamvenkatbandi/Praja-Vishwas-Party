@@ -15,7 +15,7 @@ const names: Record<SlideGroup, Record<string, string>> = {
     "press-cover": "Press meet cover", "press-standby": "Starting shortly", "press-speakers": "Today’s speakers", "press-backdrop": "Backdrop behind the speaker",
     "press-headline": "Main message", "press-points": "Three key points", "press-timeline": "What happened, and when", "press-claim-fact": "The claim and the fact",
     "press-promise": "Promised and done", "press-demands": "Our demands", "press-questions": "Questions to the government", "press-quote": "Quote", "press-qa": "Your questions", "press-contact": "Media contact",
-    "press-urgent": "Urgent statement", "press-then-now": "Then and now", "press-letter": "The letter we sent", "press-next": "What we will do next",
+    "press-urgent": "Urgent statement", "press-then-now": "Then and now", "press-letter": "The letter we sent", "press-next": "What we will do next", "press-reply": "Our reply to an allegation", "press-invite": "Press meet invitation",
   },
   evidence: {
     "big-number": "One big number", "three-numbers": "Three numbers", "bar-chart": "Bar chart", "line-chart": "Line chart", "share-chart": "Where each rupee goes", "data-table": "Table",
@@ -31,15 +31,17 @@ const names: Record<SlideGroup, Record<string, string>> = {
     "meeting-cover": "Meeting cover", agenda: "Agenda", progress: "Progress", options: "Decision to take", "team-chart": "Team structure", actions: "Who does what, by when", training: "Training steps", "dos-donts": "Do and do not",
     decisions: "Decisions taken", strengths: "Strengths and gaps", quiz: "Training question", expenses: "Programme expenses",
     "party-values": "Values and code of conduct", "member-drive": "Membership drive by mandal", "social-rules": "Social media rules", feedback: "What went well, what to improve",
+    "party-levels": "Party structure, booth to state", "office-bearers": "New office bearers", pledge: "Pledge", "post-duties": "Duties of one post", "month-plan": "Monthly calendar", "help-desk": "Whom to contact",
   },
   campaign: {
     constituency: "Constituency at a glance", candidate: "Introduce the candidate", "booth-plan": "Booth plan", "week-plan": "This week’s programme",
     yatra: "Yatra route", "voter-check": "Check your name on the voters’ list", "help-us": "How you can help", "days-to-go": "Days to go",
     "door-script": "One minute at the door", "poll-duties": "Polling day duties", "how-to-vote": "How to vote", "village-team": "Village volunteer team",
+    "thirty-days": "30-day campaign plan", "count-duties": "Counting day duties", material: "Campaign material",
   },
   events: {
     "event-cover": "Public meeting cover", programme: "Programme", welcome: "Welcome a guest",
-    "save-date": "Save the date", greeting: "Festival greeting", appreciation: "Thank a karyakarta", "new-members": "Welcome new members",
+    "save-date": "Save the date", greeting: "Festival greeting", appreciation: "Thank a karyakarta", "new-members": "Welcome new members", "live-now": "Live now",
     tribute: "Tribute", join: "Join us", thanks: "Thank you",
   },
 };
