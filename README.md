@@ -70,7 +70,7 @@ npm run typecheck
 ## Data
 
 - **With `DATABASE_URL` set** (production, e.g. Vercel): data lives in Supabase Postgres in Mumbai,
-  table `pvp.store` from `supabase/migrations/001_pvp_store.sql` (team chat in `pvp.chat`, `002_pvp_chat.sql`; members' photos in `pvp.member_photos`, `004_pvp_member_photos.sql`, and the site offers photos only once that table exists). Writes run in locked database
+  table `pvp.store` from `supabase/migrations/001_pvp_store.sql` (team chat in `pvp.chat`, `002_pvp_chat.sql`; members' photos in `pvp.member_photos`, `004_pvp_member_photos.sql`, and the site offers photos only once that table exists; saved presentations and their pictures in `pvp.presentations` and `pvp.presentation_pictures`, `005_pvp_presentations.sql`, and the Presentation Maker offers to save for the team only once they exist). Writes run in locked database
   transactions, so many servers can write at once safely. The public API keys cannot read it.
 - **Without it** (your own computer): one local file, `.data/db.json` (never commit it).
 

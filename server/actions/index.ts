@@ -13,6 +13,7 @@ import * as activity from "./activity";
 import * as facts from "./facts";
 import * as research from "./research";
 import * as scripts from "./scripts";
+import * as presentations from "./presentations";
 import * as verification from "./verification";
 import * as photos from "./photos";
 
@@ -81,6 +82,8 @@ export const actions = {
   deleteResearch: research.deleteResearch,
   saveScript: scripts.saveScript,
   deleteScript: scripts.deleteScript,
+  savePresentation: presentations.savePresentation,
+  deletePresentation: presentations.deletePresentation,
 };
 
 export type Actions = typeof actions;

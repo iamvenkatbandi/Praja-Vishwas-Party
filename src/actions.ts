@@ -93,3 +93,5 @@ export const saveResearch = a("saveResearch");
 export const deleteResearch = a("deleteResearch");
 export const saveScript = a("saveScript");
 export const deleteScript = a("deleteScript");
+export const savePresentation = a("savePresentation");
+export const deletePresentation = a("deletePresentation");

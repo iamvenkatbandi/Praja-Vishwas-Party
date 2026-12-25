@@ -1,38 +1,56 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Copy, FileDown, Plus, Trash2, Undo2, X } from "lucide-react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { ArrowDown, ArrowUp, Copy, FileDown, FolderOpen, Plus, Save, Trash2, Undo2, X } from "lucide-react";
+import type { ViewData } from "@server/views";
 import { AdminTitle } from "@/components/Meta";
+import { deletePresentation } from "@/actions";
 import { slideGroups, slideSets, slides, type SlideGroup } from "@/content/slides";
-import { useView } from "@/lib/api";
+import { NotFoundError, useView } from "@/lib/api";
+import { cleanSlide } from "./slides/clean";
 import { slideLangs, templateOf, type SlideLang } from "./slides/dom";
 import { loadDraft, saveDraft } from "./slides/draft";
-import { downloadPdf, downloadPptx, type Presentation } from "./slides/files";
+import { downloadPdf, downloadPptx } from "./slides/files";
 import SlideEditor from "./slides/SlideEditor";
 import SlideView from "./slides/SlideView";
-import { Card, PageHead, btn, cx, input, primary, secondary } from "./ui";
+import { openSaved, saveForTeam, type Deck } from "./slides/team";
+import { Card, PageHead, btn, cx, fmtDate, input, primary, secondary } from "./ui";
 
-type Slide = Presentation["slides"][number];
+type Slide = Deck["slides"][number];
 const nameOf = (id: string) => slides.find((s) => s.id === id)?.name ?? "Slide";
 const notesOf = (html: string) => html.match(/<aside>([\s\S]*?)<\/aside>/)?.[1].replaceAll("&amp;", "&") ?? "";
 const fresh = (id: string): Slide => ({ key: crypto.randomUUID(), id, html: templateOf(id) });
-const isEdited = (p: Presentation) => p.slides.some((s) => s.html !== templateOf(s.id));
+/** Whether opening something else would lose work: it was written on, and is not saved for the team like this. */
+const losesWork = (p: Deck) => !!p.changed && p.slides.some((s) => s.html !== templateOf(s.id));
 const plural = (n: number) => `${n} slide${n === 1 ? "" : "s"}`;
-const empty: Presentation = { name: "", lang: "both", slides: [] };
+const empty: Deck = { name: "", lang: "both", slides: [] };
 
-/** Presentation Maker: choose slides, write on them, and download them as PowerPoint or PDF in the language needed. */
+/** The draft of this browser. When it was saved for the team and not changed since, a teammate's newer version is taken. */
+async function lastWork(user: string): Promise<Deck | undefined> {
+  const d = await loadDraft(user).catch(() => undefined);
+  if (!d?.from || d.changed) return d;
+  try {
+    const now = await openSaved(d.from.id);
+    return now.from!.version === d.from.version ? d : now;
+  } catch (e) {
+    return e instanceof NotFoundError ? { ...d, from: undefined, changed: true } : d;
+  }
+}
+
+/** Presentation Maker: choose slides, write on them, save them for the team, and download them as PowerPoint or PDF in the language needed. */
 export default function PresentationMaker() {
   const { me } = useView("admin.panel");
-  const [deck, setDeck] = useState<Presentation | null>(null);
-  const [view, setView] = useState<"choose" | "edit">("choose");
+  const { on, list } = useView("admin.presentations");
+  const [deck, setDeck] = useState<Deck | null>(null);
+  const [view, setView] = useState<"saved" | "choose" | "edit">(list.length ? "saved" : "choose");
+  const [round, setRound] = useState(0); // a new number for each presentation that is opened, so that Undo starts afresh
+  const [error, setError] = useState("");
   const [keeps, setKeeps] = useState(true);
   useEffect(() => {
     let live = true;
-    loadDraft(me.id)
-      .catch(() => undefined)
-      .then((d) => {
-        if (!live) return;
-        setDeck(d ?? empty);
-        if (d?.slides.length) setView("edit");
-      });
+    void lastWork(me.id).then((d) => {
+      if (!live) return;
+      setDeck(d ?? empty);
+      if (d?.slides.length) setView("edit");
+    });
     return () => {
       live = false;
     };
@@ -43,17 +61,82 @@ export default function PresentationMaker() {
     return () => clearTimeout(t);
   }, [deck, me.id]);
 
+  const show = (d: Deck, next: "choose" | "edit") => {
+    setDeck(d);
+    setRound(round + 1);
+    setError("");
+    setView(next);
+  };
+  const leave = () => !deck || !losesWork(deck) || window.confirm("The presentation you are working on is not saved for the team. Leave it and lose the changes?");
+  const open = async (id: string) => {
+    if (!leave()) return;
+    try {
+      show(await openSaved(id), "edit");
+    } catch (e) {
+      setError(e instanceof NotFoundError ? "A teammate deleted this presentation." : "The presentation could not be opened. Try again.");
+    }
+  };
   return (
     <div className="pb-8">
       <AdminTitle title="Presentation Maker" />
-      <PageHead title="Presentation Maker" sub="Choose slides, write on them here, and download them as PowerPoint or PDF in Telugu, English or both." />
-      {!keeps && <p role="alert" className="mb-4 rounded-md bg-amber-50 px-4 py-2.5 text-sm text-amber-900">This browser cannot keep your work. Download the file before you close the page.</p>}
-      {deck && (view === "choose" ? <Choose deck={deck} setDeck={setDeck} onEdit={() => setView("edit")} /> : <Edit deck={deck} setDeck={setDeck} onChoose={() => setView("choose")} />)}
+      <PageHead title="Presentation Maker" sub="Choose slides, write on them here, and download them as PowerPoint or PDF in Telugu, English or both." actions={
+        <>
+          {on && view !== "saved" && <button type="button" onClick={() => setView("saved")} className={cx(btn, secondary)}><FolderOpen className="size-4" /> Saved presentations ({list.length})</button>}
+          {view !== "choose" && <button type="button" onClick={() => leave() && show({ ...empty, lang: deck?.lang ?? "both" }, "choose")} className={cx(btn, secondary)}><Plus className="size-4" /> New presentation</button>}
+        </>
+      } />
+      {!keeps && <p role="alert" className="mb-4 rounded-md bg-amber-50 px-4 py-2.5 text-sm text-amber-900">This browser cannot keep your work. Save it for the team or download the file before you close the page.</p>}
+      {error && <p role="alert" className="mb-4 rounded-md bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-800">{error}</p>}
+      {deck && view === "saved" && <Saved list={list} current={deck.slides.length ? deck : null} onOpen={open} onBack={() => setView("edit")} onError={setError} />}
+      {deck && view === "choose" && <Choose deck={deck} setDeck={setDeck} onStart={(d) => leave() && show(d, "edit")} onEdit={() => setView("edit")} />}
+      {deck && view === "edit" && <Edit key={round} deck={deck} setDeck={setDeck} canSave={on} onChoose={() => setView("choose")} onOpen={(id) => void openSaved(id).then((d) => show(d, "edit"), () => setError("The newer one could not be opened. Try again."))} />}
     </div>
   );
 }
 
-function LangSelect({ deck, setDeck }: { deck: Presentation; setDeck: (p: Presentation) => void }) {
+type SetDeck = Dispatch<SetStateAction<Deck | null>>;
+
+/** What the team has saved. */
+function Saved({ list, current, onOpen, onBack, onError }: { list: ViewData<"admin.presentations">["list"]; current: Deck | null; onOpen: (id: string) => Promise<void>; onBack: () => void; onError: (e: string) => void }) {
+  const [busy, setBusy] = useState("");
+  const remove = async (id: string, name: string) => {
+    if (!window.confirm(`Delete “${name}” for the whole team? This cannot be undone.`)) return;
+    setBusy(id);
+    try {
+      onError((await deletePresentation(id))?.error ?? "");
+    } catch {
+      onError("It could not be deleted. Try again.");
+    } finally {
+      setBusy("");
+    }
+  };
+  return (
+    <>
+      {current && (
+        <button type="button" onClick={onBack} className={cx(btn, primary, "mb-5")}>Back to {current.name.trim() ? `“${current.name.trim()}”` : "the presentation you are working on"}</button>
+      )}
+      {!list.length && <p className="rounded-lg border border-line bg-white p-8 text-sm text-muted">Nothing is saved yet. Make a presentation and press “Save for the team”. It then shows here for everybody in the control room.</p>}
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {list.map((p) => (
+          <li key={p.id} className="overflow-hidden rounded-lg border border-line bg-white [contain-intrinsic-size:auto_340px] [content-visibility:auto]">
+            <SlideView html={cleanSlide(p.first.id, p.first.html)} lang={p.lang} className="border-b border-line" />
+            <div className="px-4 py-3">
+              <h2 className="font-semibold [overflow-wrap:anywhere]">{p.name}</h2>
+              <p className="mt-0.5 text-[13px] text-muted">{plural(p.count)}, {slideLangs[p.lang]}</p>
+              <p className="text-[13px] text-muted">Saved by {p.updatedBy}, {fmtDate(p.updatedAt)}</p>
+              <div className="mt-3 flex gap-2">
+                <button type="button" disabled={!!busy} aria-label={`Open ${p.name}`} onClick={() => { setBusy(p.id); void onOpen(p.id).finally(() => setBusy("")); }} className={cx(btn, primary, "min-h-9 px-4 py-1.5")}>Open</button>
+                {p.canDelete && <button type="button" disabled={!!busy} aria-label={`Delete ${p.name}`} onClick={() => void remove(p.id, p.name)} className={cx(btn, secondary, "min-h-9 px-3 py-1.5")}><Trash2 className="size-4" /> Delete</button>}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function LangSelect({ deck, setDeck }: { deck: Deck; setDeck: SetDeck }) {
   return (
     <label className="flex items-center gap-2 text-sm font-medium">
       Language
@@ -64,20 +147,15 @@ function LangSelect({ deck, setDeck }: { deck: Presentation; setDeck: (p: Presen
   );
 }
 
-function Choose({ deck, setDeck, onEdit }: { deck: Presentation; setDeck: (p: Presentation) => void; onEdit: () => void }) {
+function Choose({ deck, setDeck, onStart, onEdit }: { deck: Deck; setDeck: SetDeck; onStart: (d: Deck) => void; onEdit: () => void }) {
   const [group, setGroup] = useState<SlideGroup | "">("");
   const [open, setOpen] = useState("");
-  const add = (id: string) => setDeck({ ...deck, slides: [...deck.slides, fresh(id)] });
-  const start = (name: string, ids: string[]) => {
-    if (isEdited(deck) && !window.confirm("Start a new presentation? The one you are working on will be removed.")) return;
-    setDeck({ ...deck, name, slides: ids.map(fresh) });
-    onEdit();
-  };
+  const add = (id: string) => setDeck({ ...deck, slides: [...deck.slides, fresh(id)], changed: true });
   return (
     <>
       <Card title="Start from an occasion" className="mb-5" bodyClassName="flex flex-wrap gap-2">
         {slideSets.map((s) => (
-          <button key={s.name} type="button" onClick={() => start(s.name, s.ids)} className={cx(btn, secondary)}>
+          <button key={s.name} type="button" onClick={() => onStart({ name: s.name, lang: deck.lang, slides: s.ids.map(fresh), changed: true })} className={cx(btn, secondary)}>
             {s.name} <span className="font-normal opacity-70">{plural(s.ids.length)}</span>
           </button>
         ))}
@@ -136,7 +214,7 @@ function Viewer({ id, lang, onAdd, onClose }: { id: string; lang: SlideLang; onA
   );
 }
 
-function Edit({ deck, setDeck, onChoose }: { deck: Presentation; setDeck: (p: Presentation) => void; onChoose: () => void }) {
+function Edit({ deck, setDeck, canSave, onChoose, onOpen }: { deck: Deck; setDeck: SetDeck; canSave: boolean; onChoose: () => void; onOpen: (id: string) => void }) {
   const [current, setCurrent] = useState(deck.slides[0]?.key ?? "");
   // Slides before each change, and the name of the last change: typing on in the same text is one step.
   const [past, setPast] = useState<{ slides: Slide[]; at: string }[]>([]);
@@ -144,19 +222,20 @@ function Edit({ deck, setDeck, onChoose }: { deck: Presentation; setDeck: (p: Pr
   const [round, setRound] = useState(0);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [newer, setNewer] = useState(false);
   const at = Math.max(0, deck.slides.findIndex((s) => s.key === current));
   const slide = deck.slides[at] as Slide | undefined;
 
   const set = (next: Slide[], name: string) => {
     if (name !== step) setPast([...past.slice(-49), { slides: deck.slides, at: slide?.key ?? "" }]);
     setStep(name);
-    setDeck({ ...deck, slides: next });
+    setDeck({ ...deck, slides: next, changed: true });
   };
   const undo = () => {
     const last = past[past.length - 1];
     setPast(past.slice(0, -1));
     setStep("");
-    setDeck({ ...deck, slides: last.slides });
+    setDeck({ ...deck, slides: last.slides, changed: true });
     setCurrent(last.at);
     setRound(round + 1);
   };
@@ -186,18 +265,53 @@ function Edit({ deck, setDeck, onChoose }: { deck: Presentation; setDeck: (p: Pr
       setBusy("");
     }
   };
+  const save = async (d: Deck) => {
+    setBusy("save");
+    setError("");
+    setNewer(false);
+    try {
+      const r = await saveForTeam(d);
+      // Somebody may have gone on writing while it was being sent.
+      if (r.ok) setDeck((x) => x && { ...x, name: x.name === deck.name ? d.name : x.name, from: r, changed: x.slides !== d.slides || (x.name !== deck.name && x.name !== d.name) });
+      else {
+        setError(r.error);
+        setNewer(r.why === "newer");
+        if (r.why === "gone") setDeck((x) => x && { ...x, from: undefined, changed: true });
+      }
+    } catch {
+      setError("It could not be saved. Check the internet connection and try again. Your work is still kept in this browser.");
+    } finally {
+      setBusy("");
+    }
+  };
   const small = cx(btn, secondary, "min-h-9 px-3 py-1.5");
   return (
     <>
       <div className="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-4">
         <label className="min-w-56 flex-1 text-sm font-medium">
           Name of the presentation
-          <input value={deck.name} onChange={(e) => setDeck({ ...deck, name: e.target.value })} placeholder="Press meet, 8 January" className={cx(input, "mt-1 block w-full")} />
+          <input value={deck.name} maxLength={160} onChange={(e) => setDeck({ ...deck, name: e.target.value, changed: true })} placeholder="Press meet, 8 January" className={cx(input, "mt-1 block w-full")} />
         </label>
         <LangSelect deck={deck} setDeck={setDeck} />
-        <button type="button" disabled={!!busy || !slide} onClick={() => void get("PDF")} className={cx(btn, primary)}><FileDown className="size-4" /> {busy === "PDF" ? "Preparing…" : "Download PDF"}</button>
-        <button type="button" disabled={!!busy || !slide} onClick={() => void get("PowerPoint")} className={cx(btn, primary)}><FileDown className="size-4" /> {busy === "PowerPoint" ? "Preparing…" : "Download PowerPoint"}</button>
-        {error && <p role="alert" className="w-full rounded-md bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-800">{error}</p>}
+        {canSave && <button type="button" disabled={!!busy || !slide || (!!deck.from && !deck.changed)} onClick={() => void save(deck)} className={cx(btn, primary)}><Save className="size-4" /> {busy === "save" ? "Saving…" : "Save for the team"}</button>}
+        <button type="button" disabled={!!busy || !slide} onClick={() => void get("PDF")} className={cx(btn, secondary)}><FileDown className="size-4" /> {busy === "PDF" ? "Preparing…" : "Download PDF"}</button>
+        <button type="button" disabled={!!busy || !slide} onClick={() => void get("PowerPoint")} className={cx(btn, secondary)}><FileDown className="size-4" /> {busy === "PowerPoint" ? "Preparing…" : "Download PowerPoint"}</button>
+        {canSave && (
+          <p role="status" className="w-full text-[13px] text-muted">
+            {!deck.from ? "Not saved for the team yet." : deck.changed ? "Your latest changes are not saved for the team yet." : `Saved by ${deck.from.by}, ${fmtDate(deck.from.at)}. Everybody in the control room can open and change it.`}
+          </p>
+        )}
+        {error && (
+          <div role="alert" className="w-full rounded-md bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-800">
+            <p>{error}</p>
+            {newer && deck.from && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" disabled={!!busy} onClick={() => void save({ ...deck, name: `${deck.name.trim()} (copy)`, from: undefined })} className={small}>Save mine as a separate copy</button>
+                <button type="button" disabled={!!busy} onClick={() => window.confirm("Open the newer one? Your own changes since then will be lost.") && onOpen(deck.from!.id)} className={small}>Open the newer one</button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <div className="grid gap-5 lg:grid-cols-[190px_minmax(0,1fr)]">
         <div className="min-w-0">
@@ -224,7 +338,7 @@ function Edit({ deck, setDeck, onChoose }: { deck: Presentation; setDeck: (p: Pr
             </div>
             <p className="mt-4 max-w-3xl text-sm text-muted">{notesOf(slide.html)}</p>
             <p className="mt-4 max-w-3xl border-t border-line pt-4 text-[13px] text-muted">
-              Your work is kept in this browser, on this computer only. What you write in one language is not translated: write the other language too if you need it.
+              {canSave ? "Work that is not saved for the team is kept only in this browser, on this computer." : "Your work is kept in this browser, on this computer only."} What you write in one language is not translated: write the other language too if you need it.
               For PowerPoint, install the <a href="/slides/Ramabhadra.ttf" download className="font-semibold text-teal-700 underline">Telugu heading font</a> once on that computer. The PDF does not need it.
             </p>
           </div>

@@ -1,4 +1,4 @@
-import type { Presentation } from "./files";
+import type { Deck } from "./team";
 
 /* The presentation being worked on, kept in this browser (IndexedDB, because pictures are too big for localStorage). */
 
@@ -21,5 +21,5 @@ async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
 }
 
 // One draft for each person who signs in on this computer.
-export const loadDraft = (user: string) => run<Presentation | undefined>("readonly", (s) => s.get(user));
-export const saveDraft = (user: string, p: Presentation) => run<void>("readwrite", (s) => s.put(p, user));
+export const loadDraft = (user: string) => run<Deck | undefined>("readonly", (s) => s.get(user));
+export const saveDraft = (user: string, p: Deck) => run<void>("readwrite", (s) => s.put(p, user));
