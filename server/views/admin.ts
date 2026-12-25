@@ -2,7 +2,7 @@ import { joinOrder } from "@/lib/join-boxes";
 import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee, type UnitType } from "../db";
-import { IT_TEAM, NRI_WING, SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
+import { IT_TEAM, NRI_WING, cityCoordinatorSeats, nriCities, SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
 import { states as places } from "@/lib/places";
 import { mayEdit } from "../actions/committees";
 import { letterHeads } from "../actions/letters";
@@ -59,6 +59,7 @@ type TeamLevel = UnitType | "main" | "wing";
 const MAIN_ACCOUNTS = "main-accounts-2026-12-25";
 const SPLIT_NRI = "split-professionals-nri-2026-12-25";
 const NRI_ABROAD = "nri-abroad-2026-12-25";
+const NRI_CITIES = "nri-cities-2026-12-25";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -79,7 +80,7 @@ function committeeCard(c: Committee) {
 
 /** The committees and areas, after adding anything the plan has and the live chart does not have yet. */
 async function readyChart(u: AdminUser) {
-  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
+  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_CITIES].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
   if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
     all = await tx((db) => {
       if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -163,6 +164,17 @@ async function readyChart(u: AdminUser) {
         if (nri?.purpose === "Telugu people living abroad or in other states: support networks, expert advice and links back home.")
           Object.assign(nri, { purpose: partyCommittees.find((p) => p.key === NRI_WING)?.purpose, updatedAt: now() });
         db.settings.chartFixes = [...(db.settings.chartFixes || []), NRI_ABROAD];
+      }
+      // Founder's ask, 25 Dec 2026: a City Coordinator seat for every main city in each NRI region.
+      // Regions are matched by their plan text, so a region already given its own words is left as it is.
+      if (!(db.settings.chartFixes || []).includes(NRI_CITIES)) {
+        const added = addMissing((key, unitType) => (unitType ? [] : cityCoordinatorSeats(key)));
+        for (const c of db.committees.filter((x) => !x.unitId && x.key && x.key in nriCities && x.purpose?.startsWith("For example "))) {
+          c.purpose = partyCommittees.find((p) => p.key === c.key)?.purpose;
+          c.updatedAt = now();
+        }
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), NRI_CITIES];
+        if (added) audit(db, { actor: u.email, action: "committee.seed", target: "NRI Wing", detail: `${added} City Coordinator seats` });
       }
       db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
       return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
