@@ -4,7 +4,7 @@ import { FileDown, X } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
-import { kindLabels, statusLabels } from "@/lib/org-plan";
+import { SOCIAL_WING, kindLabels, statusLabels } from "@/lib/org-plan";
 import { addSeat, assignSeat, deleteCommittee, makeSeatLetter, removeSeat, updateCommittee } from "@/actions";
 import type { Letter, LetterHead, LetterheadDetails } from "@/lib/types";
 import { downloadLetter, formatNames, formats, type Format } from "./docs/download";
@@ -16,6 +16,7 @@ export default function Committee() {
   const { committee: c, path, canEdit, letters, letterhead, canOpenLetters, unitHead, personHeads } = useView("admin.committee", { id });
   const empty = c.seats - c.filled;
   const anyFilled = c.filled > 0;
+  const team = c.under === SOCIAL_WING;
 
   return (
     <div className="pb-8">
@@ -32,19 +33,27 @@ export default function Committee() {
             ))}
           </>
         ) : (
-          <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
+          <>
+            <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
+            {(team || c.key === SOCIAL_WING) && (
+              <span className="flex gap-1.5">
+                <span aria-hidden>/</span>
+                <Link href="/admin/social-media-wing" className="hover:text-teal-700">Social Media Wing chart</Link>
+              </span>
+            )}
+          </>
         )}
         <span aria-hidden>/</span>
         <span className="font-semibold text-ink">{c.name}</span>
       </nav>
       <PageHead
-        eyebrow={c.group ? `${c.group} wing` : kindLabels[c.kind]}
+        eyebrow={team ? "Social Media Wing team" : c.group ? `${c.group} wing` : kindLabels[c.kind]}
         title={c.name}
         sub={c.purpose}
         actions={<span className={cx("rounded-full border px-3 py-1 text-xs font-semibold", c.status === "suggested" ? "border-gold-400 bg-gold-50 text-gold-600" : c.status === "planned" ? "border-line bg-surface text-muted" : "border-teal-600/30 bg-teal-50 text-teal-800")}>{c.phase && c.status === "planned" ? c.phase : statusLabels[c.status]}</span>}
       />
       <div className="mb-4 rounded-xl border border-line bg-white px-4 py-3">
-        <HeadDownloads label={`${c.kind === "wing" ? "Wing" : c.kind === "department" ? "Department" : "Committee"} letterhead (blank)`} head={unitHead} letterhead={letterhead} canOpen={canOpenLetters} />
+        <HeadDownloads label={`${team ? "Team" : c.kind === "wing" ? "Wing" : c.kind === "department" ? "Department" : "Committee"} letterhead (blank)`} head={unitHead} letterhead={letterhead} canOpen={canOpenLetters} />
       </div>
 
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_340px]">

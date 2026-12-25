@@ -2,7 +2,7 @@ import { tx, audit, now, newId, type AdminUser, type Committee, type CommitteeKi
 import { requireAdmin, can, inScope } from "../auth";
 import { redirect } from "../http";
 import { makeAppointmentLetter } from "./letters";
-import { areaCommitteeName, areaSeats, expandSeats, partyCommittees } from "@/lib/org-plan";
+import { SOCIAL_WING, areaCommitteeName, areaSeats, expandSeats, partyCommittees } from "@/lib/org-plan";
 
 /*
  * Forming committees: the party-wide chart (Founder only) and each area unit's committee
@@ -63,12 +63,14 @@ export async function addCommittee(fd: FormData) {
   const name = clean(fd.get("name"), 120);
   if (!kinds.includes(kind) || kind === "area" || !name) return;
   const group = kind === "wing" ? (clean(fd.get("group"), 20) === "Functional" ? "Functional" : "Community") : undefined;
+  const under = kind === "wing" && fd.get("under") === SOCIAL_WING ? SOCIAL_WING : undefined;
   const titles = clean(fd.get("seats"), 4000).split(/\r?\n|,/).map((s) => s.trim()).filter(Boolean).slice(0, 60);
   const id = newId();
   await tx((db) => {
     const t = now();
     db.committees.push({
-      id, kind, name, group,
+      id, kind, name, group, under,
+      lead: under ? "Social Media Wing President" : undefined,
       purpose: clean(fd.get("purpose"), 600) || undefined,
       status: statuses.includes(clean(fd.get("status"), 20) as CommitteeStatus) ? (clean(fd.get("status"), 20) as CommitteeStatus) : "active",
       seats: seatsFrom(titles.length ? titles : ["Head", "Member x2"]),
@@ -105,7 +107,7 @@ export async function deleteCommittee(fd: FormData) {
     if (c.seats.some((s) => s.name)) return null; // empty the seats first
     db.committees = db.committees.filter((x) => x.id !== id);
     audit(db, { actor: u.email, action: "committee.delete", target: c.name });
-    return c.unitId ? `/admin/organisation?unit=${c.unitId}` : "/admin/organisation";
+    return c.unitId ? `/admin/organisation?unit=${c.unitId}` : c.under === SOCIAL_WING ? "/admin/social-media-wing" : "/admin/organisation";
   });
   if (back) redirect(back);
 }

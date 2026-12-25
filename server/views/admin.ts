@@ -2,7 +2,7 @@ import { joinOrder } from "@/lib/join-boxes";
 import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee } from "../db";
-import { areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, teamSeatsFor } from "@/lib/org-plan";
+import { SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, teamSeatsFor } from "@/lib/org-plan";
 import { states as places } from "@/lib/places";
 import { mayEdit } from "../actions/committees";
 import { letterHeads } from "../actions/letters";
@@ -66,10 +66,75 @@ function chartToAdd(committees: Committee[], chartKeys?: string[]) {
 /** What a chart card shows about one committee. */
 function committeeCard(c: Committee) {
   return {
-    id: c.id, kind: c.kind, key: c.key, name: c.name, group: c.group, status: c.status, phase: c.phase, lead: c.lead,
+    id: c.id, kind: c.kind, key: c.key, name: c.name, group: c.group, under: c.under, status: c.status, phase: c.phase, lead: c.lead,
     purpose: c.purpose, unitId: c.unitId, seats: c.seats.length, filled: c.seats.filter((x) => x.name).length,
     head: c.seats[0]?.name ? { title: c.seats[0].title, name: c.seats[0].name } : null,
   };
+}
+
+/** The committees and areas, after adding anything the plan has and the live chart does not have yet. */
+async function readyChart(u: AdminUser) {
+  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
+  if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
+    all = await tx((db) => {
+      if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
+      const toAdd = chartToAdd(db.committees, db.settings.chartKeys);
+      if (toAdd.length) {
+        const t = now();
+        const at = partyCommittees.map((p) => p.key);
+        for (const p of toAdd)
+          db.committees.push({
+            id: newId(), kind: p.kind, key: p.key, name: p.name, purpose: p.purpose, group: p.group, under: p.under, status: p.status,
+            phase: p.phase, lead: p.lead, seats: expandSeats(p.seats).map((title) => ({ id: newId(), title })),
+            order: at.indexOf(p.key), createdAt: t, updatedAt: t,
+          });
+        audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${toAdd.length} committees` });
+      }
+      // Founder decision, 18 Dec 2026: the Founder keeps a permanent seat on the Political Affairs Committee.
+      if (!(db.settings.chartFixes || []).includes(FOUNDER_SEAT)) {
+        const pac = db.committees.find((c) => !c.unitId && c.key === "political-affairs");
+        if (pac && !pac.seats.some((x) => x.title.startsWith("Founder"))) {
+          pac.seats.unshift({ id: newId(), title: "Founder (permanent seat)" });
+          if (pac.purpose === "Seven senior leaders who decide strategy, alliances and big political calls.")
+            pac.purpose = partyCommittees.find((p) => p.key === "political-affairs")?.purpose;
+          pac.updatedAt = now();
+        }
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), FOUNDER_SEAT];
+      }
+      // Founder's ask, 24 Dec 2026: spokespersons and on-screen presenters in the relevant wings, departments
+      // and state and district committees. Adds only the seats a committee is missing, party-wide and local.
+      // Adds only the seats a committee is missing, party-wide and local.
+      const addMissing = (seatsFor: typeof mediaSeatsFor) => {
+        let added = 0;
+        for (const c of db.committees) {
+          const unitType = c.unitId ? db.units.find((x) => x.id === c.unitId)?.type : undefined;
+          const want = seatsFor(c.key, unitType);
+          const have = new Map<string, number>();
+          for (const s of c.seats) have.set(s.title, (have.get(s.title) || 0) + 1);
+          for (const title of want) {
+            if ((have.get(title) || 0) > 0) have.set(title, have.get(title)! - 1);
+            else { c.seats.push({ id: newId(), title }); added++; c.updatedAt = now(); }
+          }
+        }
+        return added;
+      };
+      if (!(db.settings.chartFixes || []).includes(MEDIA_SEATS)) {
+        const added = addMissing(mediaSeatsFor);
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), MEDIA_SEATS];
+        if (added) audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${added} spokesperson and presenter seats` });
+      }
+      // Founder's ask, 24 Dec 2026: presenter coordination in the Media Wing; leader outreach and programmes
+      // in-charges on state and district committees.
+      if (!(db.settings.chartFixes || []).includes(TEAM_SEATS)) {
+        const added = addMissing(teamSeatsFor);
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), TEAM_SEATS];
+        if (added) audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${added} outreach, programmes and presenter seats` });
+      }
+      db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
+      return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
+    });
+  }
+  return { committees: all.committees, units: all.units };
 }
 
 export const adminViews = {
@@ -465,70 +530,10 @@ export const adminViews = {
   "admin.orgchart": async () => {
     const u = await requireAdmin();
     if (!can.seeOrg(u)) redirect("/admin");
-    let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
-    if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
-      all = await tx((db) => {
-        if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
-        const toAdd = chartToAdd(db.committees, db.settings.chartKeys);
-        if (toAdd.length) {
-          const t = now();
-          const at = partyCommittees.map((p) => p.key);
-          for (const p of toAdd)
-            db.committees.push({
-              id: newId(), kind: p.kind, key: p.key, name: p.name, purpose: p.purpose, group: p.group, status: p.status,
-              phase: p.phase, lead: p.lead, seats: expandSeats(p.seats).map((title) => ({ id: newId(), title })),
-              order: at.indexOf(p.key), createdAt: t, updatedAt: t,
-            });
-          audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${toAdd.length} committees` });
-        }
-        // Founder decision, 18 Dec 2026: the Founder keeps a permanent seat on the Political Affairs Committee.
-        if (!(db.settings.chartFixes || []).includes(FOUNDER_SEAT)) {
-          const pac = db.committees.find((c) => !c.unitId && c.key === "political-affairs");
-          if (pac && !pac.seats.some((x) => x.title.startsWith("Founder"))) {
-            pac.seats.unshift({ id: newId(), title: "Founder (permanent seat)" });
-            if (pac.purpose === "Seven senior leaders who decide strategy, alliances and big political calls.")
-              pac.purpose = partyCommittees.find((p) => p.key === "political-affairs")?.purpose;
-            pac.updatedAt = now();
-          }
-          db.settings.chartFixes = [...(db.settings.chartFixes || []), FOUNDER_SEAT];
-        }
-        // Founder's ask, 24 Dec 2026: spokespersons and on-screen presenters in the relevant wings, departments
-        // and state and district committees. Adds only the seats a committee is missing, party-wide and local.
-        // Adds only the seats a committee is missing, party-wide and local.
-        const addMissing = (seatsFor: typeof mediaSeatsFor) => {
-          let added = 0;
-          for (const c of db.committees) {
-            const unitType = c.unitId ? db.units.find((x) => x.id === c.unitId)?.type : undefined;
-            const want = seatsFor(c.key, unitType);
-            const have = new Map<string, number>();
-            for (const s of c.seats) have.set(s.title, (have.get(s.title) || 0) + 1);
-            for (const title of want) {
-              if ((have.get(title) || 0) > 0) have.set(title, have.get(title)! - 1);
-              else { c.seats.push({ id: newId(), title }); added++; c.updatedAt = now(); }
-            }
-          }
-          return added;
-        };
-        if (!(db.settings.chartFixes || []).includes(MEDIA_SEATS)) {
-          const added = addMissing(mediaSeatsFor);
-          db.settings.chartFixes = [...(db.settings.chartFixes || []), MEDIA_SEATS];
-          if (added) audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${added} spokesperson and presenter seats` });
-        }
-        // Founder's ask, 24 Dec 2026: presenter coordination in the Media Wing; leader outreach and programmes
-        // in-charges on state and district committees.
-        if (!(db.settings.chartFixes || []).includes(TEAM_SEATS)) {
-          const added = addMissing(teamSeatsFor);
-          db.settings.chartFixes = [...(db.settings.chartFixes || []), TEAM_SEATS];
-          if (added) audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${added} outreach, programmes and presenter seats` });
-        }
-        db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
-        return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
-      });
-    }
-    const { committees, units } = all;
+    const { committees, units } = await readyChart(u);
     const visibleStates = (["AP", "TG"] as const).filter((s) => !u.scopeState || u.scopeState === s);
     return {
-      committees: committees.filter((c) => !c.unitId).sort((a, b) => a.order - b.order).map(committeeCard),
+      committees: committees.filter((c) => !c.unitId && !c.under).sort((a, b) => a.order - b.order).map(committeeCard),
       states: visibleStates.map((s) => {
         const st = units.find((x) => x.type === "state" && x.state === s);
         return {
@@ -544,6 +549,41 @@ export const adminViews = {
           }),
         };
       }),
+      canEdit: can.editChart(u),
+    };
+  },
+
+  /** The Social Media Wing's own chart: who leads it, its teams with their seats, and its in-charges in each area. */
+  "admin.socialwing": async () => {
+    const u = await requireAdmin();
+    if (!can.seeOrg(u)) redirect("/admin");
+    const { committees, units } = await readyChart(u);
+    const withSeats = (c: Committee) => ({ ...committeeCard(c), seatList: c.seats.map((x) => ({ id: x.id, title: x.title, name: x.name })) });
+    const wing = committees.find((c) => !c.unitId && c.key === SOCIAL_WING);
+    const leadCommittee = committees.find((c) => !c.unitId && c.key === "founding-committee");
+    const lead = leadCommittee?.seats.find((x) => x.title === wing?.lead);
+    /** An area's social media person: the social media seat on its committee, or the head of its own Social Media Wing. */
+    const personFor = (unitId: string) => {
+      const own = committees.filter((c) => c.unitId === unitId);
+      return own.find((c) => c.key === "area")?.seats.find((x) => x.name && /social media/i.test(x.title))?.name
+        || own.find((c) => c.key === SOCIAL_WING)?.seats[0]?.name;
+    };
+    return {
+      lead: leadCommittee && lead ? { title: lead.title, name: lead.name, committeeId: leadCommittee.id } : null,
+      wing: wing ? withSeats(wing) : null,
+      teams: committees.filter((c) => !c.unitId && c.under === SOCIAL_WING).sort((a, b) => a.order - b.order).map(withSeats),
+      states: (["AP", "TG"] as const).filter((s) => !u.scopeState || u.scopeState === s).map((s) => ({
+        code: s,
+        name: places[s].en,
+        levels: (["state", "district", "constituency"] as const).map((type) => {
+          const at = units.filter((x) => x.state === s && x.type === type);
+          return {
+            type, units: at.length, filled: at.filter((x) => personFor(x.id)).length,
+            // Names only for the areas this person looks after.
+            areas: at.filter((x) => inScope(u, x)).sort((a, b) => a.name.localeCompare(b.name)).map((x) => ({ id: x.id, name: x.name, person: personFor(x.id) })),
+          };
+        }),
+      })),
       canEdit: can.editChart(u),
     };
   },

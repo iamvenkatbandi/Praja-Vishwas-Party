@@ -4,7 +4,7 @@ import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import type { ViewData } from "@server/views";
-import { generalBodyMembers, statusLabels } from "@/lib/org-plan";
+import { SOCIAL_WING, generalBodyMembers, statusLabels } from "@/lib/org-plan";
 import { unitLabels } from "@/lib/org-labels";
 import { addCommittee } from "@/actions";
 import { Card, PageHead, StatCard, btn, cx, input, primary, secondary } from "./ui";
@@ -19,7 +19,7 @@ export function CommitteeTile({ c, tone = "teal" }: { c: Item; tone?: "teal" | "
   const later = c.status === "planned";
   return (
     <Link
-      href={`/admin/organisation/committees/${c.id}`}
+      href={c.key === SOCIAL_WING && !c.unitId ? "/admin/social-media-wing" : `/admin/organisation/committees/${c.id}`}
       className={cx(
         "group block rounded-md border bg-white p-3 transition hover:shadow-sm",
         suggested ? "border-dashed border-gold-500/70 bg-gold-50/60" : tone === "gold" ? "border-gold-400/60 hover:border-gold-500" : "border-line hover:border-teal-600/50",
@@ -44,7 +44,7 @@ export function CommitteeTile({ c, tone = "teal" }: { c: Item; tone?: "teal" | "
   );
 }
 
-function Group({ title, icon, note, tone = "teal", children }: { title: string; icon: ReactNode; note?: string; tone?: "teal" | "gold"; children: ReactNode }) {
+export function Group({ title, icon, note, tone = "teal", children }: { title: string; icon: ReactNode; note?: string; tone?: "teal" | "gold"; children: ReactNode }) {
   return (
     <section className={cx("min-w-0 rounded-lg border p-4", tone === "gold" ? "border-gold-400/60 bg-gold-50/40" : "border-teal-600/30 bg-teal-50/30")}>
       <header className="mb-3 flex items-center gap-2">
@@ -59,7 +59,7 @@ function Group({ title, icon, note, tone = "teal", children }: { title: string; 
   );
 }
 
-const Stem = ({ className = "" }: { className?: string }) => <div aria-hidden className={cx("mx-auto h-6 w-px bg-teal-600/40", className)} />;
+export const Stem = ({ className = "" }: { className?: string }) => <div aria-hidden className={cx("mx-auto h-6 w-px bg-teal-600/40", className)} />;
 
 function AddCommittee({ onDone }: { onDone: () => void }) {
   const [kind, setKind] = useState("wing");
