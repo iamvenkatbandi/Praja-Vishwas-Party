@@ -1,5 +1,5 @@
 import type PptxGenJS from "pptxgenjs";
-import { download, fileSafe, loadImage, toBlob } from "../docs/canvas";
+import { download, fileSafe, loadImage } from "../docs/canvas";
 import { imagesToPdf, pageImage, type PageImage } from "../docs/pdf";
 import { mountSlide, slideFonts, slideLangs, type SlideLang } from "./dom";
 import { readSlide, type Box, type Item, type Run, type Slide } from "./read";
@@ -141,17 +141,6 @@ export async function downloadPdf(p: Presentation) {
     pages.push(await pageImage(await paint(sec, readSlide(sec, false))));
   });
   download(imagesToPdf(pages, 338.67, 190.5, p.name), `${fileName(p)}.pdf`);
-}
-
-/** Each slide as a picture, for Live Manager. */
-export async function slidePictures(p: Presentation) {
-  const out: Blob[] = [];
-  await offstage(p, async (sec) => {
-    const { c, g } = canvas(1920, 1080);
-    g.drawImage(await paint(sec, readSlide(sec, false)), 0, 0, 1920, 1080);
-    out.push(await toBlob(c, "image/jpeg", 0.92));
-  });
-  return out;
 }
 
 /* ---------- PowerPoint: text, shapes, tables and charts stay editable ---------- */
