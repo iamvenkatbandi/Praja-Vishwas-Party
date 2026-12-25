@@ -1,0 +1,107 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-25T04:08:25Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "Praja Vishwas presentation slide templates",
+ "order": [
+  "cover",
+  "guide",
+  "press-cover",
+  "press-standby",
+  "press-speakers",
+  "press-backdrop",
+  "press-headline",
+  "press-points",
+  "press-timeline",
+  "press-claim-fact",
+  "press-promise",
+  "press-demands",
+  "press-questions",
+  "press-quote",
+  "press-qa",
+  "press-contact",
+  "big-number",
+  "three-numbers",
+  "bar-chart",
+  "line-chart",
+  "share-chart",
+  "data-table",
+  "before-after",
+  "document",
+  "divider",
+  "problem-plan",
+  "policy-page",
+  "who-benefits",
+  "roadmap",
+  "budget",
+  "promise",
+  "photo-text",
+  "photo-full",
+  "video",
+  "meeting-cover",
+  "agenda",
+  "progress",
+  "options",
+  "team-chart",
+  "actions",
+  "training",
+  "dos-donts",
+  "event-cover",
+  "programme",
+  "welcome",
+  "tribute",
+  "join",
+  "thanks"
+ ],
+ "sections": {
+  "guide": {
+   "description": "What is in this pack and which slides to pick for each occasion",
+   "start": "cover"
+  },
+  "press": {
+   "description": "Press meets: from the waiting screen to the last question",
+   "start": "press-cover"
+  },
+  "evidence": {
+   "description": "Numbers and proof: charts, tables, photos and documents",
+   "start": "big-number"
+  },
+  "policy": {
+   "description": "Policy and public presentations: the problem, the plan and the promise",
+   "start": "divider"
+  },
+  "meetings": {
+   "description": "Party meetings and training: reviews, decisions and learning",
+   "start": "meeting-cover"
+  },
+  "events": {
+   "description": "Public events and closing slides",
+   "start": "event-cover"
+  }
+ },
+ "cover": "cover",
+ "faces": {
+  "ramabhadra": {
+   "family": "Ramabhadra",
+   "href": "https://fonts.googleapis.com/css2?family=Ramabhadra&display=swap"
+  },
+  "noto-sans-telugu": {
+   "family": "Noto Sans Telugu",
+   "href": "https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400..800&display=swap"
+  },
+  "inter": {
+   "family": "Inter",
+   "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap"
+  }
+ },
+ "designSystems": []
+}

@@ -28,7 +28,7 @@ export default function ResearchDesk() {
         actions={
           <>
             <button type="button" aria-expanded={asking} onClick={() => setAsking(!asking)} className={cx(btn, secondary)}>Ask for research</button>
-            {canScript && <Link href="/admin/scripts" className={cx(btn, secondary)}>Script writing</Link>}
+            {canScript && <Link href="/admin/scripts" className={cx(btn, secondary)}>Scripts</Link>}
             {canWrite && <Link href="/admin/research/new" className={cx(btn, primary)}><Plus className="size-4" /> New research</Link>}
           </>
         }
