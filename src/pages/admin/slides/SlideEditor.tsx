@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AArrowDown, AArrowUp, CopyPlus, ImageUp, Trash2 } from "lucide-react";
 import { btn, cx, input, secondary } from "../ui";
-import { boxCount, boxOf, canChange, copyBox, makeEditable, mountSlide, removeBox, resize, saved, seriesOf, setSeries, settle, slideFonts, typed, type SlideLang } from "./dom";
+import { addPlace, boxCount, boxOf, canChange, copyBox, makeEditable, mapColors, mapOf, markDistrict, mountSlide, removeBox, removePlace, resize, saved, seriesOf, setSeries, settle, slideFonts, typed, type SlideLang } from "./dom";
 import { SlideFrame } from "./SlideView";
 
 /** The chosen picture as a data URL, not bigger than a full slide needs. */
@@ -29,7 +29,9 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
   const [fits, setFits] = useState(true);
   const [error, setError] = useState("");
   const [series, setSeriesState] = useState<number[][] | null>(null);
-  const first = useRef({ html, page, onChange });
+  const [map, setMap] = useState<ReturnType<typeof mapOf>>(null);
+  const [tool, setTool] = useState<keyof typeof mapColors | "place">("first");
+  const first = useRef({ html, page, onChange, onMap: (_e: MouseEvent, _t: Element) => {} });
   useEffect(() => {
     first.current.onChange = onChange;
   });
@@ -46,6 +48,8 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
     const sec = mountSlide(el, first.current.html, lang, first.current.page);
     makeEditable(sec);
     setSeriesState(seriesOf(sec));
+    setMap(mapOf(sec));
+    el.dataset.edit = "";
     void slideFonts().then(() => !stop.signal.aborted && setFits(settle(sec)));
 
     let visit = 0;
@@ -87,13 +91,14 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
       document.execCommand("insertText", false, e.clipboardData?.getData("text/plain").replace(/\s*\n\s*/g, " ") ?? "");
     });
     on("drop", (e) => e.preventDefault());
-    on("click", (_, t) => {
+    on("click", (e, t) => {
       if (arrived) pickAll(t);
       arrived = false;
       if (t instanceof HTMLImageElement && canChange(t)) {
         t.focus();
         file.current!.click();
       }
+      first.current.onMap(e, t);
     });
     return () => stop.abort();
   }, [lang]);
@@ -117,36 +122,72 @@ export default function SlideEditor({ html, lang, page, onChange }: { html: stri
       setError("That picture could not be opened. Use a JPG or PNG file.");
     }
   };
+  const mark = (name: string) => {
+    if (tool !== "place") change("map", () => markDistrict(section(), name, mapColors[tool]));
+    setMap(mapOf(section()));
+  };
+  useEffect(() => {
+    first.current.onMap = (e, t) => {
+      if (t.matches("[data-place]")) change("place", () => removePlace(t as HTMLElement));
+      else if (t.matches(".map path")) {
+        if (tool === "place") change("place", () => addPlace(section(), e.clientX, e.clientY));
+        else mark((t as SVGElement).dataset.en!);
+      }
+    };
+  });
   const setPoint = (line: number, i: number, value: string) => {
     const next = series!.map((l, n) => (n === line ? l.map((v, x) => (x === i ? Math.max(0, Number(value) || 0) : v)) : l));
     setSeriesState(next);
     setSeries(section(), next);
     commit(`series ${line} ${i}`);
   };
-  const tool = cx(btn, secondary, "min-h-9 px-3 py-1.5");
+  const small = cx(btn, secondary, "min-h-9 px-3 py-1.5");
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();
   return (
     <div>
       <div className="mb-3 flex min-h-9 flex-wrap items-center gap-2" role="toolbar" aria-label="Change the chosen text or picture">
         {text && (
           <>
-            <button type="button" className={tool} onMouseDown={keepFocus} onClick={() => change("size", () => resize(text, 1 / 1.1))}><AArrowDown className="size-4" /> Smaller</button>
-            <button type="button" className={tool} onMouseDown={keepFocus} onClick={() => change("size", () => resize(text, 1.1))}><AArrowUp className="size-4" /> Bigger</button>
+            <button type="button" className={small} onMouseDown={keepFocus} onClick={() => change("size", () => resize(text, 1 / 1.1))}><AArrowDown className="size-4" /> Smaller</button>
+            <button type="button" className={small} onMouseDown={keepFocus} onClick={() => change("size", () => resize(text, 1.1))}><AArrowUp className="size-4" /> Bigger</button>
           </>
         )}
         {box && (
           <>
-            <button type="button" className={tool} onMouseDown={keepFocus} onClick={() => change("copy", () => copyBox(box))}><CopyPlus className="size-4" /> Copy this box</button>
-            <button type="button" className={tool} onMouseDown={keepFocus} disabled={boxCount(box) < 2} onClick={() => { change("remove", () => removeBox(box)); setText(null); setBox(null); }}><Trash2 className="size-4" /> Remove this box</button>
+            <button type="button" className={small} onMouseDown={keepFocus} onClick={() => change("copy", () => copyBox(box))}><CopyPlus className="size-4" /> Copy this box</button>
+            <button type="button" className={small} onMouseDown={keepFocus} disabled={boxCount(box) < 2} onClick={() => { change("remove", () => removeBox(box)); setText(null); setBox(null); }}><Trash2 className="size-4" /> Remove this box</button>
           </>
         )}
-        {picture && <button type="button" className={tool} onClick={() => file.current!.click()}><ImageUp className="size-4" /> Change picture</button>}
-        {!text && !picture && <p className="text-sm text-muted">Click any text to change it, or a picture to put in your own.</p>}
+        {picture && <button type="button" className={small} onClick={() => file.current!.click()}><ImageUp className="size-4" /> Change picture</button>}
+        {!text && !picture && !map && <p className="text-sm text-muted">Click any text to change it, or a picture to put in your own.</p>}
       </div>
       <SlideFrame host={host} className="rounded-lg border border-line shadow-sm" />
       <input ref={file} type="file" accept="image/*" className="hidden" aria-label="Choose a picture" onChange={(e) => { void put(e.target.files?.[0]); e.target.value = ""; }} />
       {!fits && <p role="alert" className="mt-3 rounded-md bg-amber-50 px-4 py-2.5 text-sm text-amber-900">This is too much for one slide. Shorten a text or remove a box.</p>}
       {error && <p role="alert" className="mt-3 rounded-md bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-800">{error}</p>}
+      {map && (
+        <fieldset className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <legend className="mb-2 text-sm font-semibold">Click on the map to</legend>
+          {([["first", "Colour a district"], ["second", "Use the second colour"], ["place", "Put a dot on a town"]] as const).map(([k, label]) => (
+            <label key={k} className="flex items-center gap-2 text-sm">
+              <input type="radio" name="map-tool" checked={tool === k} onChange={() => setTool(k)} className="size-4 accent-teal-800" />
+              <span aria-hidden className={cx("size-4", k === "place" && "rounded-full")} style={{ background: k === "place" ? "#A8452A" : mapColors[k] }} />
+              {label}
+            </label>
+          ))}
+          {tool !== "place" && (
+            <select value="" aria-label="Choose a district from the list" onChange={(e) => mark(e.target.value)} className={input}>
+              <option value="" disabled>Or choose from the list</option>
+              {[["AP", "Andhra Pradesh"], ["TG", "Telangana"]].map(([s, name]) => (
+                <optgroup key={s} label={name}>
+                  {map.filter((d) => d.state === s).map((d) => <option key={d.name} value={d.name}>{d.color ? "✓ " : ""}{d.name}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          )}
+          <p className="w-full text-[13px] text-muted">Click a coloured district or a dot again to take it away. A name on the map can be changed like any other text.</p>
+        </fieldset>
+      )}
       {series && (
         <fieldset className="mt-4 space-y-2">
           <legend className="mb-2 text-sm font-semibold">Numbers of the chart</legend>

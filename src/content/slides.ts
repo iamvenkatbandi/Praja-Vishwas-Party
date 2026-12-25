@@ -20,6 +20,7 @@ const names: Record<SlideGroup, Record<string, string>> = {
   evidence: {
     "big-number": "One big number", "three-numbers": "Three numbers", "bar-chart": "Bar chart", "line-chart": "Line chart", "share-chart": "Where each rupee goes", "data-table": "Table",
     "before-after": "Before and after", document: "Document as proof", "two-places": "Two places compared", survey: "Survey results", "rti-reply": "RTI question and reply", "photo-grid": "Four photos",
+    "district-map": "Map of the districts",
   },
   policy: {
     divider: "Section start", "problem-plan": "Problem, cause, solution", "policy-page": "Policy on one page", "who-benefits": "Who benefits", roadmap: "100 days to five years", budget: "Cost and funding",
@@ -29,10 +30,12 @@ const names: Record<SlideGroup, Record<string, string>> = {
   meetings: {
     "meeting-cover": "Meeting cover", agenda: "Agenda", progress: "Progress", options: "Decision to take", "team-chart": "Team structure", actions: "Who does what, by when", training: "Training steps", "dos-donts": "Do and do not",
     decisions: "Decisions taken", strengths: "Strengths and gaps", quiz: "Training question", expenses: "Programme expenses",
+    "party-values": "Values and code of conduct", "member-drive": "Membership drive by mandal", "social-rules": "Social media rules", feedback: "What went well, what to improve",
   },
   campaign: {
     constituency: "Constituency at a glance", candidate: "Introduce the candidate", "booth-plan": "Booth plan", "week-plan": "This week’s programme",
     yatra: "Yatra route", "voter-check": "Check your name on the voters’ list", "help-us": "How you can help", "days-to-go": "Days to go",
+    "door-script": "One minute at the door", "poll-duties": "Polling day duties", "how-to-vote": "How to vote", "village-team": "Village volunteer team",
   },
   events: {
     "event-cover": "Public meeting cover", programme: "Programme", welcome: "Welcome a guest",
