@@ -42,6 +42,7 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | Membership card | Preview the card design and any member's own card, with a QR code that opens the website's membership check (/verify/MEMBER-NO); shows the member's checked photo, or their initials; download a PNG for WhatsApp or a print PDF once the member is verified |
 | Letterheads | Write a letter, or an appointment order with an adjustable table of people and positions, on the party letterhead with a live A4 preview, save it with a reference number (PVP/2026/0001), download the PDF; every saved letter is kept and can be downloaded again |
 | Video studio | Founder only. Type a Telugu script, get a Telugu voice (or record your own), and make a captioned video with the masked presenter, the studio man or your own footage. The video is put together in the browser, so it costs nothing; see "Video studio" below |
+| Live Manager | Founder only. Scenes with cameras, a shared screen, slides from the Presentation Maker, videos, pictures, words and name strips; a preview and a live picture with Cut and Fade; a sound mixer. Goes live to YouTube, Facebook and other places from the page, or through OBS with a clean window; records to a file. See "Live Manager" below |
 | Fact check desk | Write a checked claim, an answer to false or misleading news, or plain information, in Telugu and English, with its proof. A fact checker sends it for approval; the founder or a state coordinator publishes it on /fact-check. Makes ready-to-share pictures (upright and wide), one design each for a newspaper clipping, forwarded message, video, audio, press meet and photograph (backgrounds in public/factcheck, made in Blender), and, once the original clipping, photo, video or audio is uploaded, the same with the original in the frame (`docs/evidence.ts`); a video or audio comes out as an MP4 that plays it (`docs/original.ts`, all in the browser, at most 5 minutes; the original is never sent or stored), and a press release on the Fact Check Wing letterhead. Drafts carry a DRAFT mark |
 | Research | The Research Team's findings, one by one, each with its source and a tick that the source was opened. A researcher sends the work for approval; the founder or a state coordinator approves it. Script writers see only approved research, and can ask for more |
 | Scripts | Scripts for press meets, speeches, meetings, debates and interviews, from templates (`src/content/script-templates.json`). Approved findings are added at the cursor with their source; if the research changes later, every script that uses it is marked. Blanks in [square brackets] must be filled before approval. Download as a PDF on the letterhead, marked DRAFT until approved |
@@ -90,6 +91,15 @@ Everything is made in the browser of the person using it; the server only keeps 
 - **Masked man:** ready-made AI clips in `public/studio/`; his mouth is covered, so they fit any words.
 - **Label:** every video has a band over the top 10% of the picture saying it is AI-generated, as the Election Commission's October 2025 advisory asks. It cannot be switched off; only real footage with a real voice goes without it.
 - Voices and own footage are kept in that browser only (IndexedDB), so a script opened on another computer needs its voice made again.
+
+## Live Manager
+
+The browser draws the live picture (1280 x 720, 30 times a second) and mixes the sound (`src/pages/admin/live/engine.ts`). Scenes and files stay in that browser (IndexedDB).
+Use Chrome or Edge: only there the picture keeps moving while the page is behind another tab.
+
+- **Go live from the page:** YouTube and Facebook do not take video straight from a web page. The browser sends it to LiveKit (the same keys as the team room calls), and LiveKit's egress sends it on (`server/live.ts`). LiveKit's free plan has 60 such minutes a month and then refuses new ones. Stream keys are never stored or logged on the server; the browser keeps them only if asked to.
+- **Through OBS:** free, with no time limit. The clean window shows only the live picture, and OBS captures it.
+- Closing the page ends the live.
 
 ## Before going live (checklist)
 

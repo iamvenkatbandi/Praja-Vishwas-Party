@@ -70,6 +70,8 @@ export const can = {
   letters: (u: U) => ["founder", "state_coordinator"].includes(u.role),
   /** Write scripts and make videos in the Video studio. */
   makeVideos: (u: U) => u.role === "founder",
+  /** Run a live in Live Manager and send it to the party's accounts. */
+  goLive: (u: U) => u.role === "founder",
   /** Delete a stored letter, and change the contact lines at the foot of the letterhead. */
   manageLetters: (u: U) => u.role === "founder",
 };
