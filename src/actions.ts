@@ -6,6 +6,7 @@ import { action } from "@/lib/api";
 export type { ErrorKey, FormResult, GrievanceLookup, ReferralLookup } from "@server/actions/public";
 export type { MyWork } from "@server/actions/activity";
 export type { PhotoResult, StaffPhotoResult } from "@server/actions/photos";
+export type { SaveResult } from "@server/actions/research";
 export type { SaveLetterResult } from "@server/actions/letters";
 
 const a = <K extends keyof Actions>(name: K) => action<Actions[K]>(name);
@@ -87,3 +88,8 @@ export const saveWorkDays = a("saveWorkDays");
 export const linkStaffMember = a("linkStaffMember");
 export const saveFactCheck = a("saveFactCheck");
 export const deleteFactCheck = a("deleteFactCheck");
+export const askResearch = a("askResearch");
+export const saveResearch = a("saveResearch");
+export const deleteResearch = a("deleteResearch");
+export const saveScript = a("saveScript");
+export const deleteScript = a("deleteScript");

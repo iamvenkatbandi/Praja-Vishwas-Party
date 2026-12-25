@@ -1,0 +1,1042 @@
+{
+ "version": "2026-12-25",
+ "about": "Telugu text is a draft. [brackets] are blanks to fill. minutes=null means no fixed time. \"each\" parts in village-meeting repeat per person.",
+ "templates": [
+  {
+   "id": "press-meet",
+   "speaker": "leader",
+   "name_te": "ప్రెస్ మీట్ స్క్రిప్ట్",
+   "name_en": "Press meet script",
+   "note": "The statement takes about 12 minutes, then 15 to 20 minutes of questions. The news comes in the second part.",
+   "sections": [
+    {
+     "heading_te": "నమస్కారం",
+     "heading_en": "Greeting",
+     "instruction": "Name and post only, no long thanks.",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "మీడియా మిత్రులందరికీ నమస్కారం. నేను [పేరు], ప్రజా విశ్వాస్ పార్టీ [పదవి]. మీరు ఇక్కడికి వచ్చినందుకు ధన్యవాదాలు.",
+     "starter_en": "Greetings to all our friends in the media. I am [name], [post] of Praja Vishwas Party. Thank you for coming."
+    },
+    {
+     "heading_te": "ప్రధాన వార్త",
+     "heading_en": "The news",
+     "instruction": "Say the headline in one sentence, then repeat it in other words.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "ఈ రోజు చెప్పదలచుకున్న విషయం ఒక్కటే. [ప్రధాన వార్త ఒక్క వాక్యంలో].",
+     "starter_en": "We have one thing to say today. [The main news in one sentence]."
+    },
+    {
+     "heading_te": "ఇప్పుడే ఎందుకు",
+     "heading_en": "Why now",
+     "instruction": "What happened, when, and who is affected.",
+     "minutes": 1.5,
+     "optional": false,
+     "starter_te": "ఇది ఇప్పుడే ఎందుకు మాట్లాడుతున్నాం? [తేదీ]న [ఏం జరిగింది]. దీని వల్ల [ఎవరు] [ఏ ఇబ్బంది] ఎదుర్కొంటున్నారు.",
+     "starter_en": "Why are we speaking about this now? On [date], [what happened]. Because of this, [who] are facing [what difficulty]."
+    },
+    {
+     "heading_te": "మొదటి విషయం",
+     "heading_en": "First point",
+     "instruction": "One fact, its source, its meaning.",
+     "minutes": 2.0,
+     "optional": false,
+     "starter_te": "మొదటి విషయం, [అంశం]. [ఆధారం] ప్రకారం [వాస్తవం లేదా సంఖ్య]. సామాన్య కుటుంబానికి దీని అర్థం [సులభమైన మాటల్లో].",
+     "starter_en": "First, [topic]. According to [source], [fact or figure]. For an ordinary family, this means [in simple words]."
+    },
+    {
+     "heading_te": "రెండో విషయం",
+     "heading_en": "Second point",
+     "instruction": "Add one real example, used with the person’s permission.",
+     "minutes": 2.0,
+     "optional": false,
+     "starter_te": "రెండో విషయం, [అంశం]. [ప్రాంతం]లో [నిజమైన ఉదాహరణ]. ఇది ఒక్కరి సమస్య కాదు. [ఆధారం] ప్రకారం [వాస్తవం].",
+     "starter_en": "Second, [topic]. In [place], [true example]. This is not one person’s problem. According to [source], [fact]."
+    },
+    {
+     "heading_te": "మూడో విషయం",
+     "heading_en": "Third point",
+     "instruction": "Move from the problem to the solution.",
+     "minutes": 2.0,
+     "optional": false,
+     "starter_te": "మూడో విషయం, [అంశం]. దీనికి పరిష్కారం ఉంది. [పరిష్కారం]. ఇది సాధ్యమే, ఎందుకంటే [కారణం లేదా ఉదాహరణ].",
+     "starter_en": "Third, [topic]. There is a solution. [Solution]. It can be done, because [reason or example]."
+    },
+    {
+     "heading_te": "మా హామీ",
+     "heading_en": "Our commitment",
+     "instruction": "What, by when, and how people can check it.",
+     "minutes": 1.5,
+     "optional": false,
+     "starter_te": "మా మాట స్పష్టంగా చెబుతున్నాం. [ఏం చేస్తాం], [ఎప్పటిలోగా]. ఎంత పని జరిగిందో ప్రజలకు మేమే లెక్క చెబుతాం.",
+     "starter_en": "We say this clearly. We will [action] by [date]. We ourselves will report to the people how much has been done."
+    },
+    {
+     "heading_te": "అవతలి వాదన",
+     "heading_en": "The other side",
+     "instruction": "State their view fairly, then differ on policy.",
+     "minutes": 1.0,
+     "optional": true,
+     "starter_te": "[ప్రభుత్వం లేదా పార్టీ] [వారి వాదన] అంటోంది. వారి మీద మాకు గౌరవం ఉంది. ఈ విధానంతో మాత్రం మేము ఏకీభవించడం లేదు, ఎందుకంటే [వాస్తవం].",
+     "starter_en": "[The government or party] says [their argument]. We respect them. But we do not agree with this policy, because [fact]."
+    },
+    {
+     "heading_te": "మా విన్నపం",
+     "heading_en": "Our request",
+     "instruction": "One action only.",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "ప్రజలను మేము కోరేది ఒక్కటే. [ఒక స్పష్టమైన పని].",
+     "starter_en": "We ask only one thing of the people. [One clear action]."
+    },
+    {
+     "heading_te": "ప్రశ్నలకు ఆహ్వానం",
+     "heading_en": "Questions open",
+     "instruction": "Take one question at a time.",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "ఇప్పుడు మీ ప్రశ్నలు అడగండి. దయచేసి మీ పేరు, మీ సంస్థ పేరు చెప్పి అడగండి.",
+     "starter_en": "Please ask your questions now. Kindly give your name and your organisation first."
+    },
+    {
+     "heading_te": "చివరి మాట",
+     "heading_en": "Last word",
+     "instruction": "After the final question, repeat the core message and stop.",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "చివరిగా ఒక్క మాట. [ప్రధాన సందేశం]. అందరికీ ధన్యవాదాలు.",
+     "starter_en": "One last word. [Core message]. Thank you all."
+    }
+   ]
+  },
+  {
+   "id": "public-speech",
+   "speaker": "leader",
+   "name_te": "బహిరంగ సభ ప్రసంగం",
+   "name_en": "Public meeting speech",
+   "note": "The full speech runs 20 minutes. Parts 4 to 6 carry the party’s three chosen issues; swap in a local issue where it matters more.",
+   "sections": [
+    {
+     "heading_te": "నమస్కారం",
+     "heading_en": "Greeting",
+     "instruction": "Name the place first. Keep the list of names on stage under 30 seconds.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "[ప్రాంతం] ప్రజలందరికీ నమస్కారం. ఇక్కడికి వచ్చిన అక్కచెల్లెమ్మలకు, అన్నదమ్ములకు, పెద్దలకు, యువతకు నా హృదయపూర్వక ధన్యవాదాలు.",
+     "starter_en": "Greetings to all the people of [place]. My heartfelt thanks to the sisters, brothers, elders and young people who have come here."
+    },
+    {
+     "heading_te": "మొదటి కథ",
+     "heading_en": "Opening story",
+     "instruction": "A true local story or a question the crowd can answer.",
+     "minutes": 2.0,
+     "optional": false,
+     "starter_te": "ఇక్కడికి వచ్చే ముందు [పేరు లేదా 'ఒక రైతు']తో మాట్లాడాను. వారు ఒక్క మాట అన్నారు: [నిజంగా అన్న మాట]. ఆ మాట నన్ను ఆలోచింపజేసింది.",
+     "starter_en": "Before coming here I spoke with [name, or “a farmer”]. They said one thing: [their real words]. It made me think."
+    },
+    {
+     "heading_te": "ప్రధాన సందేశం",
+     "heading_en": "Core message",
+     "instruction": "One sentence. Pause. Say it again.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "అందుకే ఈ రోజు మీకు ఒక్క మాట చెప్పడానికి వచ్చాను. [ప్రధాన సందేశం].",
+     "starter_en": "That is why I have come to tell you one thing today. [Core message]."
+    },
+    {
+     "heading_te": "ఉద్యోగాలు, నైపుణ్యాలు",
+     "heading_en": "Jobs and skills",
+     "instruction": "Local fact, its effect on a family, our answer.",
+     "minutes": 3.0,
+     "optional": false,
+     "starter_te": "మన పిల్లలు చదువుకున్నారు. కానీ ఉద్యోగం ఎక్కడ? [ఆధారం] ప్రకారం [వాస్తవం]. మేము చేయబోయేది [పని], [ఎప్పటిలోగా].",
+     "starter_en": "Our children have studied. But where are the jobs? According to [source], [fact]. What we will do is [action], by [date]."
+    },
+    {
+     "heading_te": "రైతులు, నీరు",
+     "heading_en": "Farmers and water",
+     "instruction": "Use the crop and the canal or tank of that area.",
+     "minutes": 3.0,
+     "optional": false,
+     "starter_te": "[పంట] పండించే రైతుకు పెట్టుబడి పెరిగింది, గిట్టుబాటు ధర మాత్రం [వాస్తవం]. నీరు [స్థానిక పరిస్థితి]. దీనికి మా పరిష్కారం [పరిష్కారం].",
+     "starter_en": "For the farmer growing [crop], costs have risen, but the price is [fact]. Water is [local situation]. Our solution is [solution]."
+    },
+    {
+     "heading_te": "అవినీతి లేని పాలన",
+     "heading_en": "Clean government",
+     "instruction": "Pick one service people know: a certificate, a land record, a pension.",
+     "minutes": 3.0,
+     "optional": false,
+     "starter_te": "[సేవ] కోసం ఎన్నిసార్లు తిరగాలి? అది మీ హక్కు, ఎవరి దయ కాదు. [ఆ సేవ] [రోజుల సంఖ్య] రోజుల్లో అందేలా చేస్తాం.",
+     "starter_en": "How many times must you go around for [service]? It is your right, not anyone’s favour. We will see that [service] reaches you in [number] days."
+    },
+    {
+     "heading_te": "మూడు హామీలు",
+     "heading_en": "Three commitments",
+     "instruction": "Count them on your fingers. Only what the party has approved.",
+     "minutes": 3.0,
+     "optional": false,
+     "starter_te": "మేము మూడు మాటలు ఇస్తున్నాం. ఒకటి, [మాట]. రెండు, [మాట]. మూడు, [మాట]. ఇవి చేయకపోతే మమ్మల్ని నిలదీయండి.",
+     "starter_en": "We give three commitments. One, [commitment]. Two, [commitment]. Three, [commitment]. If we do not do them, hold us to account."
+    },
+    {
+     "heading_te": "మా రాజకీయ విధానం",
+     "heading_en": "Our kind of politics",
+     "instruction": "Respect for other leaders, no personal attacks.",
+     "minutes": 1.5,
+     "optional": false,
+     "starter_te": "మేము విధానాలను విమర్శిస్తాం, వ్యక్తులను కాదు. ఎవరి కుటుంబాన్నీ రాజకీయాల్లోకి లాగం. పని చేసి మీ నమ్మకం సంపాదిస్తాం.",
+     "starter_en": "We criticise policies, not people. We will not drag anyone’s family into politics. We will earn your trust by working."
+    },
+    {
+     "heading_te": "ఆహ్వానం",
+     "heading_en": "Invitation",
+     "instruction": "Invite everyone openly. Do not list posts.",
+     "minutes": 1.5,
+     "optional": false,
+     "starter_te": "ప్రజల కోసం పని చేయాలనుకునే ప్రతి ఒక్కరికీ మా ఆహ్వానం. గ్రామ స్థాయి నుంచి ఈ మార్పు మొదలుపెడదాం. ప్రజా విశ్వాస్‌లో చేరండి.",
+     "starter_en": "We invite everyone who wants to work for the people. Let us begin this change from the village level. Join Praja Vishwas."
+    },
+    {
+     "heading_te": "ముగింపు",
+     "heading_en": "Close",
+     "instruction": "Return to the opening story, then the core message.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "మొదట చెప్పిన ఆ మాట గుర్తుందా? [అదే మాట]. దానికి మన సమాధానం [ప్రధాన సందేశం]. జై హింద్.",
+     "starter_en": "Do you remember the words I began with? [Same words]. Our answer is [core message]. Jai Hind."
+    }
+   ]
+  },
+  {
+   "id": "party-launch",
+   "speaker": "leader",
+   "name_te": "పార్టీ ఆవిర్భావ ప్రసంగం",
+   "name_en": "Party launch address",
+   "note": "",
+   "sections": [
+    {
+     "heading_te": "నమస్కారం",
+     "heading_en": "Greeting",
+     "instruction": "The people first, then the guests.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "ఈ రోజు మాతో ఉన్న ప్రజలందరికీ నమస్కారం.",
+     "starter_en": "Greetings to all the people who are with us today."
+    },
+    {
+     "heading_te": "మేము ఎవరు",
+     "heading_en": "Who we are",
+     "instruction": "Answer it in the first line.",
+     "minutes": 2.0,
+     "optional": false,
+     "starter_te": "మేము ఎవరు? నిజాయితీగా పని చేసే పాలన కోసం కలిసిన సాధారణ ప్రజలం.",
+     "starter_en": "Who are we? Ordinary people who have come together for government that works honestly."
+    },
+    {
+     "heading_te": "ఎందుకు మొదలుపెట్టాం",
+     "heading_en": "Why we began",
+     "instruction": "One true experience that led to this day.",
+     "minutes": 3.0,
+     "optional": false,
+     "starter_te": "ఈ ఆలోచన [ఎప్పుడు, ఎక్కడ] మొదలైంది. [నిజమైన అనుభవం].",
+     "starter_en": "This idea began [when, where]. [True experience]."
+    },
+    {
+     "heading_te": "మా లక్ష్యాలు",
+     "heading_en": "What we stand for",
+     "instruction": "Jobs and skills, farmers and water, clean government. One line each.",
+     "minutes": 4.0,
+     "optional": false,
+     "starter_te": "మా ముందున్న పనులు మూడు. ఉద్యోగాలు, నైపుణ్యాలు. రైతులు, నీరు. అవినీతి లేని పాలన.",
+     "starter_en": "Three tasks are before us. Jobs and skills. Farmers and water. Government without corruption."
+    },
+    {
+     "heading_te": "మేము ఎలా పని చేస్తాం",
+     "heading_en": "How we will work",
+     "instruction": "Open accounts, elected posts, respect for others.",
+     "minutes": 3.0,
+     "optional": false,
+     "starter_te": "ప్రతి రూపాయి లెక్క ప్రజల ముందు ఉంచుతాం. పార్టీ పదవులకు సభ్యులే ఎన్నుకుంటారు.",
+     "starter_en": "We will place the account of every rupee before the people. Members will elect the party’s office-bearers."
+    },
+    {
+     "heading_te": "ఆహ్వానం",
+     "heading_en": "Invitation",
+     "instruction": "Open to everyone.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "ఈ ప్రయాణం మనందరిదీ. ఈ రోజే ప్రజా విశ్వాస్‌లో చేరండి.",
+     "starter_en": "This journey belongs to all of us. Join Praja Vishwas today."
+    }
+   ]
+  },
+  {
+   "id": "workers-meeting",
+   "speaker": "leader",
+   "name_te": "కార్యకర్తల సమావేశం",
+   "name_en": "Party workers' meeting",
+   "note": "",
+   "sections": [
+    {
+     "heading_te": "అభినందనలు",
+     "heading_en": "Thanks",
+     "instruction": "Name real work done, by real people.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "[పేరు], [పేరు] గత నెలలో [చేసిన పని] చేశారు. వారికి మనందరి తరఫున అభినందనలు.",
+     "starter_en": "[Name] and [name] did [work] last month. Congratulations from all of us."
+    },
+    {
+     "heading_te": "మనం ఎక్కడ ఉన్నాం",
+     "heading_en": "Where we stand",
+     "instruction": "Honest numbers, good and bad.",
+     "minutes": 2.0,
+     "optional": false,
+     "starter_te": "మనం [లక్ష్యం] అనుకున్నాం, [జరిగినది] సాధించాం. ఇంకా [మిగిలినది] ఉంది.",
+     "starter_en": "We aimed for [target] and reached [result]. [Remaining] is still to be done."
+    },
+    {
+     "heading_te": "వినడం",
+     "heading_en": "Listen",
+     "instruction": "Take three questions before giving any task.",
+     "minutes": 5.0,
+     "optional": false,
+     "starter_te": "ముందు మీ మాట వింటాను. క్షేత్ర స్థాయిలో మీకు ఎదురవుతున్న ఇబ్బందులు చెప్పండి.",
+     "starter_en": "I will listen to you first. Tell me the difficulties you face on the ground."
+    },
+    {
+     "heading_te": "చేయాల్సిన పని",
+     "heading_en": "The task",
+     "instruction": "One task, one date, one person in charge at each level.",
+     "minutes": 3.0,
+     "optional": false,
+     "starter_te": "రాబోయే [రోజులు] రోజుల్లో మన పని ఒక్కటే. [పని]. దీనికి బాధ్యులు [పేరు].",
+     "starter_en": "For the next [number] days we have one task. [Task]. [Name] is in charge."
+    },
+    {
+     "heading_te": "ముగింపు",
+     "heading_en": "Close",
+     "instruction": "Respect for workers.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "కార్యకర్తలే ఈ పార్టీ బలం. మీ కష్టానికి గుర్తింపు తప్పకుండా ఉంటుంది.",
+     "starter_en": "Workers are the strength of this party. Your effort will be recognised."
+    }
+   ]
+  },
+  {
+   "id": "welcome-leaders",
+   "speaker": "leader",
+   "name_te": "కొత్త నాయకులకు స్వాగతం",
+   "name_en": "Welcoming new leaders",
+   "note": "",
+   "sections": [
+    {
+     "heading_te": "స్వాగతం",
+     "heading_en": "Welcome",
+     "instruction": "Name and public work of each person.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "[పేరు] గారికి ప్రజా విశ్వాస్ పార్టీలోకి హృదయపూర్వక స్వాగతం. వారు [ప్రజల కోసం చేసిన పని].",
+     "starter_en": "A warm welcome to [name] into Praja Vishwas Party. They have [public work]."
+    },
+    {
+     "heading_te": "మనల్ని కలిపింది",
+     "heading_en": "What we share",
+     "instruction": "The value that brought them. No word against their old party.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "మనల్ని కలిపింది ఒక్కటే, ప్రజలకు నిజాయితీగా పని చేయాలనే సంకల్పం.",
+     "starter_en": "One thing has brought us together: the resolve to work honestly for the people."
+    },
+    {
+     "heading_te": "అందరికీ ఒకే నియమం",
+     "heading_en": "Fair process",
+     "instruction": "Promise no post on stage.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "బాధ్యతలను సామర్థ్యం, అనుభవం చూసి పార్టీ అప్పగిస్తుంది. ఇది అందరికీ ఒకే నియమం.",
+     "starter_en": "The party gives responsibilities by ability and experience. The rule is the same for all."
+    },
+    {
+     "heading_te": "వారి మాటలు",
+     "heading_en": "Their words",
+     "instruction": "Hand over the microphone.",
+     "minutes": 3.0,
+     "optional": false,
+     "starter_te": "ఇప్పుడు [పేరు] గారిని మాట్లాడవలసిందిగా కోరుతున్నాను.",
+     "starter_en": "I now request [name] to speak."
+    }
+   ]
+  },
+  {
+   "id": "village-meeting",
+   "speaker": "leader",
+   "name_te": "ప్రజలతో ముఖాముఖి",
+   "name_en": "Village or town meeting with questions",
+   "note": "",
+   "sections": [
+    {
+     "heading_te": "ప్రారంభం",
+     "heading_en": "Open",
+     "instruction": "Come down from the stage.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "ఈ రోజు నేను ప్రసంగించడానికి రాలేదు. మీ సమస్యలు వినడానికి వచ్చాను.",
+     "starter_en": "I have not come to give a speech today. I have come to hear your problems."
+    },
+    {
+     "heading_te": "వినడం",
+     "heading_en": "Listen",
+     "instruction": "A helper writes each problem, with name and phone if they agree.",
+     "minutes": 20.0,
+     "optional": false,
+     "starter_te": "మీ సమస్య చెప్పండి. మా వాళ్లు రాసుకుంటున్నారు.",
+     "starter_en": "Please tell us your problem. Our team is writing it down."
+    },
+    {
+     "heading_te": "తిరిగి చెప్పడం",
+     "heading_en": "Repeat it back",
+     "instruction": "",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "మీరు చెప్పింది ఇదీ, [సమస్య]. నేను సరిగ్గానే అర్థం చేసుకున్నానా?",
+     "starter_en": "You said this: [problem]. Have I understood it correctly?"
+    },
+    {
+     "heading_te": "నిజాయితీ సమాధానం",
+     "heading_en": "Honest answer",
+     "instruction": "Can do, cannot do, or will find out.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "ఇది మేము చేయగలం, [తేదీ]లోగా. / ఇది మా చేతిలో లేదు, కానీ [అధికారి] దృష్టికి తీసుకెళ్తాం.",
+     "starter_en": "We can do this by [date]. / This is not in our hands, but we will take it to [officer]."
+    },
+    {
+     "heading_te": "ముగింపు",
+     "heading_en": "Close",
+     "instruction": "Date of the next visit or report.",
+     "minutes": 2.0,
+     "optional": false,
+     "starter_te": "[తేదీ]న ఈ సమస్యలపై ఏం జరిగిందో మళ్లీ వచ్చి చెబుతాం.",
+     "starter_en": "On [date] we will come back and tell you what happened on each problem."
+    }
+   ]
+  },
+  {
+   "id": "interview",
+   "speaker": "leader",
+   "name_te": "టీవీ లేదా పత్రిక ఇంటర్వ్యూ",
+   "name_en": "Television or newspaper interview",
+   "note": "",
+   "sections": [
+    {
+     "heading_te": "మొదటి సమాధానం",
+     "heading_en": "First answer",
+     "instruction": "The core message, whatever the first question is.",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "మీ ప్రశ్నకు సమాధానం ఇది. [నేరుగా సమాధానం]. ముఖ్యమైన విషయం ఏమిటంటే [ప్రధాన సందేశం].",
+     "starter_en": "The answer to your question is this. [Direct answer]. What matters most is [core message]."
+    },
+    {
+     "heading_te": "వ్యక్తిగత ప్రశ్న",
+     "heading_en": "Personal question",
+     "instruction": "One true story, then back to the public issue.",
+     "minutes": 0.75,
+     "optional": false,
+     "starter_te": "నా జీవితంలో [నిజమైన సంఘటన]. అది నాకు [నేర్పిన విషయం] నేర్పింది.",
+     "starter_en": "In my life, [true event]. It taught me [lesson]."
+    },
+    {
+     "heading_te": "రెచ్చగొట్టే ప్రశ్న",
+     "heading_en": "Provocative question",
+     "instruction": "Stay calm. Do not repeat the hostile words.",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "మీ ప్రశ్నను గౌరవిస్తాను. వాస్తవం మాత్రం ఇది, [వాస్తవం].",
+     "starter_en": "I respect your question. But the fact is this: [fact]."
+    },
+    {
+     "heading_te": "చివరి ప్రశ్న",
+     "heading_en": "Last question",
+     "instruction": "Speak to the viewer.",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "చూస్తున్న ప్రజలకు ఒక్క మాట. [ప్రధాన సందేశం].",
+     "starter_en": "One word to the people watching. [Core message]."
+    }
+   ]
+  },
+  {
+   "id": "video-message",
+   "speaker": "leader",
+   "name_te": "ప్రజలకు వీడియో సందేశం",
+   "name_en": "Video message to the public",
+   "note": "One flowing take of 60 seconds, with no long pauses and no list of groups.",
+   "sections": [
+    {
+     "heading_te": "మొదటి వాక్యం",
+     "heading_en": "First line",
+     "instruction": "Answers the title of the video.",
+     "minutes": 0.08,
+     "optional": false,
+     "starter_te": "[శీర్షిక ప్రశ్నకు నేరుగా సమాధానం].",
+     "starter_en": "[Direct answer to the question in the title]."
+    },
+    {
+     "heading_te": "అసలు విషయం",
+     "heading_en": "The matter",
+     "instruction": "One fact and what it means.",
+     "minutes": 0.42,
+     "optional": false,
+     "starter_te": "[ఆధారం] ప్రకారం [వాస్తవం]. అంటే [సామాన్యుడికి అర్థం].",
+     "starter_en": "According to [source], [fact]. That means [meaning for an ordinary person]."
+    },
+    {
+     "heading_te": "మా సమాధానం",
+     "heading_en": "Our answer",
+     "instruction": "",
+     "minutes": 0.33,
+     "optional": false,
+     "starter_te": "దీనికోసం మేము [పని] చేస్తున్నాం.",
+     "starter_en": "For this, we are doing [work]."
+    },
+    {
+     "heading_te": "చివరి వాక్యం",
+     "heading_en": "Last line",
+     "instruction": "Ask them to join, not to follow or share.",
+     "minutes": 0.17,
+     "optional": false,
+     "starter_te": "మీరూ ఈ మార్పులో భాగం కండి. ప్రజా విశ్వాస్‌లో చేరండి.",
+     "starter_en": "Be part of this change. Join Praja Vishwas."
+    }
+   ]
+  },
+  {
+   "id": "crisis",
+   "speaker": "leader",
+   "name_te": "అత్యవసర ప్రకటన",
+   "name_en": "Crisis statement",
+   "note": "Speak within a few hours, for two minutes at most. Say only what is confirmed.",
+   "sections": [
+    {
+     "heading_te": "ముందు ప్రజలు",
+     "heading_en": "People first",
+     "instruction": "",
+     "minutes": 0.33,
+     "optional": false,
+     "starter_te": "[సంఘటన]లో ఇబ్బంది పడిన వారందరి గురించి మేము బాధపడుతున్నాం.",
+     "starter_en": "Our thoughts are with everyone affected by [event]."
+    },
+    {
+     "heading_te": "మాకు తెలిసినది",
+     "heading_en": "What we know",
+     "instruction": "Confirmed facts, with the time.",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "[సమయం] నాటికి మాకు తెలిసిన వాస్తవాలు ఇవి. [వాస్తవాలు]. మిగతా వివరాలు నిర్ధారించుకుంటున్నాం.",
+     "starter_en": "These are the facts known to us as of [time]. [Facts]. We are confirming the rest."
+    },
+    {
+     "heading_te": "మేము చేస్తున్నది",
+     "heading_en": "What we are doing",
+     "instruction": "",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "మా బృందం [స్థలం]లో [సహాయం] చేస్తోంది.",
+     "starter_en": "Our team is at [place], giving [help]."
+    },
+    {
+     "heading_te": "తప్పు మాదైతే",
+     "heading_en": "If we were at fault",
+     "instruction": "Say sorry plainly, with no “but”.",
+     "minutes": 0.33,
+     "optional": false,
+     "starter_te": "ఇది మా తప్పు. క్షమించండి. ఇది మళ్లీ జరగకుండా [చర్య] తీసుకుంటున్నాం.",
+     "starter_en": "This was our mistake. We are sorry. We are taking [step] so that it does not happen again."
+    },
+    {
+     "heading_te": "తదుపరి సమాచారం",
+     "heading_en": "Next update",
+     "instruction": "",
+     "minutes": 0.17,
+     "optional": false,
+     "starter_te": "తదుపరి సమాచారం [సమయం]కి ఇస్తాం. పుకార్లను నమ్మవద్దు.",
+     "starter_en": "We will give the next update at [time]. Please do not believe rumours."
+    }
+   ]
+  },
+  {
+   "id": "condolence",
+   "speaker": "leader",
+   "name_te": "సంతాప సందేశం",
+   "name_en": "Condolence message",
+   "note": "No party message, no invitation, no blame. Get the family’s consent before naming anyone who is not a public figure.",
+   "sections": [
+    {
+     "heading_te": "తీరని లోటు",
+     "heading_en": "The loss",
+     "instruction": "",
+     "minutes": 0.25,
+     "optional": false,
+     "starter_te": "[పేరు] గారి మరణం మమ్మల్ని ఎంతో బాధించింది.",
+     "starter_en": "We are deeply saddened by the passing of [name]."
+    },
+    {
+     "heading_te": "వారి జీవితం",
+     "heading_en": "Their life",
+     "instruction": "One true, specific thing.",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "వారు [చేసిన సేవ]. ప్రజలు వారిని ఎప్పటికీ గుర్తుంచుకుంటారు.",
+     "starter_en": "They [service]. People will always remember them."
+    },
+    {
+     "heading_te": "కుటుంబానికి సానుభూతి",
+     "heading_en": "The family",
+     "instruction": "",
+     "minutes": 0.25,
+     "optional": false,
+     "starter_te": "వారి కుటుంబ సభ్యులకు మా ప్రగాఢ సానుభూతి.",
+     "starter_en": "Our deepest condolences to the family."
+    }
+   ]
+  },
+  {
+   "id": "greeting",
+   "speaker": "leader",
+   "name_te": "పండుగ లేదా జాతీయ దినోత్సవ శుభాకాంక్షలు",
+   "name_en": "Festival or national day greeting",
+   "note": "",
+   "sections": [
+    {
+     "heading_te": "శుభాకాంక్షలు",
+     "heading_en": "Greeting",
+     "instruction": "",
+     "minutes": 0.17,
+     "optional": false,
+     "starter_te": "ప్రజలందరికీ [పండుగ] శుభాకాంక్షలు.",
+     "starter_en": "[Festival] greetings to all the people."
+    },
+    {
+     "heading_te": "దాని అర్థం",
+     "heading_en": "Its meaning",
+     "instruction": "A value everyone shares.",
+     "minutes": 0.33,
+     "optional": false,
+     "starter_te": "ఈ పండుగ మనకు [విలువ] గుర్తు చేస్తుంది.",
+     "starter_en": "This festival reminds us of [value]."
+    },
+    {
+     "heading_te": "ఆకాంక్ష",
+     "heading_en": "Wish",
+     "instruction": "No vote appeal on a religious occasion.",
+     "minutes": 0.17,
+     "optional": false,
+     "starter_te": "మీ ఇంట్లో అందరూ ఆరోగ్యంగా, సంతోషంగా ఉండాలని కోరుకుంటున్నాం.",
+     "starter_en": "We wish everyone in your home health and happiness."
+    }
+   ]
+  },
+  {
+   "id": "election-result",
+   "speaker": "leader",
+   "name_te": "ఎన్నికల ఫలితాలపై ప్రకటన",
+   "name_en": "Election result statement",
+   "note": "",
+   "sections": [
+    {
+     "heading_te": "ధన్యవాదాలు",
+     "heading_en": "Thanks",
+     "instruction": "Voters, workers, election staff.",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "ఓటు వేసిన ప్రతి ఒక్కరికీ, ఎన్నికల సిబ్బందికీ, మా కార్యకర్తలకూ ధన్యవాదాలు.",
+     "starter_en": "Thank you to everyone who voted, to the election staff and to our workers."
+    },
+    {
+     "heading_te": "గెలిస్తే",
+     "heading_en": "If we won",
+     "instruction": "First task and date. No pride.",
+     "minutes": 0.75,
+     "optional": false,
+     "starter_te": "ఇది ప్రజల గెలుపు. మా మొదటి పని [పని], [తేదీ]న మొదలవుతుంది.",
+     "starter_en": "This is the people’s victory. Our first task, [task], begins on [date]."
+    },
+    {
+     "heading_te": "ఓడితే",
+     "heading_en": "If we lost",
+     "instruction": "Accept, congratulate, continue.",
+     "minutes": 0.75,
+     "optional": false,
+     "starter_te": "ప్రజల తీర్పును గౌరవిస్తున్నాం. గెలిచిన [పేరు] గారికి అభినందనలు. ప్రజల కోసం మా పని కొనసాగుతుంది.",
+     "starter_en": "We respect the people’s verdict. Congratulations to [winner]. Our work for the people will continue."
+    }
+   ]
+  },
+  {
+   "id": "other",
+   "speaker": "leader",
+   "name_te": "ఇతర సందర్భం",
+   "name_en": "Any other occasion",
+   "note": "",
+   "sections": [
+    {
+     "heading_te": "నమస్కారం",
+     "heading_en": "Greeting",
+     "instruction": "",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "అందరికీ నమస్కారం.",
+     "starter_en": "Greetings to all."
+    },
+    {
+     "heading_te": "ప్రధాన సందేశం",
+     "heading_en": "Core message",
+     "instruction": "",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "ఈ రోజు చెప్పదలచుకున్నది ఒక్కటే. [ప్రధాన సందేశం].",
+     "starter_en": "We have one thing to say today. [Core message]."
+    },
+    {
+     "heading_te": "వాస్తవం, ఆధారం",
+     "heading_en": "Fact and source",
+     "instruction": "",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "[ఆధారం] ప్రకారం [వాస్తవం].",
+     "starter_en": "According to [source], [fact]."
+    },
+    {
+     "heading_te": "ప్రజలకు దాని అర్థం",
+     "heading_en": "What it means for people",
+     "instruction": "",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "అంటే [సామాన్యుడికి అర్థం].",
+     "starter_en": "That means [meaning for an ordinary person]."
+    },
+    {
+     "heading_te": "మేము ఏం చేస్తాం",
+     "heading_en": "What we will do",
+     "instruction": "",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "మేము [పని], [ఎప్పటిలోగా] చేస్తాం.",
+     "starter_en": "We will do [action] by [date]."
+    },
+    {
+     "heading_te": "విన్నపం, ధన్యవాదాలు",
+     "heading_en": "Request and thanks",
+     "instruction": "",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "మేము కోరేది [పని]. ధన్యవాదాలు.",
+     "starter_en": "We ask you to [action]. Thank you."
+    }
+   ]
+  },
+  {
+   "id": "spokes-press-meet",
+   "speaker": "spokesperson",
+   "name_te": "అధికార ప్రతినిధి ప్రెస్ మీట్",
+   "name_en": "Spokesperson press meet",
+   "note": "Five minutes of statement, then ten minutes of questions.",
+   "sections": [
+    {
+     "heading_te": "నమస్కారం",
+     "heading_en": "Greeting",
+     "instruction": "Say whom you speak for.",
+     "minutes": 0.25,
+     "optional": false,
+     "starter_te": "మీడియా మిత్రులకు నమస్కారం. నేను [పేరు], ప్రజా విశ్వాస్ పార్టీ [రాష్ట్ర / జిల్లా / విభాగం] అధికార ప్రతినిధిని.",
+     "starter_en": "Greetings to our friends in the media. I am [name], [state / district / wing] spokesperson of Praja Vishwas Party."
+    },
+    {
+     "heading_te": "పార్టీ వాక్యం",
+     "heading_en": "The party’s line",
+     "instruction": "The headline, in one sentence.",
+     "minutes": 0.75,
+     "optional": false,
+     "starter_te": "[అంశం]పై మా పార్టీ అభిప్రాయం స్పష్టం. [పార్టీ ఆమోదించిన వాక్యం].",
+     "starter_en": "On [topic], our party’s view is clear. [The approved sentence]."
+    },
+    {
+     "heading_te": "ఏం జరిగింది",
+     "heading_en": "What happened",
+     "instruction": "Facts only, no adjectives.",
+     "minutes": 0.75,
+     "optional": false,
+     "starter_te": "[తేదీ]న [ఏం జరిగింది]. [ఆధారం] ప్రకారం [వాస్తవం].",
+     "starter_en": "On [date], [what happened]. According to [source], [fact]."
+    },
+    {
+     "heading_te": "ఎవరికి నష్టం",
+     "heading_en": "Who is affected",
+     "instruction": "One true example.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "దీని వల్ల [ఎవరు] నష్టపోతున్నారు. ఉదాహరణకు [ప్రాంతం]లో [నిజమైన ఉదాహరణ].",
+     "starter_en": "Because of this, [who] are losing. For example, in [place], [true example]."
+    },
+    {
+     "heading_te": "మా ప్రశ్నలు",
+     "heading_en": "Our questions",
+     "instruction": "At most three, to the office, not the person.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "[శాఖ / ప్రభుత్వం]ను మేము అడిగేది ఇది. ఒకటి, [ప్రశ్న]. రెండు, [ప్రశ్న].",
+     "starter_en": "This is what we ask [the department / the government]. One, [question]. Two, [question]."
+    },
+    {
+     "heading_te": "మా పరిష్కారం",
+     "heading_en": "Our solution",
+     "instruction": "Never end on the complaint.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "దీనికి మా పరిష్కారం [పరిష్కారం]. ఇది [ఎలా] సాధ్యమవుతుంది.",
+     "starter_en": "Our solution is [solution]. It can be done by [how]."
+    },
+    {
+     "heading_te": "ముగింపు",
+     "heading_en": "Close",
+     "instruction": "Repeat the line, then open questions.",
+     "minutes": 0.25,
+     "optional": false,
+     "starter_te": "మరోసారి చెబుతున్నాను, [పార్టీ వాక్యం]. ఇప్పుడు మీ ప్రశ్నలు అడగండి.",
+     "starter_en": "I repeat, [the party’s line]. Please ask your questions now."
+    }
+   ]
+  },
+  {
+   "id": "press-statement",
+   "speaker": "spokesperson",
+   "name_te": "పత్రికా ప్రకటన",
+   "name_en": "Written press statement",
+   "note": "One page on the letterhead, sent within two hours of the event.",
+   "sections": [
+    {
+     "heading_te": "శీర్షిక",
+     "heading_en": "Heading",
+     "instruction": "Under 10 words, with a verb.",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "[ఎవరు] [ఏం చేయాలి]: ప్రజా విశ్వాస్ పార్టీ",
+     "starter_en": "[Who] must [do what]: Praja Vishwas Party"
+    },
+    {
+     "heading_te": "ప్రాంతం, తేదీ",
+     "heading_en": "Place and date",
+     "instruction": "",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "[ప్రాంతం], [తేదీ]",
+     "starter_en": "[Place], [date]"
+    },
+    {
+     "heading_te": "మొదటి పేరా",
+     "heading_en": "First paragraph",
+     "instruction": "The whole news in two sentences.",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "[అంశం]పై [చర్య] తీసుకోవాలని ప్రజా విశ్వాస్ పార్టీ [పదవి] [పేరు] కోరారు.",
+     "starter_en": "[Name], [post] of Praja Vishwas Party, has asked for [action] on [topic]."
+    },
+    {
+     "heading_te": "వాస్తవం",
+     "heading_en": "Fact",
+     "instruction": "With its source.",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "[ఆధారం] ప్రకారం [వాస్తవం].",
+     "starter_en": "According to [source], [fact]."
+    },
+    {
+     "heading_te": "వ్యాఖ్య",
+     "heading_en": "Quote",
+     "instruction": "Two spoken sentences.",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "“[రెండు వాక్యాల మాట],” అని [పేరు] అన్నారు.",
+     "starter_en": "“[Two-sentence quote],” said [name]."
+    },
+    {
+     "heading_te": "పరిష్కారం",
+     "heading_en": "Solution",
+     "instruction": "",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "[పార్టీ ప్రతిపాదించే పరిష్కారం].",
+     "starter_en": "[The solution the party puts forward]."
+    },
+    {
+     "heading_te": "సంప్రదింపులు",
+     "heading_en": "Contact",
+     "instruction": "",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "మీడియా సంప్రదింపులు: [పేరు], [ఫోన్].",
+     "starter_en": "Media contact: [name], [phone]."
+    }
+   ]
+  },
+  {
+   "id": "tv-debate",
+   "speaker": "spokesperson",
+   "name_te": "టీవీ చర్చ",
+   "name_en": "TV debate",
+   "note": "You may get only three turns, so say the party’s line in every one of them.",
+   "sections": [
+    {
+     "heading_te": "ప్రారంభం",
+     "heading_en": "Opening",
+     "instruction": "Line, fact, solution.",
+     "minutes": 0.75,
+     "optional": false,
+     "starter_te": "[అంశం]పై మా అభిప్రాయం ఇది: [పార్టీ వాక్యం]. ఎందుకంటే [ఆధారం] ప్రకారం [వాస్తవం]. దీనికి పరిష్కారం [పరిష్కారం].",
+     "starter_en": "On [topic], our view is this: [the party’s line]. Because, according to [source], [fact]. The solution is [solution]."
+    },
+    {
+     "heading_te": "ప్రత్యర్థికి సమాధానం",
+     "heading_en": "Reply to an opponent",
+     "instruction": "Agree where they are right, then correct.",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "[పేరు] గారు చెప్పిన దాంట్లో [నిజమైన భాగం] నిజమే. కానీ [మిగతా వాస్తవం] కూడా ప్రజలకు తెలియాలి.",
+     "starter_en": "[Name] is right about [true part]. But people should also know [the remaining fact]."
+    },
+    {
+     "heading_te": "చర్చను అసలు విషయానికి తేవడం",
+     "heading_en": "Bring it back",
+     "instruction": "When the debate leaves the topic.",
+     "minutes": 0.25,
+     "optional": false,
+     "starter_te": "ఆ చర్చ తర్వాత చేద్దాం. ప్రజల ప్రశ్న ఒక్కటే, [అసలు ప్రశ్న].",
+     "starter_en": "Let us discuss that later. The people have one question: [the real question]."
+    },
+    {
+     "heading_te": "మధ్యలో అడ్డుకుంటే",
+     "heading_en": "When interrupted",
+     "instruction": "Lower your voice, do not raise it.",
+     "minutes": 0.17,
+     "optional": false,
+     "starter_te": "మీరు మాట్లాడినప్పుడు నేను విన్నాను. నాకు ముప్పై సెకన్లు ఇవ్వండి.",
+     "starter_en": "I listened when you spoke. Please give me thirty seconds."
+    },
+    {
+     "heading_te": "అవమానిస్తే",
+     "heading_en": "When insulted",
+     "instruction": "No reply in kind.",
+     "minutes": 0.17,
+     "optional": false,
+     "starter_te": "వ్యక్తిగత మాటలకు నేను సమాధానం ఇవ్వను. విషయం గురించి మాట్లాడదాం.",
+     "starter_en": "I will not answer personal remarks. Let us talk about the issue."
+    },
+    {
+     "heading_te": "ఆధారం అడిగితే",
+     "heading_en": "Asked to prove a figure",
+     "instruction": "",
+     "minutes": 0.25,
+     "optional": false,
+     "starter_te": "ఇది [ఆధారం], [తేదీ] నివేదికలో ఉంది. కాపీ మీకు పంపిస్తాను.",
+     "starter_en": "It is in the [source] report of [date]. I will send you a copy."
+    },
+    {
+     "heading_te": "ముగింపు",
+     "heading_en": "Closing",
+     "instruction": "Speak to the viewer, not the panel.",
+     "minutes": 0.33,
+     "optional": false,
+     "starter_te": "చూస్తున్న ప్రజలకు ఒక్క మాట. [పార్టీ వాక్యం].",
+     "starter_en": "One word to the people watching. [The party’s line]."
+    }
+   ]
+  },
+  {
+   "id": "bytes",
+   "speaker": "spokesperson",
+   "name_te": "చిన్న బైట్లు",
+   "name_en": "Short bytes",
+   "note": "Give the reporter the same byte twice if asked twice. A new sentence becomes a new headline.",
+   "sections": [
+    {
+     "heading_te": "15 సెకన్ల బైట్",
+     "heading_en": "Byte of 15 seconds",
+     "instruction": "Line and demand.",
+     "minutes": 0.25,
+     "optional": false,
+     "starter_te": "[పార్టీ వాక్యం]. వెంటనే [చర్య] తీసుకోవాలి.",
+     "starter_en": "[The party’s line]. [Action] must be taken at once."
+    },
+    {
+     "heading_te": "30 సెకన్ల బైట్",
+     "heading_en": "Byte of 30 seconds",
+     "instruction": "Line, fact, demand.",
+     "minutes": 0.5,
+     "optional": false,
+     "starter_te": "[పార్టీ వాక్యం]. [ఆధారం] ప్రకారం [వాస్తవం]. అందుకే [చర్య] తీసుకోవాలని కోరుతున్నాం.",
+     "starter_en": "[The party’s line]. According to [source], [fact]. That is why we ask for [action]."
+    },
+    {
+     "heading_te": "60 సెకన్ల బైట్",
+     "heading_en": "Byte of 60 seconds",
+     "instruction": "Line, fact, person, solution, line again.",
+     "minutes": 1.0,
+     "optional": false,
+     "starter_te": "[పార్టీ వాక్యం]. [ఆధారం] ప్రకారం [వాస్తవం]. దీని వల్ల [ఎవరు] ఇబ్బంది పడుతున్నారు. దీనికి పరిష్కారం [పరిష్కారం]. అందుకే చెబుతున్నాం, [పార్టీ వాక్యం].",
+     "starter_en": "[The party’s line]. According to [source], [fact]. Because of this, [who] are in difficulty. The solution is [solution]. That is why we say, [the party’s line]."
+    }
+   ]
+  },
+  {
+   "id": "corrections",
+   "speaker": "spokesperson",
+   "name_te": "సవరణలు, తప్పుడు ప్రచారానికి సమాధానం",
+   "name_en": "Corrections and false claims",
+   "note": "Correct your own mistake the same day, before someone else does.",
+   "sections": [
+    {
+     "heading_te": "మా పొరపాటు",
+     "heading_en": "Our mistake",
+     "instruction": "What was wrong, what is right, sorry.",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "[తేదీ]న నేను [తప్పు వివరం] అని చెప్పాను. అది తప్పు. సరైన వివరం [సరైన వాస్తవం]. పొరపాటుకు క్షమించండి.",
+     "starter_en": "On [date] I said [wrong detail]. That was wrong. The correct detail is [correct fact]. I am sorry for the mistake."
+    },
+    {
+     "heading_te": "మాపై తప్పుడు ప్రచారం",
+     "heading_en": "A false claim about us",
+     "instruction": "Start with the truth, not the rumour.",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "వాస్తవం ఇది: [వాస్తవం]. ప్రచారంలో ఉన్న [వీడియో / ఫొటో / సందేశం] నిజం కాదు. ఆధారాలు మా ఫ్యాక్ట్ చెక్ పేజీలో ఉన్నాయి.",
+     "starter_en": "The truth is this: [fact]. The [video / photo / message] going around is not true. The proof is on our fact check page."
+    },
+    {
+     "heading_te": "నా మాటలు కత్తిరిస్తే",
+     "heading_en": "My words were cut",
+     "instruction": "",
+     "minutes": null,
+     "optional": false,
+     "starter_te": "నా మాటలు పూర్తిగా వినండి. పూర్తి వీడియో [ఎక్కడ] ఉంది. నేను చెప్పింది [అసలు వాక్యం].",
+     "starter_en": "Please hear my words in full. The full video is at [where]. What I said was [the actual sentence]."
+    }
+   ]
+  }
+ ],
+ "approval": [
+  "Every [bracket] filled or removed",
+  "Every figure has a source and date, checked by the fact checker",
+  "Every promise approved by the party",
+  "Every real person quoted has given permission",
+  "Legal checks passed; lawyer approves any charge against a named person",
+  "Registration status stated exactly as it is today",
+  "Read aloud with a timer",
+  "Final approval by the speaker (leader) or the Media and Communications head (spokesperson)"
+ ]
+}

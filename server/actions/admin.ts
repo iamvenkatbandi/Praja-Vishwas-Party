@@ -80,7 +80,7 @@ export async function setMessageStatus(fd: FormData) {
 const teamSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().toLowerCase().email(),
-  role: z.enum(["state_coordinator", "district_coordinator", "verification_officer", "recruitment_panel", "fact_checker"]),
+  role: z.enum(["state_coordinator", "district_coordinator", "verification_officer", "recruitment_panel", "fact_checker", "researcher", "script_writer"]),
   scopeState: z.string().max(10).optional(),
   scopeDistrict: z.string().max(80).optional(),
   password: z.string().min(12),

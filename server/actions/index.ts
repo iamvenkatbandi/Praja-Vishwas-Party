@@ -11,6 +11,8 @@ import * as videos from "./videos";
 import * as skills from "./skills";
 import * as activity from "./activity";
 import * as facts from "./facts";
+import * as research from "./research";
+import * as scripts from "./scripts";
 import * as verification from "./verification";
 import * as photos from "./photos";
 
@@ -74,6 +76,11 @@ export const actions = {
   linkStaffMember: activity.linkStaffMember,
   saveFactCheck: facts.saveFactCheck,
   deleteFactCheck: facts.deleteFactCheck,
+  askResearch: research.askResearch,
+  saveResearch: research.saveResearch,
+  deleteResearch: research.deleteResearch,
+  saveScript: scripts.saveScript,
+  deleteScript: scripts.deleteScript,
 };
 
 export type Actions = typeof actions;

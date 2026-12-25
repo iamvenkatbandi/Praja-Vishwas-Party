@@ -1,6 +1,7 @@
 /* Record shapes shared by the server and the browser. */
 import type { WorkKind } from "@/content/work";
 import type { Media, ReleaseKind, Verdict } from "@/content/factcheck";
+import type { FindingKind, OccasionKey, ResearchArea, ScriptLang, SpeakerKind } from "@/content/scripts";
 
 export type MemberKind = "member" | "founder" | "volunteer";
 export type VerifyStatus = "pending" | "verified" | "needs_info" | "rejected";
@@ -140,7 +141,7 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: "founder" | "state_coordinator" | "district_coordinator" | "verification_officer" | "recruitment_panel" | "fact_checker";
+  role: "founder" | "state_coordinator" | "district_coordinator" | "verification_officer" | "recruitment_panel" | "fact_checker" | "researcher" | "script_writer";
   scopeState?: string;
   scopeDistrict?: string;
   passwordHash: string;
@@ -552,6 +553,93 @@ export interface FactCheck extends FactFields {
   createdBy: string;
   approvedBy?: string;
   publishedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/* ---------- Research Team and script writers ---------- */
+/** asked = wanted by a script writer; working = being researched; review = waiting for approval; ready = may be used in scripts. */
+export type ResearchStatus = "asked" | "working" | "review" | "ready";
+
+/** One thing that was found out, with where it comes from. Scripts use findings one by one. */
+export interface Finding {
+  id: string;
+  kind: FindingKind;
+  text: Bilingual;
+  source: string;
+  url: string;
+  asOf: string; // the period or date it is true for, as written: "2025-26", "March 2026"
+  checked: boolean; // the researcher opened the source and compared it
+}
+
+/** A question the press or opponents may ask, with the answer. */
+export interface LikelyQuestion { q: string; a: string }
+
+export interface ResearchFields {
+  title: string;
+  question: string; // what the party needs to know
+  area: ResearchArea;
+  place: string;
+  due: string; // YYYY-MM-DD or empty
+  summary: Bilingual; // the answer in short
+  findings: Finding[];
+  questions: LikelyQuestion[];
+  notes: string; // for the Research Team only
+}
+
+export interface Research extends ResearchFields {
+  id: string;
+  refNo: string; // RS-00001
+  status: ResearchStatus;
+  askedBy?: string;
+  askedById?: string;
+  scriptId?: string; // the script it was asked for
+  createdBy: string;
+  approvedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A finding as it was when it went into a script, so that a later change in the research is noticed. */
+export interface UsedFinding extends Pick<Finding, "text" | "source" | "url" | "asOf"> {
+  researchId: string;
+  findingId: string;
+  refNo: string;
+}
+
+export interface ScriptSection {
+  id: string;
+  heading: Bilingual;
+  hint: string; // advice to the writer; never printed
+  minutes: number;
+  text: Bilingual;
+  uses: UsedFinding[];
+}
+
+export type ScriptStatus = "draft" | "ready" | "approved";
+
+export interface ScriptFields {
+  title: string;
+  occasion: OccasionKey;
+  speakerKind: SpeakerKind;
+  speaker: string;
+  place: string;
+  audience: string;
+  message: string; // the core message, in one sentence
+  avoid: string; // what the speaker will not talk about
+  date: string; // YYYY-MM-DD or empty
+  lang: ScriptLang;
+  sections: ScriptSection[];
+  questions: LikelyQuestion[];
+  notes: string; // for the team only; never printed
+}
+
+export interface Script extends ScriptFields {
+  id: string;
+  refNo: string; // SC-00001
+  status: ScriptStatus;
+  createdBy: string;
+  approvedBy?: string;
   createdAt: string;
   updatedAt: string;
 }

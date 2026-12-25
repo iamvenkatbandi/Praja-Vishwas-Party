@@ -89,6 +89,9 @@ export const adminViews = {
       skills: currentProfiles(db).filter((p) => p.status === "new" && inScope(u, p)).length,
       vols: db.volunteerApps.filter((a) => a.status === "new" && inScope(u, a)).length,
       facts: can.approveFacts(u) ? db.factChecks.filter((f) => f.status === "ready").length : 0,
+      // Leaders approve; researchers see what they were asked for.
+      research: db.research.filter((r) => (can.approveScripts(u) && r.status === "review") || (can.doResearch(u) && r.status === "asked")).length,
+      scripts: can.approveScripts(u) ? db.scripts.filter((s) => s.status === "ready").length : 0,
       work: can.seeActivity(u) ? waitingFor(u, db).length : 0,
     }));
     const chatUnread = await unreadTotal(u).catch(() => 0);
