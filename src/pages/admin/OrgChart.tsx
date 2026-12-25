@@ -4,7 +4,7 @@ import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import type { ViewData } from "@server/views";
-import { SOCIAL_WING, generalBodyMembers, statusLabels } from "@/lib/org-plan";
+import { generalBodyMembers, socialPage, statusLabels } from "@/lib/org-plan";
 import { unitLabels } from "@/lib/org-labels";
 import { addCommittee } from "@/actions";
 import { Card, PageHead, StatCard, btn, cx, input, primary, secondary } from "./ui";
@@ -19,7 +19,7 @@ export function CommitteeTile({ c, tone = "teal" }: { c: Item; tone?: "teal" | "
   const later = c.status === "planned";
   return (
     <Link
-      href={c.key === SOCIAL_WING && !c.unitId ? "/admin/social-media-wing" : `/admin/organisation/committees/${c.id}`}
+      href={(!c.unitId && socialPage(c)?.href) || `/admin/organisation/committees/${c.id}`}
       className={cx(
         "group block rounded-md border bg-white p-3 transition hover:shadow-sm",
         suggested ? "border-dashed border-gold-500/70 bg-gold-50/60" : tone === "gold" ? "border-gold-400/60 hover:border-gold-500" : "border-line hover:border-teal-600/50",

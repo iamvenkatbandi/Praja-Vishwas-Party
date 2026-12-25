@@ -2,7 +2,7 @@ import { joinOrder } from "@/lib/join-boxes";
 import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee, type UnitType } from "../db";
-import { SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamSeatsFor } from "@/lib/org-plan";
+import { IT_TEAM, SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
 import { states as places } from "@/lib/places";
 import { mayEdit } from "../actions/committees";
 import { letterHeads } from "../actions/letters";
@@ -54,6 +54,9 @@ async function readyVolunteerApps() {
 const FOUNDER_SEAT = "pac-founder-seat";
 const MEDIA_SEATS = "media-seats-2026-12-24";
 const TEAM_SEATS = "team-seats-2026-12-24";
+/** Where a social media team is: the IT Team, the wing itself, or an area. */
+type TeamLevel = UnitType | "main" | "wing";
+const MAIN_ACCOUNTS = "main-accounts-2026-12-25";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -74,7 +77,7 @@ function committeeCard(c: Committee) {
 
 /** The committees and areas, after adding anything the plan has and the live chart does not have yet. */
 async function readyChart(u: AdminUser) {
-  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
+  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
   if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
     all = await tx((db) => {
       if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -129,6 +132,14 @@ async function readyChart(u: AdminUser) {
         const added = addMissing(teamSeatsFor);
         db.settings.chartFixes = [...(db.settings.chartFixes || []), TEAM_SEATS];
         if (added) audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${added} outreach, programmes and presenter seats` });
+      }
+      // Founder's ask, 25 Dec 2026: the main party's accounts belong to the IT Team, not the Social Media Wing.
+      // Their teams move with everybody in them; the wing keeps the team that guides its own volunteers.
+      if (!(db.settings.chartFixes || []).includes(MAIN_ACCOUNTS)) {
+        const moved = db.committees.filter((c) => !c.unitId && c.under === SOCIAL_WING && c.key !== "social-network");
+        for (const c of moved) Object.assign(c, teamOf[IT_TEAM], { updatedAt: now() });
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), MAIN_ACCOUNTS];
+        if (moved.length) audit(db, { actor: u.email, action: "committee.move", target: "Social Media and Technology (IT) Team", detail: `${moved.length} teams from the Social Media Wing` });
       }
       db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
       return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
@@ -553,7 +564,7 @@ export const adminViews = {
     };
   },
 
-  /** The Social Media Wing's organisation map: its lead, and the teams at each level with their seats. */
+  /** The social media teams with their seats: the IT Team's (main party), the wing's own, and one for each area. */
   "admin.socialwing": async () => {
     const u = await requireAdmin();
     if (!can.seeOrg(u)) redirect("/admin");
@@ -566,12 +577,20 @@ export const adminViews = {
       for (let p = byId.get(x.parentId || ""); p; p = byId.get(p.parentId || "")) out.push(p.name);
       return out.join(", ");
     };
-    const wing = committees.find((c) => !c.unitId && c.key === SOCIAL_WING);
+    /** A party-wide body's own committee, then its teams, those for later last. */
+    const teamsIn = (key: string, level: "main" | "wing", own: string) => {
+      const body = committees.find((c) => !c.unitId && c.key === key);
+      const teams = committees
+        .filter((c) => !c.unitId && c.under === key)
+        .sort((a, b) => Number(a.status !== "active") - Number(b.status !== "active") || a.order - b.order);
+      return [...(body ? [body] : []), ...teams].map((c) => ({
+        id: c.id, level: level as TeamLevel, name: c === body ? own : c.name, where: "", purpose: c.purpose,
+        later: c.status === "active" ? undefined : (c.status === "planned" && c.phase) || statusLabels[c.status],
+        seats: c.seats.map(seat), canEdit: mayEdit(u, c),
+      }));
+    };
     const leadCommittee = committees.find((c) => !c.unitId && c.key === "founding-committee");
-    const lead = leadCommittee?.seats.find((x) => x.title === wing?.lead);
-    const mainTeams = committees
-      .filter((c) => !c.unitId && c.under === SOCIAL_WING)
-      .sort((a, b) => Number(a.status !== "active") - Number(b.status !== "active") || a.order - b.order);
+    const lead = leadCommittee?.seats.find((x) => x.title === teamOf[IT_TEAM].lead);
     const inMyArea = committees.flatMap((c) => {
       const unit = c.unitId ? byId.get(c.unitId) : undefined;
       return unit && inScope(u, unit) ? [{ c, unit }] : [];
@@ -579,15 +598,12 @@ export const adminViews = {
     return {
       lead: leadCommittee && lead ? { ...seat(lead), committeeId: leadCommittee.id } : null,
       teams: [
-        ...[...(wing ? [wing] : []), ...mainTeams].map((c) => ({
-          id: c.id, level: "main" as UnitType | "main", name: c === wing ? "Wing committee" : c.name, where: "", purpose: c.purpose,
-          later: c.status === "active" ? undefined : (c.status === "planned" && c.phase) || statusLabels[c.status],
-          seats: c.seats.map(seat), canEdit: mayEdit(u, c),
-        })),
+        ...teamsIn(IT_TEAM, "main", "Department committee"),
+        ...teamsIn(SOCIAL_WING, "wing", "Wing committee"),
         ...inMyArea
           .filter(({ c }) => c.key === SOCIAL_WING)
           .map(({ c, unit }) => ({
-            id: c.id, level: unit.type as UnitType | "main", name: unit.name, where: above(unit), purpose: undefined, later: undefined,
+            id: c.id, level: unit.type as TeamLevel, name: unit.name, where: above(unit), purpose: undefined, later: undefined,
             seats: c.seats.map(seat), canEdit: mayEdit(u, c),
           }))
           .sort((a, b) => a.name.localeCompare(b.name)),

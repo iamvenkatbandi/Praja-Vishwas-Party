@@ -165,13 +165,24 @@ export const partyCommittees: CommitteeTemplate[] = [
 ];
 
 /*
- * The teams inside the Social Media Wing (Founder's ask, 25 Dec 2026). They have their own chart in the control room.
- * The wing's own committee (wing-social) leads them; each team has a Head who reports to the wing's President.
+ * The social media teams (Founder's ask, 25 Dec 2026). They are shown on their own pages, not in the Party Chart.
+ * The Social Media and Technology (IT) Team, a department, runs the main party's accounts with its teams.
+ * The Social Media Wing runs the accounts from state to village.
  */
 export const SOCIAL_WING = "wing-social";
-const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string): CommitteeTemplate => ({
-  key, kind: "wing", group: "Functional", under: SOCIAL_WING, name, purpose, seats, phase,
-  status: phase ? "planned" : "active", lead: "Social Media Wing President", added: "2026-12-25",
+export const IT_TEAM = "it-team";
+/** What a team gets from the body it is in. */
+export const teamOf = {
+  [IT_TEAM]: { kind: "department", group: undefined, under: IT_TEAM, lead: "Social Media and Technology Lead" },
+  [SOCIAL_WING]: { kind: "wing", group: "Functional", under: SOCIAL_WING, lead: "Social Media Wing President" },
+} as const;
+/** The page with the teams of the IT Team or the Social Media Wing; undefined for every other committee. */
+export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
+  c.under === IT_TEAM || (!c.unitId && c.key === IT_TEAM) ? { href: "/admin/it-team", name: "Social Media and Technology (IT) Team" }
+  : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing", name: "Social Media Wing" }
+  : undefined;
+const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
+  key, ...teamOf[body], name, purpose, seats, phase, status: phase ? "planned" : "active", added: "2026-12-25",
 });
 export const socialTeams: CommitteeTemplate[] = [
   socialTeam("social-content", "Content and Scripts Team", "Keeps the daily posting calendar and writes every post, caption and video script in Telugu and English.",
@@ -187,7 +198,7 @@ export const socialTeams: CommitteeTemplate[] = [
   socialTeam("social-listening", "Listening and Reports Team", "Watches what people say about the party, passes false news to the Fact Check Wing, and reports every week which posts worked.",
     ["Head", "Listening member x2", "Reports analyst"], "Phase 2"),
   socialTeam("social-network", "District Volunteers Team", "Finds, trains and guides the social media volunteers and in-charges in every district.",
-    ["Head", "Volunteers coordinator, Andhra Pradesh", "Volunteers coordinator, Telangana", "Volunteer trainer"], "Phase 2"),
+    ["Head", "Volunteers coordinator, Andhra Pradesh", "Volunteers coordinator, Telangana", "Volunteer trainer"], "Phase 2", SOCIAL_WING),
 ];
 partyCommittees.push(...socialTeams);
 

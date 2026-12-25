@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, AtSign, User, Users } from "lucide-react";
-import { mainAccounts, placeCount, platformNames, platformTotal, socialLevels, socialTotals, teamSize, type Platform, type SocialLevel } from "@/lib/social-map";
+import Link from "@/components/Link";
+import { mainAccounts, mainLevel, placeCount, platformNames, platformTotal, socialTotals, teamSize, wingLevels, type Platform, type SocialLevel } from "@/lib/social-map";
 import { Stem } from "./OrgChart";
 import SocialTeams, { type WingData } from "./SocialTeams";
 import { StatCard, cx } from "./ui";
@@ -133,39 +134,50 @@ function LevelCard({ level: l, data }: { level: SocialLevel; data: WingData }) {
   );
 }
 
-/** The wing from top to bottom: the accounts and jobs planned at each level, and the teams added there. */
+/** The main party's accounts, jobs and teams. */
+export const MainParty = ({ data }: { data: WingData }) => <LevelCard level={mainLevel} data={data} />;
+
+/** The wing from top to bottom: its own teams, then the accounts, jobs and teams of each level. */
 export default function SocialMap({ data }: { data: WingData }) {
-  const volunteers = socialTotals(socialLevels.filter((l) => l.runBy === "volunteers"));
-  const supporters = socialTotals(socialLevels.filter((l) => l.runBy === "supporters"));
+  const volunteers = socialTotals(wingLevels.filter((l) => l.runBy === "volunteers"));
+  const supporters = socialTotals(wingLevels.filter((l) => l.runBy === "supporters"));
   return (
     <>
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
-        <StatCard label="Run by party volunteers" value={count(volunteers.accounts, "account")} hint={`${num(volunteers.people)} people: main party, states, districts and constituencies`} icon={<User className="size-4" />} tone="dark" />
+        <StatCard label="Run by party volunteers" value={count(volunteers.accounts, "account")} hint={`${num(volunteers.people)} people: states, districts and constituencies`} icon={<User className="size-4" />} tone="dark" />
         <StatCard label="Run by supporters and karyakarthas" value={count(supporters.accounts, "account")} hint={`${num(supporters.people)} people, trained by the party: mandals and villages`} icon={<Users className="size-4" />} />
       </div>
       <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-line bg-white px-5 py-4">
-        <p className="flex items-center gap-2 text-sm font-semibold text-ink"><AtSign className="size-4 text-teal-700" /> {count(volunteers.accounts + supporters.accounts, "account")} in all</p>
+        <p className="flex items-center gap-2 text-sm font-semibold text-ink"><AtSign className="size-4 text-teal-700" /> {count(volunteers.accounts + supporters.accounts, "account")} in the wing</p>
         <ul className="flex flex-wrap gap-x-5 gap-y-2">
           {(Object.keys(platformNames) as Platform[]).map((p) => (
             <li key={p} className="flex items-center gap-1.5 text-xs text-muted">
-              <PlatformMark p={p} className="size-5" /> {platformNames[p]} <span className="font-semibold tabular-nums text-ink">{num(platformTotal(p))}</span>
+              <PlatformMark p={p} className="size-5" /> {platformNames[p]} <span className="font-semibold tabular-nums text-ink">{num(platformTotal(p, wingLevels))}</span>
             </li>
           ))}
         </ul>
       </div>
 
+      <section aria-label="Wing" className="overflow-hidden rounded-lg border border-teal-600/30 bg-white">
+        <p className="px-4 py-3 text-sm text-ink">
+          The main party&rsquo;s accounts are run by the <Link href="/admin/it-team" className="font-semibold text-teal-700 hover:text-teal-900">Social Media and Technology (IT) Team</Link>. It sends approved posts to this wing.
+        </p>
+        <SocialTeams level={{ key: "wing", name: "Wing", places: null, jobs: [] }} data={data} />
+      </section>
+      <Stem />
+
       <p className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
         <span className="inline-flex items-center gap-1"><ArrowDown className="size-3.5 text-teal-700" /> Approved posts go down</span>
         <span className="inline-flex items-center gap-1"><ArrowUp className="size-3.5 text-gold-600" /> Local news and results come up</span>
       </p>
-      {socialLevels.map((l, i) => (
+      {wingLevels.map((l, i) => (
         <div key={l.key}>
           {i > 0 && <Stem />}
           <LevelCard level={l} data={data} />
         </div>
       ))}
       <p className="mt-5 text-xs leading-relaxed text-muted">
-        The account and people numbers are the plan, not a count of accounts already open. The {num(placeCount(socialLevels[5]))} villages are those on the party&rsquo;s maps; smaller hamlets and city wards are not counted. Place names are examples.
+        The account and people numbers are the plan, not a count of accounts already open. The {num(placeCount(wingLevels[4]))} villages are those on the party&rsquo;s maps; smaller hamlets and city wards are not counted. Place names are examples.
         Add local photos and news, but never a new promise or claim.
       </p>
     </>

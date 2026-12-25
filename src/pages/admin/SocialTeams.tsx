@@ -13,6 +13,9 @@ export type WingData = ViewData<"admin.socialwing">;
 type Team = WingData["teams"][number];
 type Seat = Team["seats"][number];
 
+/** Where teams are listed: a level of the map, or the wing itself. */
+type Place = Pick<SocialLevel, "name" | "places" | "jobs"> & { key: SocialLevel["key"] | "wing" };
+
 /** Teams shown before "Show more". */
 const PAGE = 20;
 
@@ -70,7 +73,7 @@ const Field = ({ label, children, className }: { label: string; children: ReactN
 );
 
 /** Where the new team is. Constituency, mandal and village are typed, with the known names offered. */
-function PlaceFields({ level: l, data }: { level: SocialLevel; data: WingData }) {
+function PlaceFields({ level: l, data }: { level: Place; data: WingData }) {
   const { scope, places } = data;
   const [state, setState] = useState<"AP" | "TG" | "">((scope.state as "AP" | "TG" | undefined) ?? "");
   const [district, setDistrict] = useState(scope.district ?? "");
@@ -99,7 +102,7 @@ function PlaceFields({ level: l, data }: { level: SocialLevel; data: WingData })
     mandal: names([...inDistrict.filter((p) => p.type === "mandal" && p.parentId === seat?.id).map((p) => p.name), ...mandals.map((m) => m.en)]),
     village: names([...inDistrict.filter((p) => mandalUnit && p.type === "village" && p.parentId === mandalUnit.id).map((p) => p.name), ...(onMap?.villages ?? []).map((v) => v.en), ...(onMap?.places ?? []).map((v) => v.en)]),
   };
-  const typed = (["constituency", "mandal", "village"] as const).slice(0, { constituency: 1, mandal: 2, village: 3, main: 0, state: 0, district: 0 }[l.key]);
+  const typed = (["constituency", "mandal", "village"] as const).slice(0, { constituency: 1, mandal: 2, village: 3, main: 0, wing: 0, state: 0, district: 0 }[l.key]);
   const set = { constituency: setConstituency, mandal: setMandal, village: undefined };
 
   return (
@@ -128,7 +131,7 @@ function PlaceFields({ level: l, data }: { level: SocialLevel; data: WingData })
   );
 }
 
-function AddTeam({ level: l, data, onDone, onClose }: { level: SocialLevel; data: WingData; onDone: (id: string) => void; onClose: () => void }) {
+function AddTeam({ level: l, data, onDone, onClose }: { level: Place; data: WingData; onDone: (id: string) => void; onClose: () => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -173,12 +176,12 @@ function AddTeam({ level: l, data, onDone, onClose }: { level: SocialLevel; data
 }
 
 /** The real teams at one level of the map: add a team, open it and appoint people to its jobs. */
-export default function SocialTeams({ level: l, data }: { level: SocialLevel; data: WingData }) {
+export default function SocialTeams({ level: l, data }: { level: Place; data: WingData }) {
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState("");
   const [find, setFind] = useState("");
   const [shown, setShown] = useState(PAGE);
-  const main = l.key === "main";
+  const main = !l.places; // party-wide: the Founder names these teams and their jobs
   const teams = data.teams.filter((t) => t.level === l.key);
   const incharges = data.incharges.filter((x) => x.level === l.key);
   const canAdd = main ? data.canAddMain : data.canAddArea && !(l.key === "state" && data.scope.district);
@@ -205,7 +208,7 @@ export default function SocialTeams({ level: l, data }: { level: SocialLevel; da
       </div>
       {adding && <AddTeam level={l} data={data} onDone={(id) => { setFind(""); setOpenId(id); }} onClose={() => setAdding(false)} />}
 
-      {main && data.lead && (
+      {l.key === "main" && data.lead && (
         <ul className="mb-2 rounded-md border border-teal-600/30 bg-teal-50/40 px-3">
           <SeatRow committeeId={data.lead.committeeId} seat={data.lead} canEdit={data.canAddMain} />
         </ul>
