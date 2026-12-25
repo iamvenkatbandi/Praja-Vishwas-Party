@@ -16,6 +16,8 @@ export interface CommitteeTemplate {
   phase?: string;
   lead?: string;
   seats: string[];
+  /** A team inside a wing: that wing's key. Shown on the wing's own chart, not on the Party Chart. */
+  under?: string;
   /** Set on committees added to the plan after the chart first went live. */
   added?: string;
 }
@@ -161,6 +163,33 @@ export const partyCommittees: CommitteeTemplate[] = [
   { key: "wing-divyang", kind: "wing", group: "Community", name: "Divyang Wing", status: "suggested", purpose: "People with disabilities and their families.", seats: wingSeats },
   { key: "wing-culture", kind: "wing", group: "Community", name: "Culture and Sports Wing", status: "suggested", purpose: "Artists, folk performers, sports clubs and youth groups.", seats: wingSeats },
 ];
+
+/*
+ * The teams inside the Social Media Wing (Founder's ask, 25 Dec 2026). They have their own chart in the control room.
+ * The wing's own committee (wing-social) leads them; each team has a Head who reports to the wing's President.
+ */
+export const SOCIAL_WING = "wing-social";
+const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string): CommitteeTemplate => ({
+  key, kind: "wing", group: "Functional", under: SOCIAL_WING, name, purpose, seats, phase,
+  status: phase ? "planned" : "active", lead: "Social Media Wing President", added: "2026-12-25",
+});
+export const socialTeams: CommitteeTemplate[] = [
+  socialTeam("social-content", "Content and Scripts Team", "Keeps the daily posting calendar and writes every post, caption and video script in Telugu and English.",
+    ["Head", "Content planner", "Telugu writer x2", "English writer"]),
+  socialTeam("social-design", "Design Team", "Makes the posters, carousels, cards and video covers in the party's own design.",
+    ["Head", "Graphic designer x2"]),
+  socialTeam("social-video", "Video and Reels Team", "Films and edits reels and videos with the wing's on-screen presenters, and adds the captions.",
+    ["Head", "Video editor x2", "Camera and sound"]),
+  socialTeam("social-channels", "Channels and Publishing Team", "Runs the party's official pages: posts on time on each one and keeps the logins safe.",
+    ["Head", "Instagram and Facebook manager", "YouTube manager", "X manager", "WhatsApp and Telegram manager", "Account security in-charge"]),
+  socialTeam("social-replies", "Community and Replies Team", "Answers comments and messages, sends people who want to join to the Join page, and sends complaints to the Grievance desk.",
+    ["Head", "Reply team member x3"]),
+  socialTeam("social-listening", "Listening and Reports Team", "Watches what people say about the party, passes false news to the Fact Check Wing, and reports every week which posts worked.",
+    ["Head", "Listening member x2", "Reports analyst"], "Phase 2"),
+  socialTeam("social-network", "District Volunteers Team", "Finds, trains and guides the social media volunteers and in-charges in every district.",
+    ["Head", "Volunteers coordinator, Andhra Pradesh", "Volunteers coordinator, Telangana", "Volunteer trainer"], "Phase 2"),
+];
+partyCommittees.push(...socialTeams);
 
 /** Who sits in the General Body. Delegates are counted here, not given seats in the chart. */
 export const generalBodyMembers = [

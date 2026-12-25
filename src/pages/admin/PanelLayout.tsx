@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
   Activity, Globe, IdCard, FileText, Footprints, BadgeCheck, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
-  HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, Share2, ShieldCheck, SearchCheck, BookOpenText, PenLine, Presentation, Sparkles, Users, X,
+  HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Megaphone, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, Share2, ShieldCheck, SearchCheck, BookOpenText, PenLine, Presentation, Sparkles, Users, X,
   type LucideIcon,
 } from "lucide-react";
 import Image from "@/components/Image";
@@ -38,6 +38,7 @@ export default function Panel() {
     { href: "/admin/volunteers", label: "Volunteers", icon: HandHeart, group: "People", show: can.manageVolunteers(u), badge: counts.vols },
     { href: "/admin/skills", label: "Skills directory", icon: Sparkles, group: "People", show: can.seeSkills(u), badge: counts.skills },
     { href: "/admin/organisation", label: "Party Chart", icon: Network, group: "Party work", show: can.seeOrg(u) },
+    { href: "/admin/social-media-wing", label: "Social Media Wing", icon: Megaphone, group: "Party work", show: can.seeOrg(u) },
     { href: "/admin/activity", label: "Activity", icon: Footprints, group: "Party work", show: can.seeActivity(u), badge: counts.work },
     { href: "/admin/events", label: "Events", icon: CalendarDays, group: "Party work", show: can.manageEvents(u) },
     { href: "/admin/grievances", label: "Grievance desk", icon: LifeBuoy, group: "Party work", show: can.grievances(u), badge: counts.grv },

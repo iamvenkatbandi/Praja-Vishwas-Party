@@ -194,6 +194,7 @@ export interface Committee {
   name: string;
   purpose?: string;
   group?: string; // wings: "Functional" or "Community"
+  under?: string; // a team inside a wing: the key of that wing (see socialTeams in src/lib/org-plan.ts)
   unitId?: string; // area unit this committee belongs to; empty = party-wide
   state?: string; // copied from the unit, for scope checks
   district?: string;

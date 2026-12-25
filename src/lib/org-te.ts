@@ -32,6 +32,13 @@ export const committeeTe: Record<string, string> = {
   "wing-fact-check": "నిజ నిర్ధారణ విభాగం",
   "wing-media": "మీడియా మరియు కమ్యూనికేషన్స్ విభాగం",
   "wing-social": "సోషల్ మీడియా విభాగం",
+  "social-content": "కంటెంట్ మరియు స్క్రిప్ట్ బృందం",
+  "social-design": "డిజైన్ బృందం",
+  "social-video": "వీడియో మరియు రీల్స్ బృందం",
+  "social-channels": "ఛానెళ్లు మరియు ప్రచురణ బృందం",
+  "social-replies": "కమ్యూనిటీ మరియు సమాధానాల బృందం",
+  "social-listening": "ప్రజాభిప్రాయ పరిశీలన మరియు నివేదికల బృందం",
+  "social-network": "జిల్లా వాలంటీర్ల బృందం",
   "wing-it": "ఐటీ విభాగం",
   "wing-legal": "న్యాయ విభాగం",
   "wing-grievance": "ప్రజా సమస్యల విభాగం",
@@ -130,6 +137,23 @@ const seatWords: Record<string, string> = {
   "Voice and camera coach": "వాయిస్ మరియు కెమెరా శిక్షకులు",
   "Leaders outreach in-charge": "నాయకుల ఆహ్వాన ఇన్‌చార్జి",
   "Programmes in-charge": "కార్యక్రమాల ఇన్‌చార్జి",
+  "Content planner": "కంటెంట్ ప్రణాళిక బాధ్యులు",
+  "Telugu writer": "తెలుగు రచయిత",
+  "English writer": "ఆంగ్ల రచయిత",
+  "Graphic designer": "గ్రాఫిక్ డిజైనర్",
+  "Video editor": "వీడియో ఎడిటర్",
+  "Camera and sound": "కెమెరా మరియు సౌండ్",
+  "Instagram and Facebook manager": "ఇన్‌స్టాగ్రామ్ మరియు ఫేస్‌బుక్ నిర్వాహకులు",
+  "YouTube manager": "యూట్యూబ్ నిర్వాహకులు",
+  "X manager": "ఎక్స్ నిర్వాహకులు",
+  "WhatsApp and Telegram manager": "వాట్సాప్ మరియు టెలిగ్రామ్ నిర్వాహకులు",
+  "Account security in-charge": "ఖాతాల భద్రత ఇన్‌చార్జి",
+  "Reply team member": "సమాధానాల బృంద సభ్యులు",
+  "Listening member": "పరిశీలన సభ్యులు",
+  "Reports analyst": "నివేదికల విశ్లేషకులు",
+  "Volunteers coordinator, Andhra Pradesh": "వాలంటీర్ల సమన్వయకర్త, ఆంధ్రప్రదేశ్",
+  "Volunteers coordinator, Telangana": "వాలంటీర్ల సమన్వయకర్త, తెలంగాణ",
+  "Volunteer trainer": "వాలంటీర్ల శిక్షకులు",
 };
 
 /** A seat title in Telugu, or the English title when it is not known. */
@@ -151,7 +175,7 @@ const kindWords: Record<string, [string, string]> = {
 
 /** The heading lines of a wing, department or committee's own letterhead: its name, then what it is. */
 export function unitHead(c: Committee, unit?: OrgUnit): LetterHead {
-  const [en, te] = kindWords[c.kind] ?? ["Committee", "కమిటీ"];
+  const [en, te] = c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
   return { kind: "unit", committeeId: c.id, en: [c.name, en], te: [committeeNameTe(c, unit), te] };
 }
 

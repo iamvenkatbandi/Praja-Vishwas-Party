@@ -32,6 +32,7 @@ a single-page app in the browser, with one small server function (`/api`) for th
 | Export | CSV download, founder only, watermarked with who exported it |
 | Team room | Chat rooms that follow the committees (whole team, leadership, each state, each district) with voice and video calls |
 | Organisation | State → district → constituency → mandal/ward → village → booth, with an in-charge for each unit and booth coverage |
+| Social Media Wing | The wing's own organisation chart: its lead, its committee, its teams with every seat, and the social media in-charge of each state, district and constituency. The teams are in `src/lib/org-plan.ts` (`socialTeams`) and are added to the live chart once |
 | Activity | How actively each person works for the party. People in posts are compared with what their own post is expected to do; members see no target. Counts days with confirmed work: reports members send at /my-work (a coordinator confirms them), work and attendance recorded by the team, finished tasks, verified referrals and control-room days. The rules are in `src/lib/duties.ts` and `server/activity.ts` |
 | Events | Create events in Telugu and English, publish them on the website, staff them with volunteers |
 | Volunteers | Filter volunteers by skill and district, give tasks, track them to done |
