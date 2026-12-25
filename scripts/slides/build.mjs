@@ -15,11 +15,12 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.resolve(here, "../..");
 const deck = JSON.parse(await fs.readFile(path.join(here, "source/deck.json"), "utf8"));
 const words = JSON.parse(await fs.readFile(path.join(here, "english.json"), "utf8"));
+const { districts } = JSON.parse(await fs.readFile(path.join(here, "source/districts.json"), "utf8"));
 const families = (s) => s.replaceAll("'Inter'", "'Inter Variable'").replaceAll("'Noto Sans Telugu'", "'Noto Sans Telugu Variable'");
 const css = families(await fs.readFile(path.join(here, "source/deck.css"), "utf8")).replace(/^:root\{.*\n/m, "").replace(/^body\{/m, "section{").replace(/^\.pg::after.*$/m, ".pg::after{content:attr(data-n)}");
 
-/** Runs in the page: draws the deck's own elements (connectors, icons), and the numbers of the line chart. */
-function prepare(id) {
+/** Runs in the page: draws the deck's own elements (connectors, icons, the map of the districts), and the numbers of the line chart. */
+function prepare({ id, districts }) {
   const svg = (w, h, inner) => `<svg class="wire" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${inner}</svg>`;
   document.querySelectorAll("x-connector").forEach((c) => {
     c.dataset.lw = parseFloat(c.style.borderWidth);
@@ -42,6 +43,8 @@ function prepare(id) {
     Warning: '<path d="M12 3L22 20H2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10V14.5M12 16.4V17.6" stroke="currentColor" stroke-width="2"/>',
   };
   document.querySelectorAll("x-icon").forEach((i) => (i.innerHTML = `<svg viewBox="0 0 24 24">${icons[i.getAttribute("name")]}</svg>`));
+  if (id === "district-map")
+    document.querySelector(".map").innerHTML = districts.map((x) => `<path d="${x.d}" fill="${x.state === "AP" ? "#DCE9E6" : "#EFE6CC"}" data-s="${x.state}" data-te="${x.te}" data-en="${x.en}" data-at="${x.at.join(" ")}"/>`).join("");
   if (id === "line-chart") {
     const [a, b] = [...document.querySelectorAll(".body p")].slice(-2);
     for (const [p, v, n] of [[a, 78, 1], [b, 45, 2]]) p.innerHTML = `<b data-v>${v}</b> <span>[అంశం ${n}]</span>`;
@@ -123,7 +126,7 @@ for (const id of deck.order) {
   const html = await fs.readFile(path.join(here, `source/${id}.html`), "utf8").catch(() => null);
   if (!html) continue; // the cover and the guide of the pack itself
   await page.setContent(families(html));
-  await page.evaluate(prepare, id);
+  await page.evaluate(prepare, { id, districts });
   for (const te of await page.evaluate(languages, { id, words })) {
     console.error(`${id}: no English for ${te}`);
     missing++;

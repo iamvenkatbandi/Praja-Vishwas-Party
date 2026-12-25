@@ -9,6 +9,7 @@ export type Item = Box & (
   | { t: "shape"; fill: string; r: number | "round"; line?: string; lw?: number }
   | { t: "shade" }
   | { t: "img"; src: string; fit: string; r: number; alt: string }
+  | { t: "svg"; src: string }
   | { t: "icon"; name: string; color: string }
   | { t: "table"; cols: number[]; rows: { h: number; fill: string; cells: { align: "left" | "right"; runs: Run[] }[] }[] }
   | { t: "chart"; kind: "bar" | "line"; labels: string[]; series: { name: string; values: number[] }[] }
@@ -137,7 +138,14 @@ export function readSlide(sec: HTMLElement, charts: boolean): Slide {
       });
       return;
     }
-    if (el.nodeName === "svg") return;
+    if (el.nodeName === "svg") {
+      // The map, and in the PDF the lines of the line chart. (In PowerPoint that is a real chart.)
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      copy.removeAttribute("style");
+      items.push({ t: "svg", src: `data:image/svg+xml,${encodeURIComponent(copy.outerHTML)}`, ...b });
+      return;
+    }
     const fill = el === sec ? "" : hex(s.backgroundColor);
     const bw = parseFloat(s.borderTopWidth);
     if (el !== sec && (fill || bw)) {

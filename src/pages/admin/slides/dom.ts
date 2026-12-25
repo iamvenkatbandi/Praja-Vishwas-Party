@@ -32,6 +32,10 @@ x-icon svg,.wire{width:100%;height:100%;display:block}
 [contenteditable]:focus{outline:3px solid #F5B300}
 [contenteditable]:empty{display:inline-block;min-width:80px;min-height:1em;outline-color:#F5B300}
 img[role=button]{cursor:pointer}
+:host([data-edit]) .map path,:host([data-edit]) [data-place]{cursor:pointer}
+:host([data-edit]) .map path:hover{fill-opacity:.7}
+:host([data-edit]) .map~p{pointer-events:none}
+:host([data-edit]) .map~p span{pointer-events:auto}
 img[role=button]:hover,img[role=button]:focus-visible{outline:6px solid #F5B300;outline-offset:-6px}
 `;
 let sheet: CSSStyleSheet | null = null;
@@ -216,6 +220,62 @@ export function setSeries(sec: HTMLElement, series: number[][]) {
   texts.slice(0, 5).forEach((p, i) => ((p.firstElementChild ?? p).textContent = String(+((top / 4) * i).toFixed(2))));
 }
 
+/* ---------- the map of the districts: a coloured district has its name on it, a town is a dot with a name ---------- */
+
+export const mapColors = { first: "#F5B300", second: "#62B5AE" };
+const plain: Record<string, string> = { AP: "#DCE9E6", TG: "#EFE6CC" };
+const districtsOf = (sec: HTMLElement) => [...sec.querySelectorAll<SVGPathElement>(".map path")];
+
+/** The districts of the map slide with their colours; null for every other slide. */
+export function mapOf(sec: HTMLElement) {
+  const all = districtsOf(sec).map((p) => ({ name: p.dataset.en!, state: p.dataset.s!, color: Object.values(mapColors).find((c) => c === p.getAttribute("fill")) }));
+  return all.length ? all.sort((a, b) => a.name.localeCompare(b.name)) : null;
+}
+
+/** A name on the map, in the middle of a point. */
+function nameOnMap(sec: HTMLElement, x: number, y: number, te: string, en: string) {
+  const p = document.createElement("p");
+  p.style.cssText = `position:absolute;left:${x - 70}px;top:${y}px;width:140px;transform:translateY(-50%);text-align:center;font-size:21px;font-weight:700;line-height:25px;color:#1E2B2C`;
+  for (const [lang, text] of [["te", te], ["en", en]]) {
+    const t = document.createElement("span");
+    t.dataset.t = lang;
+    t.textContent = text;
+    p.append(t);
+  }
+  sec.querySelector(".map")!.parentElement!.append(p);
+  return p;
+}
+
+/** Colours a district, or clears it when it has that colour already. */
+export function markDistrict(sec: HTMLElement, name: string, color: string) {
+  const d = districtsOf(sec).find((p) => p.dataset.en === name)!;
+  const label = all(sec, "[data-for]").find((p) => p.dataset.for === name);
+  if (d.getAttribute("fill") === color) {
+    d.setAttribute("fill", plain[d.dataset.s!]);
+    label?.remove();
+    return;
+  }
+  d.setAttribute("fill", color);
+  const [x, y] = d.dataset.at!.split(" ").map(Number);
+  if (!label) nameOnMap(sec, x, y, d.dataset.te!, name).dataset.for = name;
+}
+
+/** Puts a dot on the map at a point of the window, with a name to fill in. */
+export function addPlace(sec: HTMLElement, clientX: number, clientY: number) {
+  const r = sec.querySelector(".map")!.getBoundingClientRect();
+  const [x, y] = [clientX - r.left, clientY - r.top].map((v) => Math.round((v * 927) / r.width));
+  const key = crypto.randomUUID().slice(0, 8);
+  const dot = document.createElement("div");
+  dot.dataset.place = key;
+  dot.style.cssText = `position:absolute;left:${x - 9}px;top:${y - 9}px;width:18px;height:18px;box-sizing:border-box;border-radius:50%;background:#A8452A;border:2px solid #FFFEFA`;
+  sec.querySelector(".map")!.parentElement!.append(dot);
+  nameOnMap(sec, x, y + 24, "[ఊరు]", "[Town]").dataset.town = key;
+}
+export function removePlace(dot: HTMLElement) {
+  all(dot.parentElement!, "p[data-town]").find((p) => p.dataset.town === dot.dataset.place)?.remove();
+  dot.remove();
+}
+
 /** Everything that has to follow after a text was typed in. Returns whether the slide still fits. */
 export function typed(t: HTMLElement) {
   const sec = t.closest("section")!;
@@ -225,7 +285,7 @@ export function typed(t: HTMLElement) {
   return settle(sec);
 }
 
-const fixed = new Set(["share-chart", "press-backdrop", "team-chart", "line-chart"]);
+const fixed = new Set(["share-chart", "press-backdrop", "team-chart", "line-chart", "district-map"]);
 const kind = (el: Element) => el.tagName + el.className;
 /** The repeated box, row or line around a text: a card, a table row, a step. */
 export function boxOf(t: Element): HTMLElement | null {

@@ -1,7 +1,7 @@
 import type PptxGenJS from "pptxgenjs";
 import { download, fileSafe, loadImage } from "../docs/canvas";
 import { imagesToPdf, pageImage, type PageImage } from "../docs/pdf";
-import { mountSlide, seriesOf, slideFonts, slideLangs, type SlideLang } from "./dom";
+import { mountSlide, slideFonts, slideLangs, type SlideLang } from "./dom";
 import { readSlide, type Box, type Item, type Run, type Slide } from "./read";
 
 /* Makes the PowerPoint and the PDF file of a presentation, in the browser. */
@@ -83,6 +83,7 @@ async function paint(sec: HTMLElement, slide: Slide) {
       g.fillStyle = fill;
       g.fillRect(i.x, i.y, i.w, i.h);
     } else if (i.t === "img") drawPicture(g, await loadImage(i.src), i);
+    else if (i.t === "svg") g.drawImage(await loadImage(i.src), i.x, i.y, i.w, i.h);
     else if (i.t === "icon") {
       g.save();
       g.translate(i.x, i.y);
@@ -113,14 +114,6 @@ async function paint(sec: HTMLElement, slide: Slide) {
       }
       g.stroke();
     }
-  }
-  if (seriesOf(sec)) {
-    const svg = sec.querySelector("svg[data-series]")!;
-    const at = svg.getBoundingClientRect();
-    const copy = svg.cloneNode(true) as SVGElement;
-    copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    copy.removeAttribute("style");
-    g.drawImage(await loadImage(`data:image/svg+xml,${encodeURIComponent(copy.outerHTML)}`), at.x, at.y, at.width, at.height);
   }
   g.textBaseline = "alphabetic";
   for (const t of slide.pieces) {
@@ -195,6 +188,12 @@ async function addItem(p: PptxGenJS, s: PptxGenJS.Slide, i: Item) {
     case "img":
       s.addImage({ data: await picture(i), ...at(i), altText: i.alt });
       return;
+    case "svg": {
+      const { c, g } = canvas(i.w * 2, i.h * 2);
+      g.drawImage(await loadImage(i.src), 0, 0, c.width, c.height);
+      s.addImage({ data: c.toDataURL("image/png"), ...at(i) });
+      return;
+    }
     case "icon":
       if (i.name === "Play") s.addShape(p.ShapeType.triangle, { ...at(i), rotate: 90, fill: { color: i.color }, line: { type: "none" } });
       else s.addText(i.name === "Warning" ? "✕" : "✓", { ...at(i), shape: p.ShapeType.ellipse, fill: { color: i.color }, color: "FFFFFF", bold: true, fontFace: "Segoe UI Symbol", fontSize: 14, align: "center", valign: "middle", margin: 0 });
