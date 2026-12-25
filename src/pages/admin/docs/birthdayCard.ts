@@ -1,4 +1,4 @@
-import nameUrl from "@fontsource/timmana/files/timmana-telugu-400-normal.woff2?url";
+import nameUrl from "@fontsource/gurajada/files/gurajada-telugu-400-normal.woff2?url";
 import nibUrl from "@fontsource/ntr/files/ntr-telugu-400-normal.woff2?url";
 import { birthdayText, respectful } from "@/content/birthday";
 import { BODY, GOLD, HEAD, ensureHeadFont, type Ctx } from "./factBrush";
