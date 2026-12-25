@@ -1,0 +1,163 @@
+import { useEffect, useRef, useState } from "react";
+import { AArrowDown, AArrowUp, CopyPlus, ImageUp, Trash2 } from "lucide-react";
+import { btn, cx, input, secondary } from "../ui";
+import { boxCount, boxOf, canChange, copyBox, makeEditable, mountSlide, removeBox, resize, saved, seriesOf, setSeries, settle, slideFonts, typed, type SlideLang } from "./dom";
+import { SlideFrame } from "./SlideView";
+
+/** The chosen picture as a data URL, not bigger than a full slide needs. */
+async function pictureFrom(file: File) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1920 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * k);
+  c.height = Math.round(img.height * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return file.type === "image/png" ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.88);
+}
+
+/**
+ * One slide with its texts and pictures open for editing. It draws the slide once and then leaves it to the person,
+ * so give it a new `key` to show another slide or an undone change.
+ */
+export default function SlideEditor({ html, lang, page, onChange }: { html: string; lang: SlideLang; page: number; onChange: (html: string, step: string) => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const steps = useRef(0); // so that each press of a button is its own step
+  const [text, setText] = useState<HTMLElement | null>(null);
+  const [picture, setPicture] = useState<HTMLImageElement | null>(null);
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  const [fits, setFits] = useState(true);
+  const [error, setError] = useState("");
+  const [series, setSeriesState] = useState<number[][] | null>(null);
+  const first = useRef({ html, page, onChange });
+  useEffect(() => {
+    first.current.onChange = onChange;
+  });
+
+  const section = () => host.current!.shadowRoot!.querySelector("section")!;
+  /** `step` names the change, so that typing in one text is undone as one step. */
+  const commit = (step: string) => first.current.onChange(saved(section()), step);
+
+  useEffect(() => {
+    const el = host.current!;
+    const stop = new AbortController();
+    const on = <K extends keyof HTMLElementEventMap>(name: K, fn: (e: HTMLElementEventMap[K], t: HTMLElement) => void) =>
+      el.shadowRoot!.addEventListener(name, (e) => fn(e as HTMLElementEventMap[K], e.target as HTMLElement), { signal: stop.signal });
+    const sec = mountSlide(el, first.current.html, lang, first.current.page);
+    makeEditable(sec);
+    setSeriesState(seriesOf(sec));
+    void slideFonts().then(() => !stop.signal.aborted && setFits(settle(sec)));
+
+    let visit = 0;
+    let arrived = false; // the click that brought the person to this text is still on its way
+    /** A place to fill in is chosen as a whole, so that typing replaces it. */
+    const pickAll = (t: HTMLElement) => {
+      if (t.isContentEditable && /^[“]?\[[^\]]*\][”]?$/.test(t.textContent!.trim())) getSelection()?.selectAllChildren(t);
+    };
+    on("focusin", (_, t) => {
+      visit++;
+      if (t.isContentEditable) {
+        setText(t);
+        setPicture(null);
+        setBox(boxOf(t));
+      } else if (t instanceof HTMLImageElement) {
+        setPicture(t);
+        setText(null);
+        setBox(null);
+      }
+      arrived = true;
+      pickAll(t);
+    });
+    on("input", (_, t) => {
+      arrived = false;
+      setFits(typed(t));
+      first.current.onChange(saved(sec), `text ${visit}`);
+    });
+    on("keydown", (e, t) => {
+      if (t instanceof HTMLImageElement && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        file.current!.click();
+      } else if (t.isContentEditable && e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        document.execCommand("insertLineBreak");
+      } else if (e.ctrlKey && /^[biu]$/i.test(e.key)) e.preventDefault();
+    });
+    on("paste", (e) => {
+      e.preventDefault();
+      document.execCommand("insertText", false, e.clipboardData?.getData("text/plain").replace(/\s*\n\s*/g, " ") ?? "");
+    });
+    on("drop", (e) => e.preventDefault());
+    on("click", (_, t) => {
+      if (arrived) pickAll(t);
+      arrived = false;
+      if (t instanceof HTMLImageElement && canChange(t)) {
+        t.focus();
+        file.current!.click();
+      }
+    });
+    return () => stop.abort();
+  }, [lang]);
+
+  const change = (step: string, fn: () => void) => {
+    fn();
+    makeEditable(section());
+    setFits(settle(section()));
+    commit(`${step} ${++steps.current}`);
+  };
+  const put = async (f?: File) => {
+    if (!f || !picture) return;
+    setError("");
+    try {
+      const src = await pictureFrom(f);
+      change("picture", () => {
+        picture.src = src;
+        picture.alt = "";
+      });
+    } catch {
+      setError("That picture could not be opened. Use a JPG or PNG file.");
+    }
+  };
+  const setPoint = (line: number, i: number, value: string) => {
+    const next = series!.map((l, n) => (n === line ? l.map((v, x) => (x === i ? Math.max(0, Number(value) || 0) : v)) : l));
+    setSeriesState(next);
+    setSeries(section(), next);
+    commit(`series ${line} ${i}`);
+  };
+  const tool = cx(btn, secondary, "min-h-9 px-3 py-1.5");
+  const keepFocus = (e: React.MouseEvent) => e.preventDefault();
+  return (
+    <div>
+      <div className="mb-3 flex min-h-9 flex-wrap items-center gap-2" role="toolbar" aria-label="Change the chosen text or picture">
+        {text && (
+          <>
+            <button type="button" className={tool} onMouseDown={keepFocus} onClick={() => change("size", () => resize(text, 1 / 1.1))}><AArrowDown className="size-4" /> Smaller</button>
+            <button type="button" className={tool} onMouseDown={keepFocus} onClick={() => change("size", () => resize(text, 1.1))}><AArrowUp className="size-4" /> Bigger</button>
+          </>
+        )}
+        {box && (
+          <>
+            <button type="button" className={tool} onMouseDown={keepFocus} onClick={() => change("copy", () => copyBox(box))}><CopyPlus className="size-4" /> Copy this box</button>
+            <button type="button" className={tool} onMouseDown={keepFocus} disabled={boxCount(box) < 2} onClick={() => { change("remove", () => removeBox(box)); setText(null); setBox(null); }}><Trash2 className="size-4" /> Remove this box</button>
+          </>
+        )}
+        {picture && <button type="button" className={tool} onClick={() => file.current!.click()}><ImageUp className="size-4" /> Change picture</button>}
+        {!text && !picture && <p className="text-sm text-muted">Click any text to change it, or a picture to put in your own.</p>}
+      </div>
+      <SlideFrame host={host} className="rounded-lg border border-line shadow-sm" />
+      <input ref={file} type="file" accept="image/*" className="hidden" aria-label="Choose a picture" onChange={(e) => { void put(e.target.files?.[0]); e.target.value = ""; }} />
+      {!fits && <p role="alert" className="mt-3 rounded-md bg-amber-50 px-4 py-2.5 text-sm text-amber-900">This is too much for one slide. Shorten a text or remove a box.</p>}
+      {error && <p role="alert" className="mt-3 rounded-md bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-800">{error}</p>}
+      {series && (
+        <fieldset className="mt-4 space-y-2">
+          <legend className="mb-2 text-sm font-semibold">Numbers of the chart</legend>
+          {series.map((l, n) => (
+            <div key={n} className="flex flex-wrap items-center gap-2">
+              <span className="w-16 text-sm text-muted">Line {n + 1}</span>
+              {l.map((v, i) => <input key={i} type="number" min={0} step="any" aria-label={`Line ${n + 1}, year ${i + 1}`} defaultValue={v} onChange={(e) => setPoint(n, i, e.target.value)} className={cx(input, "w-24")} />)}
+            </div>
+          ))}
+        </fieldset>
+      )}
+    </div>
+  );
+}
