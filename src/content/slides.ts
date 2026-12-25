@@ -1,0 +1,42 @@
+/* Names and groups of the slide templates. The slides themselves come from scripts/slides (see build.mjs there). */
+
+export const slideGroups = {
+  press: "Press meets",
+  evidence: "Numbers and proof",
+  policy: "Policy",
+  meetings: "Meetings and training",
+  events: "Events and closing",
+} as const;
+export type SlideGroup = keyof typeof slideGroups;
+
+const names: Record<SlideGroup, Record<string, string>> = {
+  press: {
+    "press-cover": "Press meet cover", "press-standby": "Starting shortly", "press-speakers": "Today’s speakers", "press-backdrop": "Backdrop behind the speaker",
+    "press-headline": "Main message", "press-points": "Three key points", "press-timeline": "What happened, and when", "press-claim-fact": "The claim and the fact",
+    "press-promise": "Promised and done", "press-demands": "Our demands", "press-questions": "Questions to the government", "press-quote": "Quote", "press-qa": "Your questions", "press-contact": "Media contact",
+  },
+  evidence: {
+    "big-number": "One big number", "three-numbers": "Three numbers", "bar-chart": "Bar chart", "line-chart": "Line chart", "share-chart": "Where each rupee goes", "data-table": "Table",
+    "before-after": "Before and after", document: "Document as proof",
+  },
+  policy: {
+    divider: "Section start", "problem-plan": "Problem, cause, solution", "policy-page": "Policy on one page", "who-benefits": "Who benefits", roadmap: "100 days to five years", budget: "Cost and funding",
+    promise: "Our promise", "photo-text": "People’s words with photo", "photo-full": "Full photo", video: "Video",
+  },
+  meetings: {
+    "meeting-cover": "Meeting cover", agenda: "Agenda", progress: "Progress", options: "Decision to take", "team-chart": "Team structure", actions: "Who does what, by when", training: "Training steps", "dos-donts": "Do and do not",
+  },
+  events: { "event-cover": "Public meeting cover", programme: "Programme", welcome: "Welcome a guest", tribute: "Tribute", join: "Join us", thanks: "Thank you" },
+};
+
+export const slides = (Object.keys(names) as SlideGroup[]).flatMap((group) => Object.entries(names[group]).map(([id, name]) => ({ id, name, group })));
+
+/** Ready sets, in the order they are shown. */
+export const slideSets: { name: string; ids: string[] }[] = [
+  { name: "Press meet", ids: ["press-standby", "press-cover", "press-headline", "press-points", "press-claim-fact", "document", "press-demands", "press-qa", "press-contact"] },
+  { name: "Holding the government to account", ids: ["press-cover", "press-timeline", "press-promise", "bar-chart", "press-questions", "press-qa", "press-contact"] },
+  { name: "Policy launch", ids: ["press-cover", "big-number", "problem-plan", "policy-page", "who-benefits", "budget", "roadmap", "promise", "press-qa"] },
+  { name: "Party meeting", ids: ["meeting-cover", "agenda", "progress", "options", "team-chart", "actions"] },
+  { name: "Training", ids: ["meeting-cover", "agenda", "training", "dos-donts", "video", "thanks"] },
+  { name: "Public meeting", ids: ["event-cover", "programme", "welcome", "photo-full", "promise", "join", "thanks"] },
+];

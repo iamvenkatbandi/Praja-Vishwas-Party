@@ -30,8 +30,8 @@ export default function Scripts() {
   const found = scripts.filter((s) => (!show || s.status === show) && (!occasion || s.occasion === occasion) && `${s.refNo} ${s.title} ${s.speaker} ${s.createdBy}`.toLowerCase().includes(words));
   return (
     <div className="pb-8">
-      <AdminTitle title="Script writing" />
-      <PageHead title="Script writing" sub="Write for press meets, speeches, meetings and interviews, with approved research beside you." actions={<Link href="/admin/research" className={cx(btn, secondary)}>Research</Link>} />
+      <AdminTitle title="Scripts" />
+      <PageHead title="Scripts" sub="Write for press meets, speeches, meetings and interviews, with approved research beside you." actions={<Link href="/admin/research" className={cx(btn, secondary)}>Research</Link>} />
       <Card title={research ? "Choose what to write. The research opens beside it" : "Start a script"} className="mb-5" bodyClassName="grid gap-6 lg:grid-cols-4">
         {speakerKeys.map((k) => (
           <section key={k} aria-label={speakerKinds[k]} className={cx(k === "leader" && "lg:col-span-2")}>

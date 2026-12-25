@@ -132,7 +132,7 @@ function Editor({ script, copyOf, canApprove, library, notReady, asked, letterhe
           <>
             {status && <Badge value={scriptStatus[status].badge} label={scriptStatus[status].label} />}
             {script && <Link href={`/admin/scripts/new?copy=${script.id}`} className={cx(btn, secondary)}><Copy className="size-4" /> Make a copy</Link>}
-            <Link href="/admin/scripts" className="font-semibold text-teal-700">← Script writing</Link>
+            <Link href="/admin/scripts" className="font-semibold text-teal-700">← Scripts</Link>
           </>
         }
       />
