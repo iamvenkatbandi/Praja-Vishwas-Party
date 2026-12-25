@@ -10,7 +10,7 @@ const attributes = new Set(
   "id lang class style src alt kind name head x1 x2 y1 y2 route turn width height viewbox d fill stroke stroke-width stroke-linejoin stroke-linecap stroke-dasharray cx cy r colspan rowspan aria-label aria-hidden xmlns".split(" "),
 );
 export const pictureUrl = "/api/admin/presentation-pictures/";
-const sources = [/^\/slides\/art\/[\w-]+\.png$/, /^\/api\/admin\/presentation-pictures\/[0-9a-f]{64}$/, /^data:image\/(png|jpeg);base64,[\w+/=]+$/];
+const sources = [/^\/slides\/art\/[\w-]+\.(png|jpg)$/, /^\/api\/admin\/presentation-pictures\/[0-9a-f]{64}$/, /^data:image\/(png|jpeg);base64,[\w+/=]+$/];
 
 export function cleanSlide(id: string, html: string): string {
   const doc = new DOMParser().parseFromString(html, "text/html");

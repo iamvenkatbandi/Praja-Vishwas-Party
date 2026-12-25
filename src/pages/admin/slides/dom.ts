@@ -129,8 +129,8 @@ export function saved(sec: HTMLElement) {
 
 /* ---------- editing ---------- */
 
-/** Pictures a person can change: everything except the party's emblem. */
-export const canChange = (img: HTMLImageElement) => !/\/art\/(emblem|badge)\.png$/.test(img.getAttribute("src") ?? "");
+/** Pictures a person can change: everything except the party's emblem and the backdrop. */
+export const canChange = (img: HTMLImageElement) => !/\/art\/(emblem|badge|backdrop)\.(png|jpg)$/.test(img.getAttribute("src") ?? "");
 
 export function makeEditable(sec: HTMLElement) {
   if (sec.id === "press-backdrop") return;
