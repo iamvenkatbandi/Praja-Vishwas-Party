@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
-  Activity, Globe, IdCard, FileText, Footprints, BadgeCheck, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
+  Activity, Cake, Globe, IdCard, FileText, Footprints, BadgeCheck, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
   HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, Share2, ShieldCheck, SearchCheck, BookOpenText, PenLine, Presentation, Sparkles, Users, X,
   type LucideIcon,
 } from "lucide-react";
@@ -44,6 +44,7 @@ export default function Panel() {
     { href: "/admin/research", label: "Research", icon: BookOpenText, group: "Outreach", show: can.seeResearch(u), badge: counts.research },
     { href: "/admin/scripts", label: "Scripts", icon: PenLine, group: "Outreach", show: can.writeScripts(u), badge: counts.scripts },
     { href: "/admin/presentations", label: "Presentation Maker", icon: Presentation, group: "Outreach", show: true },
+    { href: "/admin/birthday-wishes", label: "Birthday wishes", icon: Cake, group: "Outreach", show: true },
     { href: "/admin/fact-checks", label: "Fact check desk", icon: SearchCheck, group: "Outreach", show: can.factCheck(u), badge: counts.facts },
     { href: "/admin/news", label: "News", icon: Newspaper, group: "Outreach", show: can.editContent(u) },
     { href: "/admin/website-content", label: "Website content", icon: Globe, group: "Outreach", show: can.editContent(u) },
