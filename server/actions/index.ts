@@ -58,6 +58,7 @@ export const actions = {
   ...org,
   formCommittee: committees.formCommittee,
   addCommittee: committees.addCommittee,
+  addSocialTeam: committees.addSocialTeam,
   updateCommittee: committees.updateCommittee,
   deleteCommittee: committees.deleteCommittee,
   assignSeat: committees.assignSeat,

@@ -1,8 +1,8 @@
 import { joinOrder } from "@/lib/join-boxes";
 import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
-import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee } from "../db";
-import { SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, teamSeatsFor } from "@/lib/org-plan";
+import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee, type UnitType } from "../db";
+import { SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamSeatsFor } from "@/lib/org-plan";
 import { states as places } from "@/lib/places";
 import { mayEdit } from "../actions/committees";
 import { letterHeads } from "../actions/letters";
@@ -553,38 +553,55 @@ export const adminViews = {
     };
   },
 
-  /** The Social Media Wing's own chart: who leads it, its teams with their seats, and its in-charges in each area. */
+  /** The Social Media Wing's organisation map: its lead, and the teams at each level with their seats. */
   "admin.socialwing": async () => {
     const u = await requireAdmin();
     if (!can.seeOrg(u)) redirect("/admin");
     const { committees, units } = await readyChart(u);
-    const withSeats = (c: Committee) => ({ ...committeeCard(c), seatList: c.seats.map((x) => ({ id: x.id, title: x.title, name: x.name })) });
+    const seat = (x: Committee["seats"][number]) => ({ id: x.id, title: x.title, name: x.name, memberNo: x.memberNo, memberId: x.memberId });
+    const byId = new Map(units.map((x) => [x.id, x]));
+    /** A place's parents, nearest first: "Kanchikacherla, Nandigama, NTR". */
+    const above = (x: OrgUnit) => {
+      const out: string[] = [];
+      for (let p = byId.get(x.parentId || ""); p; p = byId.get(p.parentId || "")) out.push(p.name);
+      return out.join(", ");
+    };
     const wing = committees.find((c) => !c.unitId && c.key === SOCIAL_WING);
     const leadCommittee = committees.find((c) => !c.unitId && c.key === "founding-committee");
     const lead = leadCommittee?.seats.find((x) => x.title === wing?.lead);
-    /** An area's social media person: the social media seat on its committee, or the head of its own Social Media Wing. */
-    const personFor = (unitId: string) => {
-      const own = committees.filter((c) => c.unitId === unitId);
-      return own.find((c) => c.key === "area")?.seats.find((x) => x.name && /social media/i.test(x.title))?.name
-        || own.find((c) => c.key === SOCIAL_WING)?.seats[0]?.name;
-    };
+    const mainTeams = committees
+      .filter((c) => !c.unitId && c.under === SOCIAL_WING)
+      .sort((a, b) => Number(a.status !== "active") - Number(b.status !== "active") || a.order - b.order);
+    const inMyArea = committees.flatMap((c) => {
+      const unit = c.unitId ? byId.get(c.unitId) : undefined;
+      return unit && inScope(u, unit) ? [{ c, unit }] : [];
+    });
     return {
-      lead: leadCommittee && lead ? { title: lead.title, name: lead.name, committeeId: leadCommittee.id } : null,
-      wing: wing ? withSeats(wing) : null,
-      teams: committees.filter((c) => !c.unitId && c.under === SOCIAL_WING).sort((a, b) => a.order - b.order).map(withSeats),
-      states: (["AP", "TG"] as const).filter((s) => !u.scopeState || u.scopeState === s).map((s) => ({
-        code: s,
-        name: places[s].en,
-        levels: (["state", "district", "constituency"] as const).map((type) => {
-          const at = units.filter((x) => x.state === s && x.type === type);
-          return {
-            type, units: at.length, filled: at.filter((x) => personFor(x.id)).length,
-            // Names only for the areas this person looks after.
-            areas: at.filter((x) => inScope(u, x)).sort((a, b) => a.name.localeCompare(b.name)).map((x) => ({ id: x.id, name: x.name, person: personFor(x.id) })),
-          };
-        }),
-      })),
-      canEdit: can.editChart(u),
+      lead: leadCommittee && lead ? { ...seat(lead), committeeId: leadCommittee.id } : null,
+      teams: [
+        ...[...(wing ? [wing] : []), ...mainTeams].map((c) => ({
+          id: c.id, level: "main" as UnitType | "main", name: c === wing ? "Wing committee" : c.name, where: "", purpose: c.purpose,
+          later: c.status === "active" ? undefined : (c.status === "planned" && c.phase) || statusLabels[c.status],
+          seats: c.seats.map(seat), canEdit: mayEdit(u, c),
+        })),
+        ...inMyArea
+          .filter(({ c }) => c.key === SOCIAL_WING)
+          .map(({ c, unit }) => ({
+            id: c.id, level: unit.type as UnitType | "main", name: unit.name, where: above(unit), purpose: undefined, later: undefined,
+            seats: c.seats.map(seat), canEdit: mayEdit(u, c),
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      ],
+      /** People in the social media seat of an area's own committee. */
+      incharges: inMyArea.flatMap(({ c, unit }) => {
+        const x = c.key === "area" ? c.seats.find((s) => s.name && /social media/i.test(s.title)) : undefined;
+        return x ? [{ level: unit.type, place: unit.name, name: x.name!, committeeId: c.id }] : [];
+      }),
+      /** Places already in the party chart, offered when a team is added. */
+      places: units.filter((x) => ["constituency", "mandal", "village"].includes(x.type) && inScope(u, x)).map((x) => ({ id: x.id, type: x.type, name: x.name, parentId: x.parentId, state: x.state, district: x.district })),
+      scope: { state: u.role === "founder" ? undefined : u.scopeState, district: u.role === "founder" ? undefined : u.scopeDistrict },
+      canAddMain: can.editChart(u),
+      canAddArea: can.editOrg(u),
     };
   },
 

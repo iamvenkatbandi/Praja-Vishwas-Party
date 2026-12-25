@@ -70,6 +70,7 @@ export const deleteUnit = a("deleteUnit");
 export const assignMemberUnit = a("assignMemberUnit");
 export const formCommittee = a("formCommittee");
 export const addCommittee = a("addCommittee");
+export const addSocialTeam = a("addSocialTeam");
 export const updateCommittee = a("updateCommittee");
 export const deleteCommittee = a("deleteCommittee");
 export const assignSeat = a("assignSeat");

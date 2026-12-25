@@ -1,5 +1,6 @@
 import "@fontsource/ramabhadra";
 import data from "@/content/slide-templates.json";
+import type { Mandal, Spot } from "@/lib/mandals";
 
 /*
  * A slide of the Presentation Maker is one <section> of HTML, 1920 x 1080, drawn inside a shadow root so that
@@ -309,18 +310,7 @@ export function setDistrict(sec: HTMLElement, name: string) {
 
 /* ---------- the maps of the mandals of a district and the villages of a mandal ---------- */
 
-interface Place { en?: string; te?: string; at?: [number, number]; d: string }
-/** A small village or hamlet inside the border of another village. */
-export interface Spot { en: string; te: string; at: [number, number] }
-export interface Mandal extends Place { en: string; te: string; villages: Place[]; places?: Spot[] }
-
-/** The mandals of a district with their villages. A file for each district, read when it is chosen. */
-export async function loadMandals(district: string): Promise<Mandal[]> {
-  const file = district.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
-  const r = await fetch(`/slides/maps/${file}.json`);
-  if (!r.ok) throw new Error("map");
-  return r.json();
-}
+export { loadMandals, type Mandal, type Spot } from "@/lib/mandals";
 
 /** What a map slide shows: the mandals of a district or the villages of a mandal; null for every other slide. */
 export function areaOf(sec: HTMLElement) {

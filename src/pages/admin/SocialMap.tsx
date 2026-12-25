@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, AtSign, User, Users } from "lucide-react";
 import { mainAccounts, placeCount, platformNames, platformTotal, socialLevels, socialTotals, teamSize, type Platform, type SocialLevel } from "@/lib/social-map";
 import { Stem } from "./OrgChart";
+import SocialTeams, { type WingData } from "./SocialTeams";
 import { StatCard, cx } from "./ui";
 
 const num = (n: number) => n.toLocaleString("en-IN");
@@ -83,54 +84,57 @@ function StateSide({ level: l, code, name }: { level: SocialLevel; code: "AP" | 
   );
 }
 
-function LevelCard({ level: l }: { level: SocialLevel }) {
+function LevelCard({ level: l, data }: { level: SocialLevel; data: WingData }) {
   const { accounts, people } = socialTotals([l]);
   const gold = l.runBy === "supporters";
   return (
     <section aria-label={l.name} className={cx("overflow-hidden rounded-lg border bg-white lg:flex", gold ? "border-gold-400/70" : "border-teal-600/30")}>
-      <header className={cx("p-4 lg:flex lg:w-52 lg:shrink-0 lg:flex-col lg:justify-center", gold ? "bg-gold-100 text-ink" : "bg-teal-900 text-white")}>
+      <header className={cx("p-4 lg:flex lg:w-52 lg:shrink-0 lg:flex-col lg:pt-5", gold ? "bg-gold-100 text-ink" : "bg-teal-900 text-white")}>
         <h2 className={cx("font-display text-xl font-semibold", !gold && "text-gold-400")}>{l.name}</h2>
         <p className={cx("text-xs", gold ? "text-ink/70" : "text-white/70")}>{l.role}</p>
         <p className="mt-3 text-sm font-semibold tabular-nums">{accounts ? count(accounts, "account") : "No accounts"}</p>
         <p className="text-sm font-semibold tabular-nums">{count(people, "person", "people")}</p>
         <p className={cx("mt-1 text-xs", gold ? "text-ink/70" : "text-white/70")}>{gold ? "Supporters or karyakarthas" : "Party volunteers"}</p>
       </header>
-      <div className="grid min-w-0 flex-1 gap-5 p-4 xl:grid-cols-2">
-        <div className={cx("min-w-0", !l.places && "xl:col-span-2")}>
-          <h3 className="mb-2 text-xs font-semibold text-muted">{l.platforms.length ? `Accounts${l.places ? ` in each ${l.one}` : ""}` : "This level runs no accounts"}</h3>
-          {l.places ? (
-            <>
-              {l.platforms.length > 0 && <div className="mb-3"><PlatformRow list={l.platforms} /></div>}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <StateSide level={l} code="AP" name="Andhra Pradesh" />
-                <StateSide level={l} code="TG" name="Telangana" />
-              </div>
-            </>
-          ) : (
-            <MainAccounts />
-          )}
+      <div className="min-w-0 flex-1">
+        <div className="grid gap-5 p-4 xl:grid-cols-2">
+          <div className={cx("min-w-0", !l.places && "xl:col-span-2")}>
+            <h3 className="mb-2 text-xs font-semibold text-muted">{l.platforms.length ? `Accounts${l.places ? ` in each ${l.one}` : ""}` : "This level runs no accounts"}</h3>
+            {l.places ? (
+              <>
+                {l.platforms.length > 0 && <div className="mb-3"><PlatformRow list={l.platforms} /></div>}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <StateSide level={l} code="AP" name="Andhra Pradesh" />
+                  <StateSide level={l} code="TG" name="Telangana" />
+                </div>
+              </>
+            ) : (
+              <MainAccounts />
+            )}
+          </div>
+          <div className={cx("min-w-0", !l.places && "xl:col-span-2")}>
+            <h3 className="mb-2 text-xs font-semibold text-muted">{l.places ? `${count(teamSize(l), "person", "people")} in each ${l.one}` : `${teamSize(l)} people in one team, for both states`}</h3>
+            <ul className={cx("grid gap-x-5 gap-y-3", l.jobs.length > 2 && "sm:grid-cols-2", !l.places && "xl:grid-cols-5")}>
+              {l.jobs.map((j) => (
+                <li key={j.title} className="text-xs leading-relaxed">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                    <span className={cx("inline-flex h-5 min-w-5 items-center justify-center rounded px-1 text-xs tabular-nums", gold ? "bg-gold-100 text-ink" : "bg-teal-100 text-teal-800")}>{j.people}</span>
+                    {j.title}
+                  </span>
+                  <span className="mt-0.5 block text-muted">{j.does}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-        <div className={cx("min-w-0", !l.places && "xl:col-span-2")}>
-          <h3 className="mb-2 text-xs font-semibold text-muted">{l.places ? `${count(teamSize(l), "person", "people")} in each ${l.one}` : `${teamSize(l)} people in one team, for both states`}</h3>
-          <ul className={cx("grid gap-x-5 gap-y-3", l.jobs.length > 2 && "sm:grid-cols-2", !l.places && "xl:grid-cols-5")}>
-            {l.jobs.map((j) => (
-              <li key={j.title} className="text-xs leading-relaxed">
-                <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                  <span className={cx("inline-flex h-5 min-w-5 items-center justify-center rounded px-1 text-xs tabular-nums", gold ? "bg-gold-100 text-ink" : "bg-teal-100 text-teal-800")}>{j.people}</span>
-                  {j.title}
-                </span>
-                <span className="mt-0.5 block text-muted">{j.does}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <SocialTeams level={l} data={data} />
       </div>
     </section>
   );
 }
 
-/** The wing's plan from top to bottom: the accounts at each level, and what each person there does. */
-export default function SocialMap() {
+/** The wing from top to bottom: the accounts and jobs planned at each level, and the teams added there. */
+export default function SocialMap({ data }: { data: WingData }) {
   const volunteers = socialTotals(socialLevels.filter((l) => l.runBy === "volunteers"));
   const supporters = socialTotals(socialLevels.filter((l) => l.runBy === "supporters"));
   return (
@@ -157,11 +161,11 @@ export default function SocialMap() {
       {socialLevels.map((l, i) => (
         <div key={l.key}>
           {i > 0 && <Stem />}
-          <LevelCard level={l} />
+          <LevelCard level={l} data={data} />
         </div>
       ))}
       <p className="mt-5 text-xs leading-relaxed text-muted">
-        This is the plan, not a count of accounts already open. The {num(placeCount(socialLevels[5]))} villages are those on the party&rsquo;s maps; smaller hamlets and city wards are not counted. Place names are examples.
+        The account and people numbers are the plan, not a count of accounts already open. The {num(placeCount(socialLevels[5]))} villages are those on the party&rsquo;s maps; smaller hamlets and city wards are not counted. Place names are examples.
         Add local photos and news, but never a new promise or claim.
       </p>
     </>

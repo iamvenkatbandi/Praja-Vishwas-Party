@@ -1,8 +1,10 @@
-import { tx, audit, now, newId, type AdminUser, type Committee, type CommitteeKind, type CommitteeStatus } from "../db";
+import { tx, audit, now, newId, type AdminUser, type Committee, type CommitteeKind, type CommitteeStatus, type OrgUnit, type UnitType } from "../db";
 import { requireAdmin, can, inScope } from "../auth";
 import { redirect } from "../http";
 import { makeAppointmentLetter } from "./letters";
-import { SOCIAL_WING, areaCommitteeName, areaSeats, expandSeats, partyCommittees } from "@/lib/org-plan";
+import { teamSeatTitles } from "@/lib/social-map";
+import { childTypes, unitLabels } from "@/lib/org-labels";
+import { SOCIAL_WING, areaCommitteeName, areaSeats, expandSeats, partyCommittees, type CommitteeTemplate } from "@/lib/org-plan";
 
 /*
  * Forming committees: the party-wide chart (Founder only) and each area unit's committee
@@ -21,6 +23,17 @@ export function mayEdit(u: AdminUser, c: Pick<Committee, "unitId" | "state" | "d
 
 const seatsFrom = (titles: string[]) => expandSeats(titles).map((title) => ({ id: newId(), title }));
 
+/** A local wing of an area. An area's Social Media Wing gets the jobs of its level on the organisation map. */
+function localWing(unit: OrgUnit, wing: CommitteeTemplate, order: number): Committee {
+  const t = now();
+  const jobs = wing.key === SOCIAL_WING ? teamSeatTitles(unit.type) : [];
+  return {
+    id: newId(), kind: "wing", key: wing.key, group: wing.group, name: `${unit.name} ${wing.name}`, purpose: wing.purpose,
+    unitId: unit.id, state: unit.state, district: unit.district, status: "active",
+    seats: seatsFrom(jobs.length ? jobs : wing.seats), order, createdAt: t, updatedAt: t,
+  };
+}
+
 /** Form the standard committee of an area unit, or one of its local wings. */
 export async function formCommittee(fd: FormData) {
   const u = await requireAdmin();
@@ -35,23 +48,86 @@ export async function formCommittee(fd: FormData) {
     const key = wing ? wing.key : "area";
     if (db.committees.some((c) => c.unitId === unit.id && c.key === key)) return;
     const t = now();
-    db.committees.push({
+    db.committees.push(wing ? localWing(unit, wing, db.committees.length) : {
       id: newId(),
-      kind: wing ? "wing" : "area",
+      kind: "area",
       key,
-      group: wing?.group,
-      name: wing ? `${unit.name} ${wing.name}` : `${unit.name} ${areaCommitteeName[unit.type]}`,
-      purpose: wing?.purpose,
+      name: `${unit.name} ${areaCommitteeName[unit.type]}`,
       unitId: unit.id,
       state: unit.state,
       district: unit.district,
       status: "active",
-      seats: seatsFrom(wing ? wing.seats : areaSeats[unit.type]),
+      seats: seatsFrom(areaSeats[unit.type]),
       order: db.committees.length,
       createdAt: t,
       updatedAt: t,
     });
     audit(db, { actor: u.email, action: "committee.form", target: unit.name, detail: wing?.name || areaCommitteeName[unit.type] });
+  });
+}
+
+export type AddTeamResult = { id?: string; error?: string };
+const placeLevels = ["constituency", "mandal", "village"] as const;
+
+/**
+ * Add a social media team at one level of the organisation map. A main party team gets the name and seats typed in
+ * (Founder only). An area gets one team, with the jobs of its level; a constituency, mandal or village that is not in
+ * the party chart yet is added to it.
+ */
+export async function addSocialTeam(fd: FormData): Promise<AddTeamResult> {
+  const u = await requireAdmin();
+  const level = clean(fd.get("level"), 20);
+  if (level === "main") {
+    if (!can.editChart(u)) return { error: "Only the Founder can add a main party team." };
+    const name = clean(fd.get("name"), 120);
+    if (!name) return { error: "Write the team's name." };
+    const titles = clean(fd.get("seats"), 4000).split(/\r?\n|,/).map((s) => s.trim()).filter(Boolean).slice(0, 60);
+    return tx((db): AddTeamResult => {
+      if (db.committees.some((c) => c.under === SOCIAL_WING && c.name.toLowerCase() === name.toLowerCase())) return { error: `There is already a team called ${name}.` };
+      const t = now();
+      const id = newId();
+      db.committees.push({
+        id, kind: "wing", group: "Functional", under: SOCIAL_WING, name, lead: "Social Media Wing President",
+        purpose: clean(fd.get("purpose"), 600) || undefined, status: "active",
+        seats: seatsFrom(titles.length ? titles : ["Head", "Member x2"]).slice(0, 80), order: db.committees.length, createdAt: t, updatedAt: t,
+      });
+      audit(db, { actor: u.email, action: "committee.add", target: name });
+      return { id };
+    });
+  }
+
+  if (!can.editOrg(u)) return { error: "Your role cannot add teams." };
+  const wing = partyCommittees.find((t) => t.key === SOCIAL_WING)!;
+  const depth = placeLevels.indexOf(level as (typeof placeLevels)[number]);
+  if (depth < 0 && level !== "state" && level !== "district") return { error: "Choose a level." };
+  const state = clean(fd.get("state"), 10);
+  const district = level === "state" ? undefined : clean(fd.get("district"), 80);
+  const names = placeLevels.slice(0, depth + 1).map((type) => ({ type: type as UnitType, name: clean(fd.get(type), 120).replace(/\s+/g, " ") }));
+  const missing = names.find((n) => !n.name);
+  if (missing) return { error: `Write the ${missing.type}'s name.` };
+  return tx((db): AddTeamResult => {
+    let unit = db.units.find((x) => x.state === state && (district ? x.type === "district" && x.district === district : x.type === "state"));
+    if (!unit) return { error: `Choose a ${district === undefined ? "state" : "district"}.` };
+    if (!inScope(u, unit)) return { error: "This place is outside your area." };
+    const t = now();
+    for (const n of names) {
+      const parent: OrgUnit = unit;
+      if (!childTypes[parent.type].includes(n.type)) return { error: "Choose a level." };
+      let next = db.units.find((x) => x.parentId === parent.id && x.type === n.type && x.name.toLowerCase() === n.name.toLowerCase());
+      if (!next) {
+        next = { id: newId(), type: n.type, name: n.name, parentId: parent.id, state: parent.state, district: parent.district, createdAt: t, updatedAt: t };
+        db.units.push(next);
+        audit(db, { actor: u.email, action: "org.add", target: parent.name, detail: `${unitLabels[n.type]}: ${n.name}` });
+      }
+      unit = next;
+    }
+    const at = unit;
+    const have = db.committees.find((c) => c.unitId === at.id && c.key === SOCIAL_WING);
+    if (have) return { id: have.id, error: `${at.name} already has a team. It is open below.` };
+    const team = localWing(at, wing, db.committees.length);
+    db.committees.push(team);
+    audit(db, { actor: u.email, action: "committee.form", target: at.name, detail: wing.name });
+    return { id: team.id };
   });
 }
 
@@ -63,14 +139,12 @@ export async function addCommittee(fd: FormData) {
   const name = clean(fd.get("name"), 120);
   if (!kinds.includes(kind) || kind === "area" || !name) return;
   const group = kind === "wing" ? (clean(fd.get("group"), 20) === "Functional" ? "Functional" : "Community") : undefined;
-  const under = kind === "wing" && fd.get("under") === SOCIAL_WING ? SOCIAL_WING : undefined;
   const titles = clean(fd.get("seats"), 4000).split(/\r?\n|,/).map((s) => s.trim()).filter(Boolean).slice(0, 60);
   const id = newId();
   await tx((db) => {
     const t = now();
     db.committees.push({
-      id, kind, name, group, under,
-      lead: under ? "Social Media Wing President" : undefined,
+      id, kind, name, group,
       purpose: clean(fd.get("purpose"), 600) || undefined,
       status: statuses.includes(clean(fd.get("status"), 20) as CommitteeStatus) ? (clean(fd.get("status"), 20) as CommitteeStatus) : "active",
       seats: seatsFrom(titles.length ? titles : ["Head", "Member x2"]),
@@ -107,21 +181,22 @@ export async function deleteCommittee(fd: FormData) {
     if (c.seats.some((s) => s.name)) return null; // empty the seats first
     db.committees = db.committees.filter((x) => x.id !== id);
     audit(db, { actor: u.email, action: "committee.delete", target: c.name });
-    return c.unitId ? `/admin/organisation?unit=${c.unitId}` : c.under === SOCIAL_WING ? "/admin/social-media-wing?view=teams" : "/admin/organisation";
+    return c.under === SOCIAL_WING || (c.unitId && c.key === SOCIAL_WING) ? "/admin/social-media-wing" : c.unitId ? `/admin/organisation?unit=${c.unitId}` : "/admin/organisation";
   });
   if (back) redirect(back);
 }
 
-/** Put a person in a seat: a member number or mobile links a registered member; any other text is kept as a name. Blank empties it. */
-export async function assignSeat(fd: FormData) {
+/** Put a person in a seat: a member number or mobile links a registered member; any other text is kept as a name. Blank empties it. The answer says why, when nothing was saved. */
+export async function assignSeat(fd: FormData): Promise<{ error?: string }> {
   const u = await requireAdmin();
   const id = clean(fd.get("committeeId"), 60);
   const seatId = clean(fd.get("seatId"), 60);
   const raw = clean(fd.get("person"), 80);
-  await tx((db) => {
+  return tx((db): { error?: string } => {
     const c = db.committees.find((x) => x.id === id);
     const seat = c?.seats.find((s) => s.id === seatId);
-    if (!c || !seat || !mayEdit(u, c)) return;
+    if (!c || !seat) return { error: "This seat is no longer here. Reload the page." };
+    if (!mayEdit(u, c)) return { error: "You cannot change this team." };
     const before = `${seat.memberId || ""}|${seat.name || ""}`;
     const q = raw.toUpperCase().replace(/\s/g, "");
     const m = q ? db.members.find((x) => x.memberNo === q || x.mobile === q.replace(/^\+?91/, "")) : undefined;
@@ -134,13 +209,14 @@ export async function assignSeat(fd: FormData) {
       seat.name = raw;
     } else if (!raw) {
       seat.memberId = seat.memberNo = seat.name = undefined;
-    } else return; // a number that matches no member
+    } else return { error: "No member has this number. Check it, or type their name." };
     if (`${seat.memberId || ""}|${seat.name || ""}` !== before) seat.since = seat.name ? now() : undefined;
     c.updatedAt = now();
     audit(db, { actor: u.email, action: "committee.seat", target: c.name, detail: `${seat.title}: ${seat.name || "emptied"}` });
     // A new person in the seat gets an appointment letter, kept with the letters. An emptied seat keeps none.
     if (!seat.name) seat.letterId = undefined;
     else if (`${seat.memberId || ""}|${seat.name}` !== before) makeAppointmentLetter(db, u, c, seat);
+    return {};
   });
 }
 
