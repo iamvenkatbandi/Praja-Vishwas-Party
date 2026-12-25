@@ -150,6 +150,7 @@ const router = createBrowserRouter(
           <Route path="membership-card" lazy={admin("MemberCards")} />
           <Route path="letterheads" lazy={admin("Letters")} />
           <Route path="video-studio" lazy={admin("VideoStudio")} />
+          <Route path="live" lazy={admin("LiveManager")} />
           <Route path="*" lazy={admin("AdminNotFound")} />
         </Route>
       </Route>

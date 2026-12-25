@@ -1,3 +1,4 @@
+import { liveReady } from "../live";
 import { joinOrder } from "@/lib/join-boxes";
 import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
@@ -886,6 +887,13 @@ export const adminViews = {
     const u = await requireAdmin();
     if (!can.makeVideos(u)) redirect("/admin");
     return read((db) => ({ videos: [...db.videos].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) }));
+  },
+
+  /** Live Manager. Its scenes stay in the browser; the page only needs to know whether it can go live by itself. */
+  "admin.live": async () => {
+    const u = await requireAdmin();
+    if (!can.goLive(u)) redirect("/admin");
+    return { me: u.id, ready: !!liveReady() };
   },
 
   "admin.teamRoom": async () => {
