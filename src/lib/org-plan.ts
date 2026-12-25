@@ -221,11 +221,11 @@ export const nriTeams: CommitteeTemplate[] = [
 ];
 /** The cities where Telugu people abroad live in large numbers. Each gets a City Coordinator seat in its region. */
 export const nriCities: Record<string, string[]> = {
-  "nri-gulf": ["Dubai", "Abu Dhabi", "Sharjah", "Riyadh", "Jeddah", "Dammam", "Doha", "Kuwait City", "Muscat", "Bahrain"],
+  "nri-gulf": ["Dubai", "Abu Dhabi", "Sharjah", "Riyadh", "Jeddah", "Dammam", "Doha", "Kuwait City", "Muscat", "Manama"],
   "nri-america": ["New Jersey", "New York", "Washington DC", "Atlanta", "Charlotte", "Chicago", "Detroit", "Dallas", "Houston", "Austin", "Phoenix", "Bay Area", "Los Angeles", "Seattle", "Toronto"],
   "nri-europe": ["London", "Manchester", "Dublin", "Frankfurt", "Munich", "Berlin", "Amsterdam", "Paris"],
   "nri-asia": ["Sydney", "Melbourne", "Brisbane", "Auckland", "Singapore", "Kuala Lumpur", "Hong Kong", "Tokyo"],
-  "nri-africa": ["Johannesburg", "Durban", "Nairobi", "Lagos", "Mauritius"],
+  "nri-africa": ["Johannesburg", "Durban", "Nairobi", "Lagos", "Port Louis"],
 };
 export const cityCoordinatorSeats = (key?: string) => (key && nriCities[key] || []).map((city) => `City Coordinator, ${city}`);
 const nriRegion = (key: string, name: string, purpose: string) => nriPart(key, name, purpose, ["Region Head", ...cityCoordinatorSeats(key)]);
