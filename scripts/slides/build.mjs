@@ -16,11 +16,14 @@ const root = path.resolve(here, "../..");
 const deck = JSON.parse(await fs.readFile(path.join(here, "source/deck.json"), "utf8"));
 const words = JSON.parse(await fs.readFile(path.join(here, "english.json"), "utf8"));
 const { districts } = JSON.parse(await fs.readFile(path.join(here, "source/districts.json"), "utf8"));
+/** The mandals of one district, with their villages: public/slides/maps. */
+const guntur = JSON.parse(await fs.readFile(path.join(root, "public/slides/maps/guntur.json"), "utf8"));
+const areas = { mandals: guntur, villages: guntur.find((m) => m.en === "Duggirala").villages };
 const families = (s) => s.replaceAll("'Inter'", "'Inter Variable'").replaceAll("'Noto Sans Telugu'", "'Noto Sans Telugu Variable'");
 const css = families(await fs.readFile(path.join(here, "source/deck.css"), "utf8")).replace(/^:root\{.*\n/m, "").replace(/^body\{/m, "section{").replace(/^\.pg::after.*$/m, ".pg::after{content:attr(data-n)}");
 
 /** Runs in the page: draws the deck's own elements (connectors, icons, the map of the districts), and the numbers of the line chart. */
-function prepare({ id, districts }) {
+function prepare({ id, districts, areas }) {
   const svg = (w, h, inner) => `<svg class="wire" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${inner}</svg>`;
   document.querySelectorAll("x-connector").forEach((c) => {
     c.dataset.lw = parseFloat(c.style.borderWidth);
@@ -45,6 +48,8 @@ function prepare({ id, districts }) {
   document.querySelectorAll("x-icon").forEach((i) => (i.innerHTML = `<svg viewBox="0 0 24 24">${icons[i.getAttribute("name")]}</svg>`));
   if (id === "district-map")
     document.querySelector(".map").innerHTML = districts.map((x) => `<path d="${x.d}" fill="${x.state === "AP" ? "#DCE9E6" : "#EFE6CC"}" data-s="${x.state}" data-te="${x.te}" data-en="${x.en}" data-at="${x.at.join(" ")}"/>`).join("");
+  const area = document.querySelector(".map[data-area]");
+  if (area) area.innerHTML = areas[area.dataset.area].map((x) => (x.en ? `<path d="${x.d}" fill="#DCE9E6" data-s="AP" data-te="${x.te}" data-en="${x.en}" data-at="${x.at.join(" ")}"/>` : `<path d="${x.d}" fill="#EDEBE2"/>`)).join("");
   if (id === "one-district") {
     const x = districts.find((d) => d.en === "Guntur");
     document.querySelector(".one").innerHTML = `<path d="${x.d}"/>`;
@@ -135,7 +140,7 @@ for (const id of deck.order) {
   const html = await fs.readFile(path.join(here, `source/${id}.html`), "utf8").catch(() => null);
   if (!html) continue; // the cover and the guide of the pack itself
   await page.setContent(families(html));
-  await page.evaluate(prepare, { id, districts });
+  await page.evaluate(prepare, { id, districts, areas });
   for (const te of await page.evaluate(languages, { id, words })) {
     console.error(`${id}: no English for ${te}`);
     missing++;

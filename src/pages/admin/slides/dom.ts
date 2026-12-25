@@ -225,7 +225,7 @@ export function setSeries(sec: HTMLElement, series: number[][]) {
 
 export const mapColors = { first: "#F5B300", second: "#62B5AE" };
 const plain: Record<string, string> = { AP: "#DCE9E6", TG: "#EFE6CC" };
-const districtsOf = (sec: ParentNode) => [...sec.querySelectorAll<SVGPathElement>(".map path")];
+const districtsOf = (sec: ParentNode) => [...sec.querySelectorAll<SVGPathElement>(".map path[data-en]")];
 
 /** The districts of the map slide with their colours; null for every other slide. */
 export function mapOf(sec: HTMLElement) {
@@ -236,7 +236,7 @@ export function mapOf(sec: HTMLElement) {
 /** A name on the map, in the middle of a point. */
 function nameOnMap(sec: HTMLElement, x: number, y: number, te: string, en: string) {
   const p = document.createElement("p");
-  p.style.cssText = `position:absolute;left:${x - 70}px;top:${y}px;width:140px;transform:translateY(-50%);text-align:center;font-size:21px;font-weight:700;line-height:25px;color:#1E2B2C`;
+  p.style.cssText = `position:absolute;left:${x - 100}px;top:${y}px;width:200px;transform:translateY(-50%);text-align:center;font-size:21px;font-weight:700;line-height:25px;color:#1E2B2C`;
   for (const [lang, text] of [["te", te], ["en", en]]) {
     const t = document.createElement("span");
     t.dataset.t = lang;
@@ -294,6 +294,46 @@ export function setDistrict(sec: HTMLElement, name: string) {
   all(sec, ".dn").forEach((x) => (x.textContent = x.closest("[data-t=en]") ? name : from.dataset.te!));
 }
 
+/* ---------- the maps of the mandals of a district and the villages of a mandal ---------- */
+
+interface Place { en?: string; te?: string; at?: [number, number]; d: string }
+export interface Mandal extends Place { en: string; te: string; villages: Place[] }
+
+/** The mandals of a district with their villages. A file for each district, read when it is chosen. */
+export async function loadMandals(district: string): Promise<Mandal[]> {
+  const file = district.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
+  const r = await fetch(`/slides/maps/${file}.json`);
+  if (!r.ok) throw new Error("map");
+  return r.json();
+}
+
+/** What a map slide shows: the mandals of a district or the villages of a mandal; null for every other slide. */
+export function areaOf(sec: HTMLElement) {
+  const svg = sec.querySelector<SVGElement>(".map[data-area]");
+  return svg && { kind: svg.dataset.area as "mandals" | "villages", district: svg.dataset.district!, mandal: svg.dataset.mandal };
+}
+
+/** Draws the mandals of another district, or the villages of another mandal. Colours, names and dots start again. */
+export function setArea(sec: HTMLElement, district: string, mandals: Mandal[], mandal?: Mandal) {
+  const from = outlines().find((p) => p.dataset.en === district)!;
+  const svg = sec.querySelector<SVGElement>(".map")!;
+  all(svg.parentElement!, "[data-for],[data-place],[data-town]").forEach((x) => x.remove());
+  svg.dataset.district = district;
+  if (mandal) svg.dataset.mandal = mandal.en;
+  svg.replaceChildren(
+    ...(mandal?.villages ?? mandals).map((x) => {
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", x.d);
+      p.setAttribute("fill", x.en ? plain[from.dataset.s!] : "#EDEBE2");
+      if (x.en) Object.assign(p.dataset, { s: from.dataset.s, te: x.te, en: x.en, at: x.at!.join(" ") });
+      return p;
+    }),
+  );
+  const write = (c: string, en: string, te: string) => all(sec, `.${c}`).forEach((x) => (x.textContent = x.closest("[data-t=en]") ? en : te));
+  write("dn", district, from.dataset.te!);
+  if (mandal) write("mn", mandal.en, mandal.te);
+}
+
 /* ---------- the calendar ---------- */
 
 const monthsTe = "జనవరి ఫిబ్రవరి మార్చి ఏప్రిల్ మే జూన్ జులై ఆగస్టు సెప్టెంబర్ అక్టోబర్ నవంబర్ డిసెంబర్".split(" ");
@@ -336,7 +376,7 @@ export function typed(t: HTMLElement) {
   return settle(sec);
 }
 
-const fixed = new Set(["share-chart", "press-backdrop", "team-chart", "line-chart", "district-map", "month-plan"]);
+const fixed = new Set(["share-chart", "press-backdrop", "team-chart", "line-chart", "district-map", "mandal-map", "village-map", "month-plan"]);
 const kind = (el: Element) => el.tagName + el.className;
 /** The repeated box, row or line around a text: a card, a table row, a step. */
 export function boxOf(t: Element): HTMLElement | null {
