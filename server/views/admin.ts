@@ -2,7 +2,7 @@ import { joinOrder } from "@/lib/join-boxes";
 import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee, type UnitType } from "../db";
-import { IT_TEAM, NRI_WING, SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
+import { IT_TEAM, NRI_GULF, NRI_WING, ON_HOLD, nriCityKey, SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
 import { states as places } from "@/lib/places";
 import { mayEdit } from "../actions/committees";
 import { letterHeads } from "../actions/letters";
@@ -59,6 +59,7 @@ type TeamLevel = UnitType | "main" | "wing";
 const MAIN_ACCOUNTS = "main-accounts-2026-12-25";
 const SPLIT_NRI = "split-professionals-nri-2026-12-25";
 const NRI_ABROAD = "nri-abroad-2026-12-25";
+const NRI_COMMITTEES = "nri-committees-2026-12-25";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -79,7 +80,7 @@ function committeeCard(c: Committee) {
 
 /** The committees and areas, after adding anything the plan has and the live chart does not have yet. */
 async function readyChart(u: AdminUser) {
-  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
+  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
   if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
     all = await tx((db) => {
       if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -90,7 +91,7 @@ async function readyChart(u: AdminUser) {
         for (const p of toAdd)
           db.committees.push({
             id: newId(), kind: p.kind, key: p.key, name: p.name, purpose: p.purpose, group: p.group, under: p.under, status: p.status,
-            phase: p.phase, lead: p.lead, seats: expandSeats(p.seats).map((title) => ({ id: newId(), title })),
+            phase: p.phase, lead: p.lead, parent: p.parent, seats: expandSeats(p.seats).map((title) => ({ id: newId(), title })),
             order: at.indexOf(p.key), createdAt: t, updatedAt: t,
           });
         audit(db, { actor: u.email, action: "committee.seed", target: "Party chart", detail: `${toAdd.length} committees` });
@@ -164,11 +165,55 @@ async function readyChart(u: AdminUser) {
           Object.assign(nri, { purpose: partyCommittees.find((p) => p.key === NRI_WING)?.purpose, updatedAt: now() });
         db.settings.chartFixes = [...(db.settings.chartFixes || []), NRI_ABROAD];
       }
+      // Founder's ask, 25 Dec 2026: committees in every country and city of the NRI Wing (seeded above from the plan).
+      // The Gulf is put on hold. A City Coordinator added on a region before this moves to that city's committee;
+      // a city with no committee keeps its seat. Nobody already appointed is removed.
+      if (!(db.settings.chartFixes || []).includes(NRI_COMMITTEES)) {
+        let moved = 0;
+        for (const r of db.committees.filter((x) => !x.unitId && x.under === NRI_WING && x.seats.some((s) => s.title === "Region Head"))) {
+          const plan = partyCommittees.find((p) => p.key === r.key);
+          if (plan && r.purpose?.startsWith("For example ")) r.purpose = plan.purpose;
+          if (r.key === NRI_GULF) r.phase = ON_HOLD;
+          if (r.key === NRI_GULF) continue;
+          for (const seat of r.seats.filter((s) => s.title.startsWith("City Coordinator, "))) {
+            const city = db.committees.find((x) => !x.unitId && x.key === nriCityKey(seat.title.slice("City Coordinator, ".length)));
+            const to = city?.seats.find((s) => s.title === "City Coordinator");
+            if (!to || to.name) continue;
+            if (seat.name) Object.assign(to, { name: seat.name, memberId: seat.memberId, memberNo: seat.memberNo, since: seat.since, letterId: seat.letterId });
+            r.seats = r.seats.filter((s) => s.id !== seat.id);
+            if (seat.name) moved++;
+            city!.updatedAt = now();
+          }
+          r.updatedAt = now();
+        }
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), NRI_COMMITTEES];
+        if (moved) audit(db, { actor: u.email, action: "committee.move", target: "NRI Wing", detail: `${moved} City Coordinators to their city committees` });
+      }
       db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
       return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
     });
   }
   return { committees: all.committees, units: all.units };
+}
+
+/** The NRI Wing's committees by level: teams, regions, countries (parent = a region) and cities (parent = a country). */
+function nriTree(committees: Committee[]) {
+  const inside = committees.filter((c) => !c.unitId && c.under === NRI_WING).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+  const regions = inside.filter((c) => c.seats.some((s) => s.title === "Region Head"));
+  const regionKeys = new Set(regions.map((r) => r.key));
+  const countries = inside.filter((c) => c.parent && regionKeys.has(c.parent));
+  const countryKeys = new Set(countries.map((c) => c.key));
+  const cities = inside.filter((c) => c.parent && countryKeys.has(c.parent));
+  const placed = new Set([...regions, ...countries, ...cities]);
+  return { teams: inside.filter((c) => !placed.has(c) && !c.parent), regions, countries, cities };
+}
+
+/** What the NRI Wing pages show about one committee. */
+function nriPart(u: AdminUser, c: Committee) {
+  return {
+    id: c.id, key: c.key, name: c.name, purpose: c.purpose, status: c.status, phase: c.phase, canEdit: mayEdit(u, c),
+    seats: c.seats.map((x) => ({ id: x.id, title: x.title, name: x.name, memberNo: x.memberNo, memberId: x.memberId })),
+  };
 }
 
 export const adminViews = {
@@ -644,22 +689,46 @@ export const adminViews = {
     };
   },
 
-  /** The NRI Wing: its own committee, its teams, and its regions with their City Coordinators. */
+  /** The NRI Wing: its own committee, its teams, and its regions with their countries. */
   "admin.nriwing": async () => {
     const u = await requireAdmin();
     if (!can.seeOrg(u)) redirect("/admin");
     const { committees } = await readyChart(u);
-    const part = (c: Committee) => ({
-      id: c.id, key: c.key, name: c.name, purpose: c.purpose, status: c.status, phase: c.phase, canEdit: mayEdit(u, c),
-      seats: c.seats.map((x) => ({ id: x.id, title: x.title, name: x.name, memberNo: x.memberNo, memberId: x.memberId })),
-    });
+    const nri = nriTree(committees);
     const wing = committees.find((c) => !c.unitId && c.key === NRI_WING);
-    const inside = committees.filter((c) => !c.unitId && c.under === NRI_WING).sort((a, b) => a.order - b.order);
+    const filled = (c: Committee) => c.seats.filter((x) => x.name).length;
     return {
-      wing: wing ? part(wing) : null,
-      teams: inside.filter((c) => !c.key?.startsWith("nri-") || !c.seats.some((s) => s.title === "Region Head")).map(part),
-      regions: inside.filter((c) => c.seats.some((s) => s.title === "Region Head")).map(part),
+      wing: wing ? nriPart(u, wing) : null,
+      teams: nri.teams.map((c) => nriPart(u, c)),
+      regions: nri.regions.map((r) => ({
+        ...nriPart(u, r),
+        onHold: r.phase === ON_HOLD,
+        countries: nri.countries.filter((c) => c.parent === r.key).map((c) => {
+          const cities = nri.cities.filter((x) => x.parent === c.key);
+          return {
+            id: c.id, name: c.name, cities: cities.length, smallCities: c.seats.filter((x) => x.title.startsWith("City Coordinator, ")).length,
+            filled: filled(c) + cities.reduce((n, x) => n + filled(x), 0), seats: c.seats.length + cities.reduce((n, x) => n + x.seats.length, 0),
+          };
+        }),
+      })),
       canEdit: can.editChart(u),
+    };
+  },
+
+  /** One NRI Wing country: its committee and its city committees. */
+  "admin.nricountry": async (q: URLSearchParams) => {
+    const u = await requireAdmin();
+    if (!can.seeOrg(u)) redirect("/admin");
+    const { committees } = await readyChart(u);
+    const nri = nriTree(committees);
+    const c = nri.countries.find((x) => x.id === q.get("id"));
+    if (!c) notFound();
+    const region = nri.regions.find((r) => r.key === c!.parent);
+    return {
+      country: nriPart(u, c!),
+      region: region ? { id: region.id, name: region.name } : null,
+      onHold: c!.phase === ON_HOLD || region?.phase === ON_HOLD,
+      cities: nri.cities.filter((x) => x.parent === c!.key).map((x) => nriPart(u, x)),
     };
   },
 

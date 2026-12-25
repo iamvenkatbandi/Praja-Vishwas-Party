@@ -18,6 +18,8 @@ export interface CommitteeTemplate {
   seats: string[];
   /** A team inside a wing: that wing's key. Shown on the wing's own chart, not on the Party Chart. */
   under?: string;
+  /** NRI Wing country and city committees: the key of the region or country above. */
+  parent?: string;
   /** Set on committees added to the plan after the chart first went live. */
   added?: string;
 }
@@ -208,7 +210,7 @@ partyCommittees.push(...socialTeams);
 
 /*
  * The NRI Wing's teams and regions (Founder's plan, 25 Dec 2026). Shown on the NRI Wing page, not in the Party Chart.
- * A region's City Coordinators are added there as seats, one for each city.
+ * Region Head → Country Committees → City Committees. A small country has a Country Contact seat on its region, and a small city a City Coordinator seat on its country.
  */
 const nriPart = (key: string, name: string, purpose: string, seats: string[]): CommitteeTemplate => ({
   key, kind: "wing", group: "Community", under: NRI_WING, lead: "NRI Wing President", name, purpose, seats, status: "active", added: "2026-12-25",
@@ -219,14 +221,39 @@ export const nriTeams: CommitteeTemplate[] = [
   nriPart("nri-media", "Media and Events Team", "Online news, meetings and leaders' visits.", ["Head", "Member x2"]),
   nriPart("nri-money", "Money and Legal Team", "Keeps all money within the law: only from Indian citizens, only into the party's Indian bank account.", ["Head", "Member x2"]),
 ];
+/** Seats of an NRI Wing country committee and city committee (Founder's plan, 25 Dec 2026). */
+export const countrySeats = ["Country Convener", "Secretary", "Membership in-charge", "Help in-charge", "Media and Events in-charge"];
+export const citySeats = ["City Coordinator", "Secretary", "Membership in-charge", "Help in-charge", "Events in-charge"];
+/** A region or committee that may not appoint anyone now. The Gulf is on hold until a lawyer advises (Founder, 25 Dec 2026). */
+export const ON_HOLD = "On hold";
+export const NRI_GULF = "nri-gulf";
+const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const nriCountryKey = (country: string) => `nri-country-${slug(country)}`;
+export const nriCityKey = (city: string) => `nri-city-${slug(city)}`;
+export const nriCountry = (country: string, region: string): CommitteeTemplate => ({
+  ...nriPart(nriCountryKey(country), `${country} Committee`, `Leads the party's members and cities in ${country}.`, countrySeats), parent: region, lead: "Region Head",
+});
+export const nriCity = (city: string, country: string): CommitteeTemplate => ({
+  ...nriPart(nriCityKey(city), `${city} City Committee`, `The party's members living in ${city}.`, citySeats), parent: country, lead: "Country Convener",
+});
+/** Countries with a committee from the start, and their cities with a committee. The Gulf has none while it is on hold. */
+export const nriPlaces: Record<string, Record<string, string[]>> = {
+  "nri-america": { USA: ["New Jersey", "New York", "Washington DC", "Atlanta", "Charlotte", "Chicago", "Detroit", "Dallas", "Houston", "Austin", "Phoenix", "Bay Area", "Los Angeles", "Seattle"], Canada: ["Toronto"] },
+  "nri-europe": { "United Kingdom": ["London", "Manchester"], Ireland: ["Dublin"], Germany: ["Frankfurt", "Munich", "Berlin"], Netherlands: ["Amsterdam"], France: ["Paris"] },
+  "nri-asia": { Australia: ["Sydney", "Melbourne", "Brisbane"], "New Zealand": ["Auckland"], Singapore: ["Singapore"], Malaysia: ["Kuala Lumpur"], "Hong Kong": ["Hong Kong"], Japan: ["Tokyo"] },
+  "nri-africa": { "South Africa": ["Johannesburg", "Durban"], Kenya: ["Nairobi"], Nigeria: ["Lagos"], Mauritius: ["Port Louis"] },
+};
 export const nriRegions: CommitteeTemplate[] = [
-  nriPart("nri-gulf", "Gulf Region", "For example Dubai, Abu Dhabi, Riyadh, Jeddah, Doha, Kuwait and Muscat.", ["Region Head"]),
-  nriPart("nri-america", "America Region", "For example New Jersey, Dallas, Bay Area, Chicago and Toronto.", ["Region Head"]),
-  nriPart("nri-europe", "Europe Region", "For example London, Dublin and Germany.", ["Region Head"]),
-  nriPart("nri-asia", "Australia and Asia Region", "For example Sydney, Melbourne, Singapore and Kuala Lumpur.", ["Region Head"]),
-  nriPart("nri-africa", "Africa and Others Region", "For example Johannesburg, Nairobi and other countries.", ["Region Head"]),
+  { ...nriPart(NRI_GULF, "Gulf Region", "UAE, Saudi Arabia, Qatar, Kuwait, Oman and Bahrain. On hold: these countries ban political parties, so no committees or named posts until a lawyer advises.", ["Region Head"]), phase: ON_HOLD },
+  nriPart("nri-america", "America Region", "United States and Canada.", ["Region Head"]),
+  nriPart("nri-europe", "Europe Region", "United Kingdom, Ireland and the rest of Europe.", ["Region Head"]),
+  nriPart("nri-asia", "Australia and Asia Region", "Australia, New Zealand, Singapore, Malaysia and the rest of Asia.", ["Region Head"]),
+  nriPart("nri-africa", "Africa and Others Region", "South Africa, Kenya, Nigeria, Mauritius and other countries.", ["Region Head"]),
 ];
-partyCommittees.push(...nriTeams, ...nriRegions);
+export const nriCountries: CommitteeTemplate[] = Object.entries(nriPlaces).flatMap(([region, countries]) =>
+  Object.entries(countries).flatMap(([country, cities]) => [nriCountry(country, region), ...cities.map((city) => nriCity(city, nriCountryKey(country)))]),
+);
+partyCommittees.push(...nriTeams, ...nriRegions, ...nriCountries);
 
 /** Who sits in the General Body. Delegates are counted here, not given seats in the chart. */
 export const generalBodyMembers = [

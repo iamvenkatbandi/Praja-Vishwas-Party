@@ -76,6 +76,7 @@ export const deleteCommittee = a("deleteCommittee");
 export const assignSeat = a("assignSeat");
 export const makeSeatLetter = a("makeSeatLetter");
 export const addSeat = a("addSeat");
+export const formNriCommittee = a("formNriCommittee");
 export const removeSeat = a("removeSeat");
 export const saveLetter = a("saveLetter");
 export const deleteLetter = a("deleteLetter");
