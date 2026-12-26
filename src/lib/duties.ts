@@ -38,6 +38,7 @@ export function dutyOf(title: string, c: { kind: CommitteeKind; key?: string; un
   if (c.kind === "independent" || c.kind === "general") return "oversight";
   if (c.under === "wing-legal") return "help";
   if ((c.under === "wing-it" || c.key === "wing-it") && !/spokesperson/i.test(title)) return "it";
+  if ((c.under === "wing-farmers" || c.key === "wing-farmers") && !/spokesperson|presenter/i.test(title)) return "wing";
   if (c.under) return "voice"; // the teams inside the IT Team, the Social Media Wing and the NRI Wing
   if (/spokesperson|presenter|media|\bIT\b|voice and camera/i.test(title)) return "voice";
   if (/treasurer/i.test(title)) return "office";

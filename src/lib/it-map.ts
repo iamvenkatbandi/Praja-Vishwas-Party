@@ -4,7 +4,7 @@ import type { UnitType } from "./types";
 
 /** The IT Wing's organisation map (Founder, 26 Dec 2026): tools, member data, cyber safety, phone help and training. Posts and videos belong to the Social Media Wing. */
 
-export type ItLevel = Omit<LegalLevel, "key"> & { key: LegalLevel["key"] | "village" };
+export type ItLevel = Omit<LegalLevel, "key"> & { key: LegalLevel["key"] | "village"; /** What the people at the village level are called. */ holders?: string };
 
 /** Mandals and villages are counted from the party's maps, as in social-map.ts. */
 export const itLevels: ItLevel[] = [
@@ -43,7 +43,7 @@ export const itLevels: ItLevel[] = [
     jobs: [{ people: 1, title: "Mandal IT Coordinator", does: "Trains the village helpers and solves their problems. The best helper stands in." }],
   },
   {
-    key: "village", name: "Village and booth", role: "Closest to the people", places: { AP: 15431, TG: 10735 }, one: "village", many: "villages",
+    key: "village", name: "Village and booth", role: "Closest to the people", places: { AP: 15431, TG: 10735 }, one: "village", many: "villages", holders: "helpers",
     jobs: [{ people: 1, title: "Village Digital Helper", does: "Helps people join, use the member card and stay safe from fraud calls." }],
     note: "The helper is a trained party member, not a new post, so helpers are not counted in the full plan.",
   },

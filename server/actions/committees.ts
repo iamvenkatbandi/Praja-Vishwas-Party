@@ -3,10 +3,11 @@ import { requireAdmin, can, inScope } from "../auth";
 import { redirect } from "../http";
 import { makeAppointmentLetter } from "./letters";
 import { teamSeatTitles } from "@/lib/social-map";
+import { farmersSeatTitles } from "@/lib/farmers-map";
 import { itSeatTitles } from "@/lib/it-map";
 import { legalSeatTitles } from "@/lib/legal-map";
 import { childTypes, unitLabels } from "@/lib/org-labels";
-import { IT_TEAM, IT_WING, LEGAL_WING, NRI_WING, ON_HOLD, SOCIAL_WING, areaCommitteeName, citySeats, countrySeats, nriCityKey, nriCountryKey, areaSeats, expandSeats, partyCommittees, socialPage, teamOf, type CommitteeTemplate } from "@/lib/org-plan";
+import { FARMERS_WING, IT_TEAM, IT_WING, LEGAL_WING, NRI_WING, ON_HOLD, SOCIAL_WING, areaCommitteeName, citySeats, countrySeats, nriCityKey, nriCountryKey, areaSeats, expandSeats, partyCommittees, socialPage, teamOf, type CommitteeTemplate } from "@/lib/org-plan";
 
 /*
  * Forming committees: the party-wide chart (Founder only) and each area unit's committee
@@ -32,10 +33,10 @@ export function mayEdit(u: AdminUser, c: Pick<Committee, "unitId" | "state" | "d
 
 const seatsFrom = (titles: string[]) => expandSeats(titles).map((title) => ({ id: newId(), title }));
 
-/** A local wing of an area. An area's Social Media, Legal or IT Wing gets the jobs of its level on that wing's organisation map. */
+/** A local wing of an area. An area's Social Media, Legal, IT or Farmers' Wing gets the jobs of its level on that wing's organisation map. */
 function localWing(unit: OrgUnit, wing: CommitteeTemplate, order: number): Committee {
   const t = now();
-  const jobs = wing.key === SOCIAL_WING ? teamSeatTitles(unit.type) : wing.key === LEGAL_WING ? legalSeatTitles(unit.type) : wing.key === IT_WING ? itSeatTitles(unit.type) : [];
+  const jobs = wing.key === SOCIAL_WING ? teamSeatTitles(unit.type) : wing.key === LEGAL_WING ? legalSeatTitles(unit.type) : wing.key === IT_WING ? itSeatTitles(unit.type) : wing.key === FARMERS_WING ? farmersSeatTitles(unit.type) : [];
   return {
     id: newId(), kind: "wing", key: wing.key, group: wing.group, name: `${unit.name} ${wing.name}`, purpose: wing.purpose,
     unitId: unit.id, state: unit.state, district: unit.district, status: "active",
@@ -79,14 +80,14 @@ export type AddTeamResult = { id?: string; error?: string };
 const placeLevels = ["constituency", "mandal", "village"] as const;
 
 /**
- * Add a team at one level of the Social Media, Legal or IT Wing's organisation map. A team of the IT Team ("main") or of the wing itself
+ * Add a team at one level of the Social Media, Legal, IT or Farmers' Wing's organisation map. A team of the IT Team ("main") or of the wing itself
  * ("wing") gets the name and seats typed in (Founder only). An area gets one team, with the jobs of its level; a constituency, mandal or village that is not in
  * the party chart yet is added to it.
  */
 export async function addWingTeam(fd: FormData): Promise<AddTeamResult> {
   const u = await requireAdmin();
   const level = clean(fd.get("level"), 20);
-  const wingKey = ([LEGAL_WING, IT_WING] as const).find((k) => k === clean(fd.get("wing"), 40)) ?? SOCIAL_WING;
+  const wingKey = ([LEGAL_WING, IT_WING, FARMERS_WING] as const).find((k) => k === clean(fd.get("wing"), 40)) ?? SOCIAL_WING;
   if (level === "main" || level === "wing") {
     if (!can.editChart(u)) return { error: "Only the Founder can add this team." };
     const body = teamOf[level === "main" ? IT_TEAM : wingKey];
