@@ -2,15 +2,27 @@ import { can, inScope, requireAdmin } from "../auth";
 import { audit, read, tx, type AdminUser, type DB } from "../db";
 import { notFound, redirect } from "../http";
 import { legalStarters } from "@/content/legal-papers";
-import { getRecord, legalMoreOn, legalOn, listCases, listFilings, listLawyers, listPapers, type CaseHead } from "../legal";
+import { getRecord, legalMoreOn, legalOn, listCandidates, listCases, listFilings, listLawyers, listPapers, listPollCalls, type CaseHead } from "../legal";
 import { addDays, clocks, dayIST, daysTo, editLawyer, inLegalArea, isEmergency, isOpen, lawyerInArea, legalAccess, legalFilings, legalFund, legalManage, mondayOf, waitsFor, zoneOf } from "@/lib/legal";
+import { candidateFor, seePollCall } from "@/lib/legal-elections";
 
 /* Data for the Legal Wing's work page. What a person may see of each case is decided by legalAccess. */
 
-const legalStaff = (db: DB) => db.admins.filter((a) => can.legal(a));
+export const legalStaff = (db: DB) => db.admins.filter((a) => can.legal(a));
 /** The number to call a member of staff on: the one on the account, or on their own member record. */
-const phoneOf = (db: DB, a?: AdminUser) => a && (a.mobile || db.members.find((m) => m.id === a.memberId)?.mobile);
-const areaOf = (a: AdminUser) => a.scopeDistrict || a.scopeZone || a.scopeState || "";
+export const phoneOf = (db: DB, a?: AdminUser) => a && (a.mobile || db.members.find((m) => m.id === a.memberId)?.mobile);
+export const areaOf = (a: AdminUser) => a.scopeDistrict || a.scopeZone || a.scopeState || "";
+
+/** The lawyers and heads work can be given to. Nearest first: the police station, then the same district, then the same zone or state. */
+export async function staffNear(c: { state: string; district: string; place?: string }) {
+  const cards = new Map((await listLawyers()).map((l) => [l.id, l]));
+  const place = (c.place ?? "").toLowerCase();
+  const covers = (id: string) => !!place && !!cards.get(id)?.stations.some((x) => place.includes(x.toLowerCase()));
+  const near = (a: AdminUser) => (covers(a.id) ? -1 : a.scopeDistrict === c.district ? 0 : a.scopeDistrict ? 3 : a.scopeState === c.state && inLegalArea(a, c) ? 1 : 2);
+  return read((db) =>
+    legalStaff(db).filter((a) => a.active && a.role !== "legal_helpline" && a.role !== "founder").sort((a, b) => near(a) - near(b) || a.name.localeCompare(b.name))
+      .map((a) => ({ id: a.id, name: a.name, area: areaOf(a), near: near(a) <= 1, covers: covers(a.id), checked: !!cards.get(a.id)?.checkedAt })));
+}
 
 const waits = (c: CaseHead) => waitsFor({ ...c, hasResult: !!c.result });
 
@@ -46,6 +58,7 @@ export const legalViews = {
       open: open.length,
     };
     const filings = on && !numbersOnly ? (await listFilings()).filter((f) => legalFilings(u) || f.ownerId === u.id) : [];
+    const [candidates, calls] = numbersOnly ? [[], []] : await Promise.all([listCandidates(), listPollCalls()]);
     return read((db) => ({
       on,
       numbersOnly,
@@ -54,6 +67,9 @@ export const legalViews = {
       canFile: on && legalFilings(u),
       /** Costs this person may approve now. */
       costsWaiting: legalFund(u) ? all.flatMap((c) => c.costs ?? []).filter((x) => x.status === "asked").length : 0,
+      /** Polling day calls not solved yet, and candidates whose papers wait for this person. */
+      pollCalls: calls.filter((c) => !c.doneAt && seePollCall(u, c)).length,
+      candidates: candidates.filter((c) => candidateFor(u, c)).length,
       cases: numbersOnly ? [] : mine.map((c) => row(c, db)),
       filings: filings.map((f) => ({ ...f, owner: db.admins.find((a) => a.id === f.ownerId)?.name })),
       staff: legalFilings(u) ? legalStaff(db).filter((a) => a.active).map((a) => ({ id: a.id, name: a.name })) : [],
@@ -69,17 +85,12 @@ export const legalViews = {
     await noteOpening(u, c.caseNo);
     const full = access === "full";
     const manage = legalManage(u, c);
-    const cards = new Map(full ? (await listLawyers()).map((l) => [l.id, l]) : []);
-    const place = (c.place ?? "").toLowerCase();
-    /** Covers the police station of this case. */
-    const covers = (id: string) => !!place && !!cards.get(id)?.stations.some((x) => place.includes(x.toLowerCase()));
+    const staff = full ? await staffNear(c) : [];
     return read((db) => {
       const person = (id?: string) => {
         const a = db.admins.find((x) => x.id === id);
         return a && { id: a.id, name: a.name, mobile: phoneOf(db, a), active: a.active };
       };
-      // Nearest first: the police station, then the same district, then the same zone or state.
-      const near = (a: AdminUser) => (covers(a.id) ? -1 : a.scopeDistrict === c.district ? 0 : a.scopeDistrict ? 3 : a.scopeState === c.state && inLegalArea(a, c) ? 1 : 2);
       const { diary, proof, result, lawyerId, standInId, helperIds, costs = [], ...head } = c;
       const fact = full && c.factNo ? db.factChecks.find((f) => f.refNo === c.factNo) : undefined;
       return {
@@ -98,10 +109,7 @@ export const legalViews = {
         costs: full ? costs.map(({ byId, ...x }) => ({ ...x, mine: byId === u.id })) : [],
         canPay: legalFund(u),
         factId: fact && can.factCheck(u) ? fact.id : undefined,
-        staff: full
-          ? legalStaff(db).filter((a) => a.active && a.role !== "legal_helpline" && a.role !== "founder").sort((a, b) => near(a) - near(b) || a.name.localeCompare(b.name))
-              .map((a) => ({ id: a.id, name: a.name, area: areaOf(a), near: near(a) <= 1, covers: covers(a.id), checked: !!cards.get(a.id)?.checkedAt }))
-          : [],
+        staff,
       };
     });
   },

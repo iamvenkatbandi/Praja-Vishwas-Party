@@ -3,13 +3,14 @@ import path from "node:path";
 import { currentAdmin, can } from "./auth";
 import { newId, sqlClient, type AdminUser } from "./db";
 import { isEmergency, legalAccess, waitsFor, type LawyerCard, type LegalCase, type LegalFiling, type LegalPaper } from "@/lib/legal";
+import { candidateFor, seePollCall, type LegalCandidate, type LegalPollCall } from "@/lib/legal-elections";
 
 /*
  * Storage for the Legal Wing's cases, filings and proof: their own tables (or .data/legal on your own computer),
  * so that no other page loads them. Nothing here checks who is asking; the views and actions do, with legalAccess.
  */
 
-interface Kinds { case: LegalCase; filing: LegalFiling; lawyer: LawyerCard; paper: LegalPaper }
+interface Kinds { case: LegalCase; filing: LegalFiling; lawyer: LawyerCard; paper: LegalPaper; candidate: LegalCandidate; pollcall: LegalPollCall }
 type Kind = keyof Kinds;
 /** A case as lists need it: without the diary and the proof. */
 export type CaseHead = Omit<LegalCase, "diary" | "proof">;
@@ -33,20 +34,26 @@ export async function legalOn(): Promise<boolean> {
   }
 }
 
-let moreReady = false;
-/** Whether lawyers' details and ready papers can be kept too (007_pvp_legal_more.sql has been run). */
-export async function legalMoreOn(): Promise<boolean> {
+const kindsReady = new Set<Kind>();
+/** Whether the table takes this kind of record yet. Each migration after 006 adds kinds. */
+async function kindOn(kind: Kind): Promise<boolean> {
   const client = sqlClient();
-  if (!client || moreReady) return true;
+  if (!client || kindsReady.has(kind)) return true;
   if (!(await legalOn())) return false;
   try {
     const s = await client;
-    const [r] = await s<{ ok: boolean }[]>`select exists (select 1 from pg_constraint where conrelid = 'pvp.legal_records'::regclass and conname = 'legal_records_kind_check' and pg_get_constraintdef(oid) like '%paper%') as ok`;
-    return (moreReady = r.ok);
+    const [r] = await s<{ ok: boolean }[]>`select exists (select 1 from pg_constraint where conrelid = 'pvp.legal_records'::regclass and conname = 'legal_records_kind_check' and pg_get_constraintdef(oid) like ${`%'${kind}'%`}) as ok`;
+    if (r.ok) kindsReady.add(kind);
+    return r.ok;
   } catch {
     return false;
   }
 }
+
+/** Whether lawyers' details and ready papers can be kept too (007_pvp_legal_more.sql has been run). */
+export const legalMoreOn = () => kindOn("paper");
+/** Whether candidates' papers and polling day calls can be kept too (008_pvp_legal_elections.sql has been run). */
+export const legalElectionsOn = () => kindOn("pollcall");
 
 export async function getRecord<K extends Kind>(kind: K, id: string): Promise<Kinds[K] | null> {
   if (!isId(id)) return null;
@@ -70,6 +77,8 @@ export const listCases = async (): Promise<CaseHead[]> => (await listRecords("ca
 export const listFilings = () => listRecords("filing");
 export const listLawyers = async () => ((await legalMoreOn()) ? listRecords("lawyer") : []);
 export const listPapers = () => listRecords("paper");
+export const listCandidates = async () => ((await legalElectionsOn()) ? listRecords("candidate") : []);
+export const listPollCalls = async () => ((await legalElectionsOn()) ? listRecords("pollcall") : []);
 
 /** Adds a record. One that is already there stays as it is, so that nothing is ever written over. */
 export async function addRecord<K extends Kind>(kind: K, data: Kinds[K]) {
@@ -119,7 +128,7 @@ export async function updateRecord<K extends Kind>(kind: K, id: string, change: 
   return run;
 }
 
-export async function deleteRecord(kind: "filing" | "paper", id: string) {
+export async function deleteRecord(kind: "filing" | "paper" | "candidate", id: string) {
   if (!isId(id)) return;
   const client = sqlClient();
   if (!client) return fs.rm(fileOf(kind, id), { force: true });
@@ -127,11 +136,13 @@ export async function deleteRecord(kind: "filing" | "paper", id: string) {
   await s`delete from pvp.legal_records where kind = ${kind} and id = ${id}`;
 }
 
-/** How many cases wait for this person: emergencies, new calls, answers and late dates. For the Legal Fund in-charge: costs to approve. */
+/** How much waits for this person: emergencies, new calls, answers, late dates, candidates' papers and polling day calls. For the Legal Fund in-charge: costs to approve. */
 export async function legalWaiting(u: AdminUser): Promise<number> {
   if ((!can.legal(u) && u.role !== "legal_fund") || !(await legalOn())) return 0;
   if (u.role === "legal_fund") return (await listCases()).flatMap((c) => c.costs ?? []).filter((x) => x.status === "asked").length;
-  return (await listCases()).filter((c) => legalAccess(u, c) && (isEmergency(c) || waitsFor({ ...c, hasResult: !!c.result }))).length;
+  const [cases, candidates, calls] = await Promise.all([listCases(), listCandidates(), listPollCalls()]);
+  return cases.filter((c) => legalAccess(u, c) && (isEmergency(c) || waitsFor({ ...c, hasResult: !!c.result }))).length
+    + candidates.filter((c) => candidateFor(u, c)).length + calls.filter((c) => !c.doneAt && seePollCall(u, c)).length;
 }
 
 /* ---------- proof ---------- */

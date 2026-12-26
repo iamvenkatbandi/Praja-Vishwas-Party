@@ -5,6 +5,7 @@ import type { LegalResult } from "@/actions";
 import { queryClient, useView } from "@/lib/api";
 import { daysTo, legalFund, type Clock } from "@/lib/legal";
 import { usePathname } from "@/lib/nav";
+import { states } from "@/lib/places";
 import { can } from "@/lib/roles";
 import { btn, cx, primary, secondary } from "./ui";
 import { NOT_SAVED, fmtDay } from "./deskWords";
@@ -22,6 +23,7 @@ export function LegalTabs() {
     { href: LEGAL, label: "Today", show: work || can.legalNumbers(u) },
     { href: `${LEGAL}/calls`, label: "Help calls", show: work },
     { href: `${LEGAL}/cases`, label: "Cases", show: work },
+    { href: `${LEGAL}/elections`, label: "Elections", show: work },
     { href: `${LEGAL}/filings`, label: "Notices and filings", show: work },
     { href: `${LEGAL}/costs`, label: "Costs", show: legalFund(u) },
     { href: `${LEGAL}/papers`, label: "Ready papers", show: work },
@@ -150,3 +152,13 @@ export function ClockRow({ list, now, from, act }: { list: Clock[]; now: number;
     </ol>
   );
 }
+
+/** The people a case or a candidate can be given to, nearest first. */
+export const StaffOptions = ({ staff }: { staff: { id: string; name: string; area: string; near: boolean; covers: boolean; checked: boolean }[] }) => (
+  <>
+    {([["Near this place", true], ["Others", false]] as const).map(([label, near]) => {
+      const list = staff.filter((a) => a.near === near);
+      return list.length > 0 && <optgroup key={label} label={label}>{list.map((a) => <option key={a.id} value={a.id}>{a.name}{a.area && ` (${a.area === "AP" || a.area === "TG" ? states[a.area].en : a.area})`}{a.covers && ", covers this police station"}{!a.checked && ", not checked yet"}</option>)}</optgroup>;
+    })}
+  </>
+);
