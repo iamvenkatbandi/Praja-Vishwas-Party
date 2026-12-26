@@ -133,3 +133,15 @@ export const deleteLegalCandidate = a("deleteLegalCandidate");
 export const addPollCall = a("addPollCall");
 export const givePollCall = a("givePollCall");
 export const notePollCall = a("notePollCall");
+
+// Social Media Wing
+export type { SocialResult } from "@server/actions/social";
+export const saveSocialPost = a("saveSocialPost");
+export const addSocialPlan = a("addSocialPlan");
+export const stepSocialPost = a("stepSocialPost");
+export const deleteSocialPost = a("deleteSocialPost");
+export const removeSocialPicture = a("removeSocialPicture");
+export const saveSocialShare = a("saveSocialShare");
+export const noteOwnPost = a("noteOwnPost");
+export const saveSocialPlace = a("saveSocialPlace");
+export const deleteSocialPlace = a("deleteSocialPlace");

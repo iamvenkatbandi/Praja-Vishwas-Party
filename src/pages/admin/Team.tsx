@@ -7,7 +7,7 @@ import TeamForm from "./TeamForm";
 
 export default function Team() {
   const { me: u } = useView("admin.panel");
-  const { admins } = useView("admin.team");
+  const { admins, constituencies } = useView("admin.team");
   return (
     <div className="pb-8">
       <AdminTitle title="Team and roles" />
@@ -21,7 +21,7 @@ export default function Team() {
                 <tr key={a.id} className={a.active ? "" : "opacity-50"}>
                   <td className="py-3"><p className="font-semibold">{a.name}</p><p className="text-muted text-[12px]">{a.email}</p></td>
                   <td>{roleLabels[a.role]}</td>
-                  <td>{a.scopeDistrict || a.scopeZone || a.scopeState || "All"}</td>
+                  <td>{a.scopeConstituency || a.scopeDistrict || a.scopeZone || a.scopeState || "All"}</td>
                   <td className="text-right">
                     {a.id !== u.id && (
                       <form action={toggleTeamMember}>
@@ -36,7 +36,7 @@ export default function Team() {
           </table>
         </Card>
         <Card title="Invite a team member">
-          <TeamForm />
+          <TeamForm constituencies={constituencies} />
         </Card>
       </div>
     </div>

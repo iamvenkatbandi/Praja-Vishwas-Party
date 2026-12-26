@@ -221,7 +221,7 @@ export const socialPage = (c: { key?: string; under?: string; unitId?: string })
   : c.under === FARMERS_WING || c.key === FARMERS_WING ? { href: "/admin/farmers-wing", name: "Farmers' Wing" }
   : c.under === STUDENTS_WING || c.key === STUDENTS_WING ? { href: "/admin/students-wing", name: "Students Wing" }
   : c.under === YOUTH_WING || c.key === YOUTH_WING ? { href: "/admin/youth-wing", name: "Youth Wing" }
-  : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing", name: "Social Media Wing" }
+  : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing/map", name: "Social Media Wing" }
   : undefined;
 const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
   key, ...teamOf[body], name, purpose, seats, phase, status: phase ? "planned" : "active", added: "2026-12-25",

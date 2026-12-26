@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
   Activity, Cake, Globe, IdCard, FileText, Footprints, BadgeCheck, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
-  HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, Share2, ShieldCheck, SearchCheck, BookOpenText, PenLine, Presentation, Scale, Sparkles, Users, X,
+  HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, Share, Share2, ShieldCheck, SearchCheck, BookOpenText, PenLine, Presentation, Scale, Sparkles, Users, X,
   type LucideIcon,
 } from "lucide-react";
 import Image from "@/components/Image";
@@ -39,6 +39,7 @@ export default function Panel() {
     { href: "/admin/skills", label: "Skills directory", icon: Sparkles, group: "People", show: can.seeSkills(u), badge: counts.skills },
     { href: "/admin/organisation", label: "Party Chart", icon: Network, group: "Party work", show: can.seeOrg(u) },
     { href: "/admin/legal-wing", label: "Legal Wing", icon: Scale, group: "Party work", show: can.legal(u) || can.legalNumbers(u) || can.legalCosts(u), badge: counts.legal },
+    { href: "/admin/social-media-wing", label: "Social Media Wing", icon: Share, group: "Party work", show: can.social(u), badge: counts.social },
     { href: "/admin/activity", label: "Activity", icon: Footprints, group: "Party work", show: can.seeActivity(u), badge: counts.work },
     { href: "/admin/events", label: "Events", icon: CalendarDays, group: "Party work", show: can.manageEvents(u) },
     { href: "/admin/grievances", label: "Grievance desk", icon: LifeBuoy, group: "Party work", show: can.grievances(u), badge: counts.grv },
@@ -57,7 +58,7 @@ export default function Panel() {
     { href: "/admin/audit", label: "Audit log", icon: Activity, group: "System", show: can.seeAudit(u) },
   ] satisfies Item[]).filter((i) => i.show) as Item[];
   const groups = Array.from(new Set(items.map((i) => i.group)));
-  const scope = u.scopeDistrict ? `${u.scopeDistrict}, ${u.scopeState}` : u.scopeState || "All areas";
+  const scope = u.scopeConstituency ? `${u.scopeConstituency}, ${u.scopeDistrict}` : u.scopeDistrict ? `${u.scopeDistrict}, ${u.scopeState}` : u.scopeState || "All areas";
   const fullBleed = pathname.startsWith("/admin/team-room");
 
   const sidebar = (mobile: boolean) => {
@@ -83,7 +84,7 @@ export default function Panel() {
             <div key={g} className="mb-4">
               {!slim && <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">{g}</p>}
               {items.filter((i) => i.group === g).map((i) => (
-                <NavLink key={i.href} href={i.href} icon={i.icon} badge={i.badge} slim={slim}>
+                <NavLink key={i.href} href={i.href} also={i.href === "/admin/organisation" && !can.social(u) ? "/admin/social-media-wing/map" : undefined} icon={i.icon} badge={i.badge} slim={slim}>
                   {i.label}
                 </NavLink>
               ))}

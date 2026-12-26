@@ -1,9 +1,13 @@
 import { redirect } from "../http";
 import { legalZones } from "@/lib/legal-map";
+import { isValidDistrict, type StateCode } from "@/lib/places";
+import { placeKey, tidyName, type StateKey } from "@/lib/social";
+import { addRecord, socialOn } from "../social";
 import { mobileSchema } from "@/lib/validation";
 import { z } from "zod";
 import { tx, read, audit, now, newId, type FounderStage } from "../db";
 import { createSession, destroySession, ensureFounderSeed, hashPassword, requireAdmin, verifyPassword, can, inScope, type Role } from "../auth";
+import { homeOf } from "@/lib/roles";
 
 const loginAttempts = new Map<string, number[]>();
 
@@ -24,7 +28,7 @@ export async function loginAction(_: { error?: string } | null, fd: FormData) {
   loginAttempts.delete(email);
   await createSession(user.id);
   await tx((db) => audit(db, { actor: user.email, action: "admin.login" }));
-  redirect("/admin");
+  redirect(homeOf(user.role));
 }
 
 export async function logoutAction() {
@@ -83,11 +87,12 @@ export async function setMessageStatus(fd: FormData) {
 const teamSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().toLowerCase().email(),
-  role: z.enum(["state_coordinator", "district_coordinator", "verification_officer", "recruitment_panel", "fact_checker", "researcher", "script_writer", "legal_head", "lawyer", "legal_helpline", "legal_fund"]),
+  role: z.enum(["state_coordinator", "district_coordinator", "verification_officer", "recruitment_panel", "fact_checker", "researcher", "script_writer", "legal_head", "lawyer", "legal_helpline", "legal_fund", "main_social_lead", "main_social_team", "social_lead", "social_team", "social_district", "social_place"]),
   mobile: z.string().trim().max(20).default(""),
   scopeZone: z.string().max(80).optional(),
   scopeState: z.string().max(10).optional(),
   scopeDistrict: z.string().max(80).optional(),
+  scopeConstituency: z.string().max(80).optional(),
   password: z.string().min(12),
 });
 
@@ -100,6 +105,13 @@ export async function addTeamMember(_: { error?: string; ok?: boolean } | null, 
   if (v.mobile && !mobile) return { error: "Write a 10-digit mobile number." };
   // A zone is only for a legal head, and only within the chosen state.
   const scopeZone = v.role === "legal_head" && !v.scopeDistrict ? legalZones.find((z) => z.name === v.scopeZone && z.state === v.scopeState)?.name : undefined;
+  // Costs are kept for the whole wing, and main posts are for both states.
+  const noArea = ["legal_fund", "main_social_lead", "main_social_team"].includes(v.role);
+  const districtOk = !!v.scopeState && v.scopeState !== "OTHER" && !!v.scopeDistrict && isValidDistrict(v.scopeState as StateCode, v.scopeDistrict);
+  if (["social_district", "social_place"].includes(v.role) && !districtOk) return { error: "Choose the state and the district." };
+  const scopeConstituency = v.role === "social_place" ? tidyName(v.scopeConstituency ?? "") : undefined;
+  if (scopeConstituency === "") return { error: "Write the constituency." };
+  if (scopeConstituency && (await socialOn())) await addRecord("place", { id: placeKey(v.scopeState!, v.scopeDistrict, scopeConstituency), state: v.scopeState as StateKey, district: v.scopeDistrict, constituency: scopeConstituency, accounts: {}, updatedAt: now() });
   const result = await tx((db): { error?: string; ok?: boolean } => {
     if (db.admins.some((a) => a.email === v.email)) return { error: "That email already has an account." };
     db.admins.push({
@@ -107,10 +119,10 @@ export async function addTeamMember(_: { error?: string; ok?: boolean } | null, 
       name: v.name,
       email: v.email,
       role: v.role as Role,
-      // Costs are kept for the whole wing.
-      scopeState: (v.role !== "legal_fund" && v.scopeState) || undefined,
+      scopeState: (!noArea && v.scopeState) || undefined,
       scopeZone,
-      scopeDistrict: (v.role !== "legal_fund" && v.scopeDistrict) || undefined,
+      scopeDistrict: (!noArea && !["social_lead", "social_team"].includes(v.role) && v.scopeDistrict) || undefined,
+      scopeConstituency,
       mobile,
       passwordHash: hashPassword(v.password),
       active: true,

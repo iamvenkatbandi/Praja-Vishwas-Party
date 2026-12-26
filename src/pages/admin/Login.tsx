@@ -1,12 +1,13 @@
 import Image from "@/components/Image";
 import { Navigate } from "react-router";
 import { useView } from "@/lib/api";
+import { homeOf } from "@/lib/roles";
 import { AdminTitle } from "@/components/Meta";
 import LoginForm from "./LoginForm";
 
 export default function Login() {
   const { me } = useView("admin.me");
-  if (me) return <Navigate replace to="/admin" />;
+  if (me) return <Navigate replace to={homeOf(me.role)} />;
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
       <AdminTitle title="Sign in" />

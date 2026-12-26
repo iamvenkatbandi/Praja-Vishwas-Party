@@ -19,7 +19,7 @@ export default function ItTeam() {
       <PageHead eyebrow="Department" title={name} sub="Runs the main party's social media accounts, the website, the membership system and member data." />
       <MainParty data={data} />
       <p className="mt-4 text-sm text-muted">
-        Accounts from state to village are run by the <Link href="/admin/social-media-wing" className="font-semibold text-teal-700 hover:text-teal-900">Social Media Wing</Link>.
+        Accounts from state to village are run by the <Link href="/admin/social-media-wing/map" className="font-semibold text-teal-700 hover:text-teal-900">Social Media Wing</Link>.
       </p>
     </div>
   );
