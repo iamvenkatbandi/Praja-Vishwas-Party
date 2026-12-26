@@ -1,3 +1,4 @@
+import { itZoneSeats } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
 import type { CommitteeKind, CommitteeStatus, UnitType } from "./types";
 
@@ -44,6 +45,8 @@ const wingSeats = ["President", "Vice-President", "General Secretary", "Member x
 const deptSeats = ["Head", "Deputy head", "Member x2"];
 
 const LEGAL_PURPOSE = "Lawyers for party leaders and members, on party matters only: elections, court cases, notices, arrests over party work, and false news.";
+
+const IT_PURPOSE = "Volunteers who keep the party's tools, member data and accounts working and safe, and give phone help and training from state to village.";
 
 export const partyCommittees: CommitteeTemplate[] = [
   // General Body: its office-bearers and the committees that run each session
@@ -144,7 +147,7 @@ export const partyCommittees: CommitteeTemplate[] = [
   // Frontal wings: functional
   { key: "wing-media", kind: "wing", group: "Functional", name: "Media and Communications Wing", status: "active", lead: "Media Head and Spokesperson", purpose: "Spokesperson panel, press statements, TV debates.", seats: ["President", "Chief Spokesperson", "Spokesperson x3"] },
   { key: "wing-social", kind: "wing", group: "Functional", name: "Social Media Wing", status: "active", lead: "Social Media and Technology Lead", purpose: "Volunteers who post and share in every district, and spread the Fact Check Wing's answers to fake news.", seats: wingSeats },
-  { key: "wing-it", kind: "wing", group: "Functional", name: "IT Wing", status: "planned", phase: "Phase 2", lead: "Social Media and Technology Lead", purpose: "IT professionals who volunteer on apps, data and cyber safety.", seats: wingSeats },
+  { key: "wing-it", kind: "wing", group: "Functional", name: "IT Wing", status: "active", lead: "Social Media and Technology Lead", purpose: IT_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Volunteers in-charge", "Keys in-charge"] },
   {
     key: "wing-fact-check", kind: "wing", group: "Functional", name: "Fact Check Wing", status: "active", lead: "Media Head and Spokesperson", added: "2026-12-24",
     purpose: "Checks every party post, speech and figure before it goes out, and answers false news about the party with proof.",
@@ -181,17 +184,22 @@ export const IT_TEAM = "it-team";
 /** What a team gets from the body it is in. */
 export const teamOf = {
   "wing-legal": { kind: "wing", group: "Functional", under: "wing-legal", lead: "Legal Wing President" },
+  "wing-it": { kind: "wing", group: "Functional", under: "wing-it", lead: "IT Wing President" },
   [IT_TEAM]: { kind: "department", group: undefined, under: IT_TEAM, lead: "Social Media and Technology Lead" },
   [SOCIAL_WING]: { kind: "wing", group: "Functional", under: SOCIAL_WING, lead: "Social Media Wing President" },
 } as const;
 export const NRI_WING = "wing-nri";
 export const LEGAL_WING = "wing-legal";
 export const LEGAL_ZONES = "legal-zones";
-/** The page with the teams of the IT Team, the Social Media Wing or the NRI Wing; undefined for every other committee. */
+/** The volunteers' wing. IT_TEAM above is the department. */
+export const IT_WING = "wing-it";
+export const IT_ZONES = "it-zones";
+/** The page with the teams of the IT Team or of a wing that has its own map; undefined for every other committee. */
 export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
   c.under === NRI_WING || (!c.unitId && c.key === NRI_WING) ? { href: "/admin/nri-wing", name: "NRI Wing" }
   : c.under === IT_TEAM || (!c.unitId && c.key === IT_TEAM) ? { href: "/admin/it-team", name: "Social Media and Technology (IT) Team" }
   : c.under === LEGAL_WING || c.key === LEGAL_WING ? { href: "/admin/legal-wing", name: "Legal Wing" }
+  : c.under === IT_WING || c.key === IT_WING ? { href: "/admin/it-wing", name: "IT Wing" }
   : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing", name: "Social Media Wing" }
   : undefined;
 const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
@@ -233,6 +241,26 @@ export const legalTeams: CommitteeTemplate[] = [
   legalTeam(LEGAL_ZONES, "Zone Legal Heads", "Each guides the districts of one zone and checks their work.", legalZones.map((z) => zoneSeat(z.name))),
 ];
 partyCommittees.push(...legalTeams);
+
+/*
+ * The IT Wing's teams (Founder's map, 26 Dec 2026), shown on the IT Wing page, not in the Party Chart.
+ * The jobs from state to village are in src/lib/it-map.ts.
+ */
+const itWingTeam = (key: string, name: string, purpose: string, seats: string[]): CommitteeTemplate => ({
+  key, ...teamOf["wing-it"], name, purpose, seats, status: "active", added: "2026-12-26",
+});
+export const itWingTeams: CommitteeTemplate[] = [
+  itWingTeam("it-advisers", "IT Advisers' Panel", "Senior IT experts who guide the President on big decisions.", ["Adviser x3"]),
+  itWingTeam("it-apps", "Apps and Website Team", "Helps the IT Team build and test the website, the join form and the control room.", ["Head", "App developer", "Tester"]),
+  itWingTeam("it-data", "Member Data Team", "Keeps member lists correct and private.", ["Head", "Data checker", "Privacy in-charge"]),
+  itWingTeam("it-cyber", "Cyber Safety Team", "Protects the party's accounts, leaders' phones and the website.", ["Head", "Account safety expert", "Quick response expert"]),
+  itWingTeam("it-helpdesk", "Help Desk Team", "Phone help in Telugu for leaders and members.", ["Head", "Help desk manager", "Telugu guides writer"]),
+  itWingTeam("it-training", "Digital Training Team", "Teaches every level to use the party's tools.", ["Head", "Trainer", "Lesson maker"]),
+  itWingTeam("it-election", "Election Tech Team", "Booth team lists and polling day reports.", ["Head", "Booth data in-charge", "Polling day in-charge"]),
+  itWingTeam("it-reports", "Reports and AI Team", "Shows leaders the numbers every week, and checks fake AI videos for the Fact Check Wing.", ["Head", "Reports maker", "AI expert"]),
+  itWingTeam(IT_ZONES, "Zone IT Heads", "Each guides the districts of one zone and checks their work.", itZoneSeats),
+];
+partyCommittees.push(...itWingTeams);
 
 /*
  * The NRI Wing's teams and regions (Founder's plan, 25 Dec 2026). Shown on the NRI Wing page, not in the Party Chart.
@@ -322,7 +350,7 @@ export const areaCommitteeName: Record<UnitType, string> = {
 };
 
 /** Wings that can also be formed under a state, district or constituency. */
-export const localWingKeys = ["wing-youth", "wing-students", "wing-women", "wing-farmers", "wing-social", "wing-legal", "wing-grievance", "wing-media", "wing-fact-check"];
+export const localWingKeys = ["wing-youth", "wing-students", "wing-women", "wing-farmers", "wing-social", "wing-legal", "wing-it", "wing-grievance", "wing-media", "wing-fact-check"];
 
 /** "Member x3" → ["Member", "Member", "Member"]. */
 export function expandSeats(seats: string[]): string[] {
@@ -342,6 +370,7 @@ export const mediaSeats: Record<string, string[]> = {
   "wing-media": ["On-screen presenter x2"],
   "wing-social": ["On-screen presenter x2"],
   "wing-legal": ["Spokesperson (legal matters)"],
+  "wing-it": ["Spokesperson"],
   "wing-grievance": ["Spokesperson"],
   "wing-youth": ["Spokesperson", "On-screen presenter"],
   "wing-students": ["Spokesperson", "On-screen presenter"],
