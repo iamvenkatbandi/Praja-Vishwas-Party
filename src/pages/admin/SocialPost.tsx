@@ -3,11 +3,12 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Check, ExternalLink, ImagePlus, Trash2, X } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
-import { deleteSocialPost, removeSocialPicture, saveSocialPost, saveSocialShare, stepSocialPost, type SocialResult } from "@/actions";
+import { deleteSocialPost, markLocalDown, removeSocialPicture, saveSocialPost, saveSocialShare, stepSocialPost, type SocialResult } from "@/actions";
 import { queryClient, useView } from "@/lib/api";
 import { dayIST } from "@/lib/legal";
 import { states } from "@/lib/places";
 import { X_MAX, isConstituency, missing, wordsFor, xLength, type Desk, type SocialPost, type StateKey } from "@/lib/social";
+import { hourAndDay, holdStarts, inHold, votingEnds } from "@/lib/social-local";
 import { platformNames, type Platform } from "@/lib/social-map";
 import type { ViewData } from "@server/views";
 import { Leads, SocialHead } from "./SocialDesk";
@@ -59,7 +60,8 @@ export function SocialPostPage() {
   const [q] = useSearchParams();
   const d = useView("admin.socialpost", { id });
   const key = d.own ?? q.get("place");
-  const place = key ? d.places.find((x) => x.id === key) : undefined;
+  // A constituency lead opens the list of the villages with ?place=team.
+  const place = key && q.get("place") !== "team" ? d.places.find((x) => x.id === key) : undefined;
   if (place?.canPost) return <PlaceFlow key={place.id} d={d} x={place} />;
   return <TeamPost key={`${id}${d.canEdit}`} d={d} />;
 }
@@ -75,7 +77,7 @@ const stepNames = ["Plan", "Make", "Check", "Approve", "Post", "Result"];
 function Steps({ d }: { d: Data }) {
   const { p } = d;
   const posted = d.places.some((x) => Object.keys(x.links).length);
-  const ready = !missing(p).length;
+  const ready = !missing(p, d.elections.length > 0).length;
   const at = p.result ? 6 : p.approvedAt ? (posted ? 5 : 4) : p.status === "review" ? 3 : ready ? 2 : p.status === "making" ? 1 : 0;
   return (
     <ol className="mb-6 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -99,9 +101,17 @@ function TeamPost({ d }: { d: Data }) {
       {d.mine && <Steps d={d} />}
       {p.status === "stopped" && <p role="alert" className="mb-5 rounded-md bg-red-50 px-4 py-3 text-sm text-red-900"><b>This post is stopped.</b> {p.stopReason} Every place that posted it must take it down.</p>}
       {p.backReason && d.canEdit && <p className="mb-5 rounded-md bg-gold-50 px-4 py-3 text-sm"><b>Sent back:</b> {p.backReason}</p>}
+      {d.p.status !== "stopped" && <HoldDays d={d} day={p.day} time={p.time} />}
       {d.canEdit ? <EditPost d={d} /> : <ReadPost d={d} />}
     </div>
   );
+}
+
+/** Warns when a post is planned for hours in which a place may not post. */
+function HoldDays({ d, day, time }: { d: Data; day: string; time?: string }) {
+  return d.elections.filter((e) => inHold(e, day, time)).map((e) => (
+    <p key={e.id} className="mb-5 rounded-md bg-red-50 px-4 py-3 text-sm text-red-900"><b>{e.name}:</b> nobody there can post this between {hourAndDay(holdStarts(e))} and {hourAndDay(votingEnds(e))}. Choose another day if it must go out there.</p>
+  ));
 }
 
 /* ---------- making it ---------- */
@@ -137,7 +147,7 @@ function Pictures({ d }: { d: Data }) {
 
 function EditPost({ d }: { d: Data }) {
   const { p } = d;
-  const [f, setF] = useState({ title: p.title, day: p.day, time: p.time ?? "", platforms: p.platforms, words: p.words, video: p.video ?? "", tip: p.tip ?? "", toStates: p.toStates, toPlaces: p.toPlaces, factsOk: !!p.factsOk, photos: p.photos, ai: p.ai });
+  const [f, setF] = useState({ title: p.title, day: p.day, time: p.time ?? "", platforms: p.platforms, words: p.words, video: p.video ?? "", tip: p.tip ?? "", toStates: p.toStates, toPlaces: p.toPlaces, toLocals: !!p.toLocals, ad: p.ad, adNo: p.adNo ?? "", factsOk: !!p.factsOk, photos: p.photos, ai: p.ai });
   const [base, setBase] = useState(p.savedAt ?? "");
   const [clean, setClean] = useState(f);
   const [tab, setTab] = useState<Platform>(p.platforms[0] ?? "youtube");
@@ -163,6 +173,9 @@ function EditPost({ d }: { d: Data }) {
     for (const [k, v] of Object.entries(f.words)) fd.set(`words-${k}`, v);
     for (const k of f.toStates) fd.append("toStates", k);
     if (f.toPlaces) fd.set("toPlaces", "on");
+    if (f.toLocals) fd.set("toLocals", "on");
+    fd.set("ad", f.ad ?? "");
+    fd.set("adNo", f.adNo);
     if (f.factsOk) fd.set("factsOk", "on");
     fd.set("photos", f.photos ?? "");
     fd.set("ai", f.ai ?? "");
@@ -191,7 +204,7 @@ function EditPost({ d }: { d: Data }) {
       setBusy(false);
     }
   };
-  const gaps = missing({ ...f, pictures: p.pictures });
+  const gaps = missing({ ...f, pictures: p.pictures }, d.elections.length > 0);
   const on = f.platforms.includes(tab) ? tab : f.platforms[0];
   const words = (on && f.words[on]) ?? "";
   const left = X_MAX - xLength(words);
@@ -232,12 +245,19 @@ function EditPost({ d }: { d: Data }) {
             <label className="flex gap-3"><input type="checkbox" checked={f.factsOk} onChange={(e) => set({ factsOk: e.target.checked })} className="mt-0.5 size-5 shrink-0 accent-teal-700" /><span>Every fact, name and number was checked.</span></label>
             <Radios name="photos" label="People in the pictures" value={f.photos} set={(photos) => set({ photos })} options={[["none", "Nobody, or only the party's own people"], ["allowed", "Yes, and each of them agreed"]]} />
             <Radios name="ai" label="Made with AI?" value={f.ai} set={(ai) => set({ ai })} options={[["no", "No"], ["labelled", "Yes, and the AI label is clearly on it"]]} />
+            {(d.elections.length > 0 || f.ad) && (
+              <div>
+                <Radios name="ad" label="Election time: is it a paid advertisement?" value={f.ad} set={(ad) => set({ ad })} options={[["no", "No, nobody pays the app to show it"], ["certified", "Yes, and the certificate is here"]]} />
+                {f.ad === "certified" && <div className="mt-2"><Field label="Number of the certificate" hint="From the media certification committee (MCMC), before the advertisement runs."><input value={f.adNo} maxLength={80} onChange={(e) => set({ adNo: e.target.value })} className={wide} /></Field></div>}
+              </div>
+            )}
           </div>
         </Card>
         <Card title="Who posts it">
           <div className="space-y-3 text-sm">
             {p.from === "main" && (["AP", "TG"] as StateKey[]).map((k) => <Tick key={k} on={f.toStates.includes(k)} set={(v) => set({ toStates: (["AP", "TG"] as StateKey[]).filter((s) => (s === k ? v : f.toStates.includes(s))) })}>{states[k].en} team</Tick>)}
             <Tick on={f.toPlaces} set={(toPlaces) => set({ toPlaces })}>{p.from === "main" ? "The constituencies of these states too" : `The constituencies of ${deskNames[p.from]}`}</Tick>
+            {f.toPlaces && <Tick on={f.toLocals} set={(toLocals) => set({ toLocals })}>Their mandals and villages too, on Instagram and X</Tick>}
             <Field label="A note for them"><textarea rows={2} maxLength={500} value={f.tip} onChange={(e) => set({ tip: e.target.value })} placeholder="For example: post it before 8 pm" className={wide} /></Field>
           </div>
         </Card>
@@ -288,11 +308,12 @@ function ReadPost({ d }: { d: Data }) {
   const { p } = d;
   const [stop, setStop] = useState(false);
   const [move, setMove] = useState(false);
-  const checks = [p.factsOk && "Facts checked", p.photos === "none" ? "No outside people in the pictures" : "Everybody in the pictures agreed", p.ai === "no" ? "Not made with AI" : "Made with AI, and the label is on it"].filter(Boolean);
+  const checks = [p.factsOk && "Facts checked", p.photos === "none" ? "No outside people in the pictures" : "Everybody in the pictures agreed", p.ai === "no" ? "Not made with AI" : "Made with AI, and the label is on it", p.ad === "no" ? "Not a paid advertisement" : p.ad === "certified" && `Paid advertisement, certificate ${p.adNo}`].filter(Boolean);
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_1fr]">
       <div className="min-w-0 space-y-6">
         {p.approvedAt && <Places d={d} />}
+        {p.approvedAt && d.locals && <Locals d={d} />}
         <Card title="Words"><Words p={p} /></Card>
         <Pictures d={d} />
       </div>
@@ -363,6 +384,30 @@ function Places({ d }: { d: Data }) {
   );
 }
 
+/** The mandals and villages that posted it, from their own phone page. */
+function Locals({ d }: { d: Data }) {
+  const { p } = d;
+  const list = d.locals!.posted;
+  const [max, setMax] = useState(20);
+  return (
+    <Card title="Mandals and villages" actions={<span className="text-[13px] tabular-nums text-muted">{list.length} of {d.locals!.total} posted</span>}>
+      {list.length ? (
+        <ul className="divide-y divide-line">
+          {list.slice(0, max).map((x) => (
+            <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 text-sm">
+              <div className="min-w-0 flex-1 basis-44"><p className="font-semibold">{x.name}</p><p className="text-[13px] text-muted">{[x.mandal && `${x.mandal} mandal`, !d.own && x.constituency].filter(Boolean).join(", ")}{x.line && ` “${x.line}”`}</p></div>
+              <span className="flex gap-2">{(Object.keys(x.links) as Platform[]).map((k) => <a key={k} href={x.links[k]!.url} target="_blank" rel="noreferrer" aria-label={`Open the ${platformNames[k]} post of ${x.name}`}><Marks list={[k]} className="size-6" /></a>)}</span>
+              {p.status === "stopped" && <Pill tone={x.down ? "teal" : "red"}>{x.down ? "Taken down" : "Still up"}</Pill>}
+              {p.status === "stopped" && !x.down && x.keeps && <ActForm run={markLocalDown} hidden={{ id: p.id, local: x.id }} ask={`Did you check that the post of ${x.name} is gone?`} tone="secondary" button="It is down" />}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-sm text-muted">None has posted it yet. They see it on their phone page from the day of the post.</p>}
+      {list.length > max && <button type="button" onClick={() => setMax(max + 50)} className={cx(btn, secondary, "mt-4")}>Show more</button>}
+    </Card>
+  );
+}
+
 /* ---------- posting it from one place, made for the phone ---------- */
 
 function PlaceFlow({ d, x }: { d: Data; x: Place }) {
@@ -389,6 +434,11 @@ function PlaceFlow({ d, x }: { d: Data; x: Place }) {
           <p className="font-semibold text-red-800">{!has ? "This post is stopped. Do not post it." : x.down ? "You took this post down. Thank you." : "Take this post down now."}</p>
           <p className="mt-1 text-sm">{p.stopReason}</p>
           {has && !x.down && <><ul className="mt-3 space-y-2">{p.platforms.filter((k) => x.links[k]).map((k) => <li key={k}><a href={x.links[k]!.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-teal-700 underline"><Marks list={[k]} /> Open it on {platformNames[k]}</a></li>)}</ul><ActForm run={saveSocialShare} hidden={{ id: p.id, place: x.id, what: "down" }} button="I took it down everywhere" tone="danger" className="mt-4" /></>}
+        </section>
+      ) : x.heldUntil ? (
+        <section role="alert" className="rounded-lg border-2 border-red-300 bg-white p-5">
+          <p className="font-semibold text-red-800">Do not post anything now.</p>
+          <p className="mt-1 text-sm">These are the last 48 hours before voting ends. You can post again when voting has ended, {hourAndDay(x.heldUntil)}. If you posted this earlier, add the link after that.</p>
         </section>
       ) : (
         <>

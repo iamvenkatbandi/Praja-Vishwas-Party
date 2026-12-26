@@ -9,9 +9,10 @@ import { legalViews } from "./legal";
 import { legalElectionViews } from "./legal-elections";
 import { socialViews } from "./social";
 import { socialMoreViews } from "./social-more";
+import { socialLocalViews } from "./social-local";
 
-export const views = { ...siteViews, ...adminViews, ...skillsViews, ...factViews, ...scriptViews, ...activityViews, ...presentationViews, ...legalViews, ...legalElectionViews, ...socialViews, ...socialMoreViews } as Record<string, (q: URLSearchParams) => Promise<unknown>>;
+export const views = { ...siteViews, ...adminViews, ...skillsViews, ...factViews, ...scriptViews, ...activityViews, ...presentationViews, ...legalViews, ...legalElectionViews, ...socialViews, ...socialMoreViews, ...socialLocalViews } as Record<string, (q: URLSearchParams) => Promise<unknown>>;
 
-type All = typeof siteViews & typeof adminViews & typeof skillsViews & typeof factViews & typeof scriptViews & typeof activityViews & typeof presentationViews & typeof legalViews & typeof legalElectionViews & typeof socialViews & typeof socialMoreViews;
+type All = typeof siteViews & typeof adminViews & typeof skillsViews & typeof factViews & typeof scriptViews & typeof activityViews & typeof presentationViews & typeof legalViews & typeof legalElectionViews & typeof socialViews & typeof socialMoreViews & typeof socialLocalViews;
 export type ViewName = keyof All;
 export type ViewData<N extends ViewName> = Awaited<ReturnType<All[N]>>;

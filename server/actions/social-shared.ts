@@ -1,6 +1,7 @@
 import { can, requireAdmin } from "../auth";
 import { audit, newId, now, tx, type AdminUser } from "../db";
-import { addRecord, socialOn, updateRecord } from "../social";
+import { addRecord, listElections, socialOn, updateRecord } from "../social";
+import { heldBy, hourAndDay, votingEnds } from "@/lib/social-local";
 import type { Desk, SocialPost } from "@/lib/social";
 import { numbersId, type SocialNumbers } from "@/lib/social-more";
 
@@ -18,7 +19,7 @@ export async function me(): Promise<AdminUser | null> {
 export const log = (u: AdminUser, action: string, target: string) => tx((db) => audit(db, { actor: u.email, action: `social.${action}`, target }));
 export const nextNo = () => tx((db) => `SM-${String((db.counters.social = (db.counters.social ?? 0) + 1)).padStart(5, "0")}`);
 export const newPost = (u: AdminUser, postNo: string, from: Desk, p: Pick<SocialPost, "title" | "day" | "time" | "platforms">): SocialPost => ({
-  ...p, id: newId(), postNo, from, words: {}, pictures: [], toStates: from === "main" ? ["AP", "TG"] : [], toPlaces: true, status: "idea",
+  ...p, id: newId(), postNo, from, words: {}, pictures: [], toStates: from === "main" ? ["AP", "TG"] : [], toPlaces: true, toLocals: true, status: "idea",
   log: [{ at: now(), by: u.name, text: "Planned." }], createdAt: now(), createdBy: u.name, updatedAt: now(),
 });
 
@@ -30,3 +31,12 @@ export async function changeNumbers(place: string, week: string, change: (n: Soc
   return updateRecord("numbers", id, change);
 }
 
+
+/** Lines that only differ in spaces, capitals or signs count as the same. */
+export const sameLine = (t: string) => t.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, " ").trim();
+export const MIN_LINE = 5;
+/** Why a place may not post now: the last 48 hours before voting ends. */
+export async function holdError(place: string): Promise<string | null> {
+  const e = heldBy(await listElections(), place);
+  return e ? `Nothing is posted before voting ends in ${e.name}, ${hourAndDay(votingEnds(e))}. If you posted this earlier, add the link after that.` : null;
+}

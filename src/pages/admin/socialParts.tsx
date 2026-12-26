@@ -10,6 +10,7 @@ import { approves, desks, platformKeys, postStatus, type Desk } from "@/lib/soci
 import { platformNames, type Platform } from "@/lib/social-map";
 import { states } from "@/lib/places";
 import type { ViewData } from "@server/views";
+import { hourAndDay, holdStarts, votingEnds } from "@/lib/social-local";
 import { toBlob } from "./docs/canvas";
 import { PlatformMark } from "./SocialMap";
 import { Badge, Card, PageHead, btn, cx, secondary } from "./ui";
@@ -33,23 +34,43 @@ export function SocialTabs() {
     { href: `${SOCIAL}/news`, label: "Local news", show: work },
     { href: `${SOCIAL}/replies`, label: "Replies", show: work },
     { href: `${SOCIAL}/accounts`, label: u.role === "social_place" ? "My accounts" : "Accounts", show: work },
+    { href: `${SOCIAL}/locals`, label: "Mandals and villages", show: work },
+    { href: `${SOCIAL}/election`, label: "Election time", show: work },
     { href: `${SOCIAL}/report`, label: "Weekly report", show: work && approves(u).length > 0 },
     { href: `${SOCIAL}/map`, label: "Team map", show: can.seeOrg(u) },
   ].filter((t) => t.show);
   if (tabs.length < 2) return null;
-  return (
+  return (<>
     <nav aria-label="Social Media Wing" className="mb-6 flex gap-1 overflow-x-auto border-b border-line print:hidden">
       {tabs.map((t) => {
         const on = t.href === SOCIAL ? path === SOCIAL : path.startsWith(t.href);
         return <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined} className={cx("-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm", on ? "border-teal-700 font-semibold text-teal-900" : "border-transparent text-muted hover:text-ink")}>{t.label}</Link>;
       })}
     </nav>
+    {work && path !== `${SOCIAL}/election` && <ElectionNotice />}
+  </>);
+}
+
+/** On every tab while election time is on: when posting stops, and when it starts again. */
+function ElectionNotice() {
+  const { list } = useView("admin.socialelection");
+  const now = list.filter((e) => e.stage !== "over");
+  if (!now.length) return null;
+  return (
+    <div className="mb-6 space-y-2">
+      {now.map((e) => (
+        <Link key={e.id} href={`${SOCIAL}/election`} className={cx("block rounded-md border px-4 py-3 text-sm", e.stage === "hold" ? "border-red-300 bg-red-50 text-red-900" : "border-gold-400 bg-gold-50 text-ink")}>
+          {e.stage === "hold" ? <><b>Stop posting for {e.name}.</b> Nothing goes out there until voting ends, {hourAndDay(votingEnds(e))}.</> : <><b>Election time: {e.name}.</b> Posting stops there on {hourAndDay(holdStarts(e))}.</>} <span className="font-semibold underline">See the rules</span>
+        </Link>
+      ))}
+    </div>
   );
 }
 
-export const MoreNotOn = () => (
-  <Card title="Not switched on yet"><p className="text-sm text-ink">This part needs one more database step. Run <code>supabase/migrations/010_pvp_social_more.sql</code> once in the Supabase SQL editor, then open this page again.</p></Card>
+export const StepNotOn = ({ file }: { file: string }) => (
+  <Card title="Not switched on yet"><p className="text-sm text-ink">This part needs one more database step. Run <code>supabase/migrations/{file}</code> once in the Supabase SQL editor, then open this page again.</p></Card>
 );
+export const MoreNotOn = () => <StepNotOn file="010_pvp_social_more.sql" />;
 
 export function NotOn() {
   return <Card title="Not switched on yet"><p className="text-sm text-ink">Posts and accounts need their own tables. Run <code>supabase/migrations/009_pvp_social.sql</code> once in the Supabase SQL editor, then open this page again. The team map works already.</p></Card>;
