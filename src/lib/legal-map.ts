@@ -51,6 +51,21 @@ export const legalLevels: LegalLevel[] = [
 export const legalSeatTitles = (type: UnitType) =>
   (legalLevels.find((l) => l.key === type)?.jobs ?? []).flatMap((j) => Array.from({ length: j.people }, () => j.seat ?? j.title));
 
+/** The Legal Wing's zones: neighbouring districts by region. Every district is in one zone. `was` is the zone's number before it had a name. */
+export type LegalZone = { state: "AP" | "TG"; name: string; te: string; was: string; districts: string[] };
+export const legalZones: LegalZone[] = [
+  { state: "AP", name: "North Andhra", te: "ఉత్తరాంధ్ర", was: "Andhra Pradesh 1", districts: ["Srikakulam", "Parvathipuram Manyam", "Vizianagaram", "Visakhapatnam", "Anakapalli", "Alluri Sitharama Raju"] },
+  { state: "AP", name: "Godavari", te: "గోదావరి", was: "Andhra Pradesh 2", districts: ["Polavaram", "Kakinada", "Dr. B.R. Ambedkar Konaseema", "East Godavari", "West Godavari", "Eluru"] },
+  { state: "AP", name: "Krishna and South Coast", te: "కృష్ణా మరియు దక్షిణ కోస్తా", was: "Andhra Pradesh 3", districts: ["NTR", "Krishna", "Guntur", "Palnadu", "Bapatla", "Prakasam", "Markapuram", "Sri Potti Sriramulu Nellore"] },
+  { state: "AP", name: "Rayalaseema", te: "రాయలసీమ", was: "Andhra Pradesh 4", districts: ["Kurnool", "Nandyal", "Anantapur", "Sri Sathya Sai", "YSR Kadapa", "Annamayya", "Chittoor", "Tirupati"] },
+  { state: "TG", name: "Adilabad and Nizamabad", te: "ఆదిలాబాద్ మరియు నిజామాబాద్", was: "Telangana 1", districts: ["Adilabad", "Kumuram Bheem Asifabad", "Mancherial", "Nirmal", "Nizamabad", "Kamareddy"] },
+  { state: "TG", name: "Karimnagar and Medak", te: "కరీంనగర్ మరియు మెదక్", was: "Telangana 2", districts: ["Karimnagar", "Jagtial", "Peddapalli", "Rajanna Sircilla", "Siddipet", "Medak", "Sangareddy"] },
+  { state: "TG", name: "Warangal and Khammam", te: "వరంగల్ మరియు ఖమ్మం", was: "Telangana 3", districts: ["Hanumakonda", "Warangal", "Jangaon", "Mahabubabad", "Mulugu", "Jayashankar Bhupalpally", "Khammam", "Bhadradri Kothagudem"] },
+  { state: "TG", name: "Hyderabad", te: "హైదరాబాద్", was: "Telangana 4", districts: ["Hyderabad", "Medchal-Malkajgiri", "Rangareddy", "Vikarabad", "Yadadri Bhuvanagiri"] },
+  { state: "TG", name: "Mahabubnagar and Nalgonda", te: "మహబూబ్‌నగర్ మరియు నల్గొండ", was: "Telangana 5", districts: ["Mahabubnagar", "Narayanpet", "Jogulamba Gadwal", "Wanaparthy", "Nagarkurnool", "Nalgonda", "Suryapet"] },
+];
+export const zoneSeat = (zone: string) => `Zone Legal Head, ${zone}`;
+
 export const legalPanels: { title: string; items: [string, string][] }[] = [
   { title: "When a member is in trouble", items: [["At once", "Call the helpline"], ["In 30 minutes", "A lawyer calls back"], ["In 2 hours", "A lawyer reaches the police station"], ["In 24 hours", "A lawyer stands with the member in court"]] },
   { title: "How it stays strong", items: [["Every week", "Each level reports its cases"], ["Every month", "Late and urgent cases are reviewed"], ["Every 3 months", "Lawyers train, inactive posts are refilled"], ["Always", "Every head has a stand-in"]] },

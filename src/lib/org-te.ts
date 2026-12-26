@@ -2,6 +2,7 @@
  * Telugu names for Party chart committees and seats, for Telugu letters and letterheads.
  * Drafted by Claude: a native Telugu speaker should check them. A name not listed stays in English.
  */
+import { legalZones, zoneSeat } from "./legal-map";
 import type { Committee, CommitteeSeat, LetterHead, OrgUnit, UnitType } from "./types";
 
 /** Committee names by their org-plan.ts key. */
@@ -220,8 +221,8 @@ const seatWords: Record<string, string> = {
 
 /** A seat title in Telugu, or the English title when it is not known. */
 export function seatTe(title: string): string {
-  const zone = title.trim().match(/^Zone Legal Head, (Andhra Pradesh|Telangana) (\d+)$/);
-  if (zone) return `జోన్ న్యాయ అధిపతి, ${zone[1] === "Telangana" ? "తెలంగాణ" : "ఆంధ్రప్రదేశ్"} ${zone[2]}`;
+  const zone = legalZones.find((z) => zoneSeat(z.name) === title.trim());
+  if (zone) return `జోన్ న్యాయ అధిపతి, ${zone.te}`;
   const city = title.trim().match(/^City Coordinator, (.+)$/);
   if (city) return `నగర సమన్వయకర్త, ${city[1]}`;
   const contact = title.trim().match(/^Country Contact, (.+)$/);
