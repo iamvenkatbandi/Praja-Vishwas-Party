@@ -367,8 +367,9 @@ export function setMonth(sec: HTMLElement, year: number, month: number) {
       td.append(b, " ", ...(words.get(n) ?? ["te", "en"].map(part)));
     }
   }
-  const en = `Programmes in ${new Date(year, month).toLocaleString("en", { month: "long" })} ${year}`;
-  sec.querySelector("h2 [data-t=te]")!.textContent = `${monthsTe[month]} ${year} కార్యక్రమాలు`;
+  const [te, about] = sec.id === "problem-days" ? ["సమస్య ఉన్న రోజులు", "Problem days"] : ["కార్యక్రమాలు", "Programmes"];
+  const en = `${about} in ${new Date(year, month).toLocaleString("en", { month: "long" })} ${year}`;
+  sec.querySelector("h2 [data-t=te]")!.textContent = `${monthsTe[month]} ${year} ${te}`;
   sec.querySelectorAll("h2 [data-t=en],.en [data-t=en]").forEach((x) => (x.textContent = en));
 }
 
@@ -381,7 +382,7 @@ export function typed(t: HTMLElement) {
   return settle(sec);
 }
 
-const fixed = new Set(["share-chart", "press-backdrop", "team-chart", "line-chart", "district-map", "mandal-map", "village-map", "month-plan"]);
+const fixed = new Set(["share-chart", "press-backdrop", "team-chart", "line-chart", "district-map", "mandal-map", "village-map", "month-plan", "problem-days", "cause-tree", "venue-map"]);
 const kind = (el: Element) => el.tagName + el.className;
 /** The repeated box, row or line around a text: a card, a table row, a step. */
 export function boxOf(t: Element): HTMLElement | null {

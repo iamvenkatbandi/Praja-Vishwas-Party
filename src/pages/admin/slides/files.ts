@@ -103,6 +103,13 @@ async function paint(sec: HTMLElement, slide: Slide) {
           g.lineWidth = 1;
           i.cols.reduce((x, w) => (g.strokeRect(x, y, w, r.h), x + w), i.x);
         }
+        r.cells.reduce((x, c, n) => {
+          if (c.fill) {
+            g.fillStyle = `#${c.fill}`;
+            g.fillRect(x + 1, y + 1, i.cols[n] - 2, r.h - 2);
+          }
+          return x + i.cols[n];
+        }, i.x);
         y += r.h;
       }
     } else if (i.t === "line") {
@@ -204,7 +211,7 @@ async function addItem(p: PptxGenJS, s: PptxGenJS.Slide, i: Item) {
       return;
     case "table":
       s.addTable(
-        i.rows.map((r) => r.cells.map((c) => ({ text: runs(c.runs) as unknown as PptxGenJS.TableCell[], options: { align: c.align, valign: "middle" as const, fill: r.fill ? { color: r.fill } : undefined, margin: [0, 0.14, 0, 0.14] as [number, number, number, number] } }))),
+        i.rows.map((r) => r.cells.map((c) => ({ text: runs(c.runs) as unknown as PptxGenJS.TableCell[], options: { align: c.align, valign: "middle" as const, fill: c.fill || r.fill ? { color: c.fill || r.fill } : undefined, margin: [0, 0.14, 0, 0.14] as [number, number, number, number] } }))),
         { x: inch(i.x), y: inch(i.y), w: inch(i.w), colW: i.cols.map(inch), rowH: i.rows.map((r) => inch(r.h)), border: { type: "solid", pt: 0.75, color: "CFDDDA" } },
       );
       return;

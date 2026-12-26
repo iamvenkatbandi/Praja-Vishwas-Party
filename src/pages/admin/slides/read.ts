@@ -11,7 +11,7 @@ export type Item = Box & (
   | { t: "img"; src: string; fit: string; r: number; alt: string }
   | { t: "svg"; src: string }
   | { t: "icon"; name: string; color: string }
-  | { t: "table"; grid: string; cols: number[]; rows: { h: number; fill: string; cells: { align: "left" | "right"; runs: Run[] }[] }[] }
+  | { t: "table"; grid: string; cols: number[]; rows: { h: number; fill: string; cells: { align: "left" | "right"; fill: string; runs: Run[] }[] }[] }
   | { t: "chart"; kind: "bar" | "line"; labels: string[]; series: { name: string; values: number[] }[] }
   | { t: "line"; pts: [number, number][]; color: string; lw: number; arrow: boolean }
 );
@@ -135,7 +135,7 @@ export function readSlide(sec: HTMLElement, charts: boolean): Slide {
         t: "table", ...b,
         grid: parseFloat(getComputedStyle(rows[rows.length - 1].cells[0]).borderTopWidth) ? hex(getComputedStyle(rows[rows.length - 1].cells[0]).borderTopColor) : "",
         cols: [...rows[0].cells].map((c) => box(c).w),
-        rows: rows.map((r) => ({ h: box(r).h, fill: hex(getComputedStyle(r).backgroundColor), cells: [...r.cells].map((c) => ({ align: getComputedStyle(c).textAlign === "right" ? "right" as const : "left" as const, runs: runsOf(c) })) })),
+        rows: rows.map((r) => ({ h: box(r).h, fill: hex(getComputedStyle(r).backgroundColor), cells: [...r.cells].map((c) => ({ fill: hex(getComputedStyle(c).backgroundColor), align: getComputedStyle(c).textAlign === "right" ? "right" as const : "left" as const, runs: runsOf(c) })) })),
       });
       return;
     }

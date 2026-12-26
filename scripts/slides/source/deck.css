@@ -58,3 +58,4 @@ th,td{padding:18px 20px}
 .cal th{font-size:26px;padding:10px 14px;text-align:left}
 .cal td{height:88px;box-sizing:border-box;padding:8px 12px;border:1px solid #CFDDDA;vertical-align:top;text-align:left}
 .cal b{display:block;font-size:24px;color:#0A6A70}
+.marks td:has([data-t]:not(:empty)){background:#FAEAE2;color:#A8452A;font-weight:700}

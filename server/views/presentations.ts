@@ -1,4 +1,5 @@
 import { can, requireAdmin } from "../auth";
+import { read } from "../db";
 import { notFound } from "../http";
 import { getPresentation, listPresentations, presentationsOn } from "../presentations";
 
@@ -8,7 +9,8 @@ export const presentationViews = {
     const u = await requireAdmin();
     const on = await presentationsOn();
     const list = on ? await listPresentations() : [];
-    return { on, list: list.map(({ createdById, ...p }) => ({ ...p, canDelete: createdById === u.id || can.deletePresentations(u) })) };
+    const deletedSlides = await read((db) => db.settings?.deletedSlides ?? []);
+    return { on, deletedSlides, canDeleteSlides: can.deleteSlides(u), list: list.map(({ createdById, ...p }) => ({ ...p, canDelete: createdById === u.id || can.deletePresentations(u) })) };
   },
   "admin.presentation": async (q: URLSearchParams) => {
     await requireAdmin();

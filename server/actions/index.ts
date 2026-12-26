@@ -86,6 +86,7 @@ export const actions = {
   deleteScript: scripts.deleteScript,
   savePresentation: presentations.savePresentation,
   deletePresentation: presentations.deletePresentation,
+  deleteSlide: presentations.deleteSlide,
 };
 
 export type Actions = typeof actions;
