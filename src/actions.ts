@@ -23,6 +23,9 @@ export const submitPhotoAction = a("submitPhotoAction");
 export const submitAppFormAction = a("submitAppFormAction");
 export const submitSkillsAction = a("submitSkillsAction");
 export const myWorkAction = a("myWorkAction");
+export type { LocalError, LocalResult } from "@server/actions/social-local";
+export const openLocalPage = a("openLocalPage");
+export const saveLocalShare = a("saveLocalShare");
 
 // Control room
 export const loginAction = a("loginAction");
@@ -157,3 +160,9 @@ export const saveSocialAnswer = a("saveSocialAnswer");
 export const deleteSocialAnswer = a("deleteSocialAnswer");
 export const addAnswerStarters = a("addAnswerStarters");
 export const saveSocialNumbers = a("saveSocialNumbers");
+export const saveSocialLocal = a("saveSocialLocal");
+export const setLocalLink = a("setLocalLink");
+export const deleteSocialLocal = a("deleteSocialLocal");
+export const saveSocialElection = a("saveSocialElection");
+export const endSocialElection = a("endSocialElection");
+export const markLocalDown = a("markLocalDown");

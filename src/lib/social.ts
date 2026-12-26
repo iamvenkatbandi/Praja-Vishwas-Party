@@ -43,9 +43,12 @@ export interface SocialPost {
   tip?: string; // a note to the places
   toStates: StateKey[]; // main posts only: the state teams that get it
   toPlaces: boolean; // the constituencies of those states get it too
+  toLocals?: boolean; // and their mandals and villages, on the phone page
   factsOk?: boolean;
   photos?: "none" | "allowed"; // no people in the pictures, or everybody agreed
   ai?: "no" | "labelled"; // not made with AI, or made with AI and the label is on it
+  ad?: "no" | "certified"; // asked at election time: not paid for, or paid for and certified
+  adNo?: string; // the number of that certificate
   status: PostStatus;
   backReason?: string; // why it was sent back to the makers
   stopReason?: string;
@@ -113,6 +116,7 @@ export const approves = (u: U): Desk[] => (["founder", "main_social_lead", "soci
 
 /** Whether a place is in this person's area. The IT Team sees every place, to know how far a main post went. */
 export function placeInArea(u: U, key: string): boolean {
+  if (key.startsWith("local:")) return false; // mandals and villages are looked up by their constituency
   const [state, district] = key.split("/");
   if (["founder", "main_social_lead", "main_social_team"].includes(u.role)) return true;
   if (state === "main") return false;
@@ -156,8 +160,8 @@ export const isDraft = (p: Pick<SocialPost, "status">) => p.status === "idea" ||
 
 /* ---------- what is missing ---------- */
 
-/** What must be done before a post can be sent for approval. */
-export function missing(p: Pick<SocialPost, "platforms" | "words" | "pictures" | "video" | "factsOk" | "photos" | "ai">): string[] {
+/** What must be done before a post can be sent for approval. At election time a paid post needs its certificate. */
+export function missing(p: Pick<SocialPost, "platforms" | "words" | "pictures" | "video" | "factsOk" | "photos" | "ai" | "ad" | "adNo">, election = false): string[] {
   const out: string[] = [];
   if (!p.platforms.length) out.push("Choose at least one account.");
   const noWords = p.platforms.filter((k) => !p.words[k]?.trim());
@@ -166,6 +170,8 @@ export function missing(p: Pick<SocialPost, "platforms" | "words" | "pictures" |
   if (!p.factsOk) out.push("Tick that the facts are checked.");
   if (!p.photos) out.push("Say whether there are people in the pictures.");
   if (!p.ai) out.push("Say whether it was made with AI.");
+  if (election && !p.ad) out.push("Say whether it is a paid advertisement.");
+  if (election && p.ad === "certified" && !p.adNo?.trim()) out.push("Write the number of the advertisement's certificate.");
   return out;
 }
 

@@ -20,6 +20,7 @@ import * as social from "./social";
  *   /api/admin/presentation-pictures  pictures in saved presentations (staff)
  *   GET  /api/admin/legal-files/:case/:proof  proof in a legal case (the people working on it)
  *   /api/admin/social-pictures/:post  pictures of a social media post (the people who may see that post)
+ *   GET  /api/local-pictures/:post/:picture  pictures for the phone page of a mandal or village (its secret code)
  *   /api/admin/room/...        team room chat, files and call tokens
  */
 
@@ -39,6 +40,7 @@ const routes: [string, RegExp, Handler][] = [
   ["GET", /^\/api\/admin\/legal-files\/([\w-]+)\/([\w-]+)$/, (req, p) => legal.GET(req, p[1], p[2])],
   ["POST", /^\/api\/admin\/social-pictures\/([\w-]+)$/, (req, p) => social.POST(req, p[1])],
   ["GET", /^\/api\/admin\/social-pictures\/([\w-]+)\/([\w-]+)$/, (req, p) => social.GET(req, p[1], p[2])],
+  ["GET", /^\/api\/local-pictures\/([\w-]+)\/([\w-]+)$/, (req, p) => social.localGET(req, p[1], p[2])],
   ["GET", /^\/api\/admin\/room\/chat$/, (req) => room.GET(req)],
   ["POST", /^\/api\/admin\/room\/chat$/, (req) => room.POST(req)],
   ["POST", /^\/api\/admin\/room\/files$/, (req) => roomUpload.POST(req)],

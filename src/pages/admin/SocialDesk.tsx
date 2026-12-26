@@ -60,10 +60,16 @@ function Need({ href, title, sub, tone, pill }: { href: string; title: string; s
   );
 }
 
+/** Mandals and villages where a stopped post is still up. */
+const LocalsUp = ({ d }: { d: DeskData }) => d.stillUpLocals.slice(0, 8).map((x) => {
+  const p = d.posts.find((y) => y.id === x.postId)!;
+  return <Need key={x.postId + x.name} href={postHref(p.id, d.own ? "team" : undefined)} title={`${x.name}: take down ${p.postNo}`} sub={`${p.title} · call ${x.person}`} tone="red" pill="Now" />;
+});
+
 const longDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 /** Approved posts that a team or place still has to post, up to a week back. */
 const toPost = (d: DeskData, place: string, day: string) =>
-  d.posts.filter((p) => p.status === "approved" && p.day <= day && p.day >= addDays(day, -7) && reaches(p, place) && !doneBy(d, p, place));
+  d.held.includes(place) ? [] : d.posts.filter((p) => p.status === "approved" && p.day <= day && p.day >= addDays(day, -7) && reaches(p, place) && !doneBy(d, p, place));
 
 export function SocialToday() {
   const now = useNow("admin.socialdesk");
@@ -81,7 +87,7 @@ export function SocialToday() {
   const own = d.mine.flatMap((place) => toPost(d, place, day).map((p) => ({ p, place })));
   const w = d.waiting;
   const comments = w.open + w.check + w.ready;
-  const needs = w.news + comments + d.stillUp.length + review.length + back.length + late.length + own.length + Math.min(quiet.length, 1);
+  const needs = w.news + comments + d.stillUp.length + d.stillUpLocals.length + review.length + back.length + late.length + own.length + Math.min(quiet.length, 1);
   return (
     <div className="pb-8">
       <Head title="Social Media Wing" sub={area + longDay(day)} d={d} />
@@ -104,6 +110,7 @@ export function SocialToday() {
                     const p = d.posts.find((y) => y.id === x.postId)!;
                     return <Need key={`${x.postId}${x.place}`} href={postHref(p.id, x.place)} title={`Take down ${p.postNo}`} sub={`${nameOfKey(x.place, d.places)} · ${p.stopReason ?? ""}`} tone="red" pill="Now" />;
                   })}
+                  <LocalsUp d={d} />
                   {review.map((p) => <Need key={p.id} href={postHref(p.id)} title={`Approve ${p.postNo}`} sub={`${p.title} · goes out ${p.day === day ? "today" : fmtDay(p.day)}${p.time ? `, ${clock12(p.time)}` : ""}`} tone="gold" pill="Approve" />)}
                   {w.news > 0 && <Need href={`${SOCIAL}/news`} title={`${w.news} local news to look at`} sub="Sent by the constituencies" tone="teal" pill="New" />}
                   {comments > 0 && <Need href={`${SOCIAL}/replies`} title={`${comments} comment${comments === 1 ? "" : "s"} waiting`} sub={[w.open && `${w.open} to answer`, w.check && `${w.check} answer${w.check === 1 ? "" : "s"} to approve`, w.ready && `${w.ready} to post`].filter(Boolean).join(" · ")} tone="gold" pill="Answer" />}
@@ -177,6 +184,7 @@ function PlaceToday({ d, own, day }: { d: DeskData; own: string; day: string }) 
               <ActForm run={saveSocialShare} hidden={{ id: p.id, place: own, what: "down" }} button="I took it down everywhere" tone="danger" className="mt-3" />
             </section>
           ))}
+          {d.stillUpLocals.length > 0 && <Card title="Still up in your mandals and villages"><ul className="divide-y divide-line"><LocalsUp d={d} /></ul></Card>}
           {!open.length && <Card title="First, add your accounts"><p className="mb-3 text-sm">Write the names and links of the accounts you run, so that the state team can see them.</p><Link href={`${SOCIAL}/accounts`} className={cx(btn, primary)}>Add my accounts</Link></Card>}
           <Card title={waiting.length ? `To post (${waiting.length})` : "To post"}>
             {waiting.length ? (
@@ -197,7 +205,7 @@ function PlaceToday({ d, own, day }: { d: DeskData; own: string; day: string }) 
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-muted">Nothing is waiting. New posts show here as soon as the state team approves them.</p>}
+            ) : d.held.includes(own) ? <p className="text-sm font-semibold text-red-800">Do not post anything now, also not your own photos. Posting starts again when voting has ended.</p> : <p className="text-sm text-muted">Nothing is waiting. New posts show here as soon as the state team approves them.</p>}
           </Card>
           {done.length > 0 && <Card title="Posted today"><ul className="divide-y divide-line">{done.map((p) => <li key={p.id}><Link href={postHref(p.id)} className={rowLink}><span className="min-w-0 flex-1 font-semibold">{p.title}</span><Pill tone="teal">{doneBy(d, p, own)!.apps} of {p.platforms.length} apps</Pill></Link></li>)}</ul></Card>}
           {soon.length > 0 && <Card title="Coming next"><ul className="divide-y divide-line">{soon.map((p) => <li key={p.id}><Link href={postHref(p.id)} className={rowLink}><span className="min-w-0 flex-1 font-semibold">{p.title}</span><span className="text-[13px] text-muted">{fmtDay(p.day)}</span></Link></li>)}</ul></Card>}
@@ -210,10 +218,10 @@ function PlaceToday({ d, own, day }: { d: DeskData; own: string; day: string }) 
               </div>
             </Card>
           )}
-          <Card title="Posted something of your own?">
+          {!d.held.includes(own) && <Card title="Posted something of your own?">
             <p className="mb-3 text-sm">You may post your own local photos and events without asking. If there is a promise, a claim, a number, or another party or leader in it, ask the state team first.</p>
             <OwnPost place={own} />
-          </Card>
+          </Card>}
         </div>
       )}
     </div>

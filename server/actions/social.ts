@@ -1,9 +1,10 @@
 import { audit, now, tx, type AdminUser } from "../db";
-import { addRecord, deletePicture, deleteRecord, getRecord, moreOn, updateRecord, updateShare } from "../social";
+import { addRecord, deletePicture, deleteRecord, getRecord, listElections, listRecords, localsOn, moreOn, updateRecord, updateShare } from "../social";
 import { platformNames, type Platform } from "@/lib/social-map";
 import { isValidDistrict } from "@/lib/places";
 import { dayIST, mondayOf } from "@/lib/legal";
-import { NO, changeNumbers, isDay, log, me, newPost, nextNo, readCount, s, type SocialResult } from "./social-shared";
+import { electionsOf } from "@/lib/social-local";
+import { MIN_LINE, NO, changeNumbers, holdError, isDay, log, me, newPost, nextNo, readCount, s, sameLine, type SocialResult } from "./social-shared";
 import {
   approves, cleanLink, desksOf, isConstituency, isDraft, keepsAccounts, missing, placeKey, platformKeys, postsFor, reaches, readPlan, seesPost, tidyName,
   type Desk, type SocialAccount, type SocialPlace, type SocialPost, type StateKey,
@@ -54,6 +55,7 @@ export async function saveSocialPost(fd: FormData): Promise<SocialResult> {
   }
   const photos = s(fd, "photos", 10);
   const ai = s(fd, "ai", 10);
+  const ad = s(fd, "ad", 10);
   const r = await updateRecord("post", id, (p) => {
     if (!desksOf(u).includes(p.from)) return NO;
     if (!isDraft(p)) return LOCKED;
@@ -62,9 +64,12 @@ export async function saveSocialPost(fd: FormData): Promise<SocialResult> {
       title, day, time: time || undefined, platforms, words, video: video || undefined, tip: s(fd, "tip", 500) || undefined,
       toStates: p.from === "main" ? (["AP", "TG"] as StateKey[]).filter((x) => fd.getAll("toStates").includes(x)) : [],
       toPlaces: fd.get("toPlaces") === "on",
+      toLocals: fd.get("toPlaces") === "on" && fd.get("toLocals") === "on",
       factsOk: fd.get("factsOk") === "on" || undefined,
       photos: photos === "none" || photos === "allowed" ? photos : undefined,
       ai: ai === "no" || ai === "labelled" ? ai : undefined,
+      ad: ad === "no" || ad === "certified" ? ad : undefined,
+      adNo: ad === "certified" ? s(fd, "adNo", 80) || undefined : undefined,
     } satisfies Partial<SocialPost>);
     if (p.status === "idea" && Object.keys(words).length) p.status = "making";
     p.updatedAt = p.savedAt = now();
@@ -102,13 +107,14 @@ export async function stepSocialPost(fd: FormData): Promise<SocialResult> {
   if (!u) return { error: NO };
   const step = s(fd, "step", 10) as Step;
   const text = s(fd, "text", 600);
+  const elections = await listElections();
   const r = await updateRecord("post", s(fd, "id", 40), (p) => {
     const mine = desksOf(u).includes(p.from);
     const head = approves(u).includes(p.from);
     if (step === "send" || step === "approve") {
       if (step === "send" ? !mine : !head) return NO;
       if (!isDraft(p) && !(step === "approve" && p.status === "review")) return "Someone already moved this post on. Look at it again.";
-      const gaps = missing(p);
+      const gaps = missing(p, electionsOf(elections, p).length > 0);
       if (gaps.length) return gaps.join(" ");
       delete p.backReason;
       if (step === "send") {
@@ -189,9 +195,6 @@ export async function removeSocialPicture(fd: FormData): Promise<SocialResult> {
 
 /* ---------- what each place does ---------- */
 
-const MIN_LINE = 5;
-const same = (a: string) => a.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, " ").trim();
-
 /** Keeps the time of the last post of an account, so that quiet accounts show up. */
 async function touch(place: string, platform: Platform, url: string) {
   if (place === "main") return;
@@ -219,11 +222,13 @@ export async function saveSocialShare(fd: FormData): Promise<SocialResult> {
     return { ok: true };
   }
   if (post.status !== "approved") return { error: post.status === "stopped" ? "This post is stopped. Do not post it." : "This post is not approved yet." };
+  const held = await holdError(place);
+  if (held) return { error: held };
   if (what === "line") {
     const text = s(fd, "line", 300);
     if (text.length < MIN_LINE) return { error: "Write a few words about your own place." };
     const r = await updateShare(post.id, place, (x, others) => {
-      if (others.some((o) => same(o) === same(text))) return "Another place already wrote this same line. Change yours, so that the posts are not the same.";
+      if (others.some((o) => sameLine(o) === sameLine(text))) return "Another place already wrote this same line. Change yours, so that the posts are not the same.";
       x.line = text;
     });
     return "error" in r ? r : { ok: true };
@@ -251,6 +256,8 @@ export async function noteOwnPost(fd: FormData): Promise<SocialResult> {
   const u = await me();
   const place = s(fd, "place", 200);
   if (!u || !postsFor(u, place) || place === "main") return { error: NO };
+  const held = await holdError(place);
+  if (held) return { error: held };
   const typed = s(fd, "url", 500);
   const platform = platformKeys.find((k) => cleanLink(k, typed));
   if (!platform) return { error: "Paste the link of a post on YouTube, Instagram, Facebook or X." };
@@ -309,6 +316,7 @@ export async function deleteSocialPlace(fd: FormData): Promise<SocialResult> {
   const u = await me();
   const id = s(fd, "id", 200);
   if (!u || !["founder", "social_lead"].includes(u.role) || !isConstituency(id) || !keepsAccounts(u, id)) return { error: NO };
+  if ((await localsOn()) && (await listRecords("local", "place", [id])).length) return { error: "Remove its mandals and villages first, so that their links stop working." };
   await deleteRecord("place", id);
   await log(u, "place_delete", id);
   return { ok: true };

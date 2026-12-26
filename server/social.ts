@@ -4,6 +4,7 @@ import { currentAdmin, can } from "./auth";
 import { newId, sqlClient, type AdminUser } from "./db";
 import { approves, isDraft, ownPlace, reaches, desksOf, seesPost, placeInArea, postsFor, type SocialPicture, type SocialPlace, type SocialPost, type SocialShare } from "@/lib/social";
 import { answersFor, passedTo, type PassedTo, type SocialAnswer, type SocialNews, type SocialNumbers, type SocialReply } from "@/lib/social-more";
+import { heldBy, isCode, inWeek, reachesLocal, type SocialElection, type SocialLocal } from "@/lib/social-local";
 import { addDays, dayIST } from "@/lib/legal";
 
 /*
@@ -11,7 +12,7 @@ import { addDays, dayIST } from "@/lib/legal";
  * computer), so that no other page loads them. Nothing here checks who is asking; the views and actions do.
  */
 
-interface Kinds { post: SocialPost; place: SocialPlace; news: SocialNews; reply: SocialReply; answer: SocialAnswer; numbers: SocialNumbers }
+interface Kinds { post: SocialPost; place: SocialPlace; news: SocialNews; reply: SocialReply; answer: SocialAnswer; numbers: SocialNumbers; local: SocialLocal; election: SocialElection }
 type Kind = keyof Kinds;
 export type ShareRow = { postId: string; place: string } & SocialShare;
 
@@ -22,7 +23,10 @@ const isId = (s: string) => /^[0-9a-f-]{36}$/.test(s);
 const readJson = <T>(file: string) => fs.readFile(file, "utf8").then((t) => JSON.parse(t) as T, () => null);
 async function writeJson(file: string, data: unknown) {
   await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.writeFile(file, JSON.stringify(data, null, 2), { mode: 0o600 });
+  // Written beside it first, so that nobody reads half a file.
+  const part = `${file}.${newId()}`;
+  await fs.writeFile(part, JSON.stringify(data, null, 2), { mode: 0o600 });
+  await fs.rename(part, file);
 }
 const namesIn = (kind: string) => fs.readdir(path.join(dir(), kind)).then((n) => n.filter((x) => x.endsWith(".json")).map((x) => decodeURIComponent(x.slice(0, -5))), () => [] as string[]);
 /** Local files are changed one after another; in Postgres the row is locked. */
@@ -62,6 +66,43 @@ export async function moreOn(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+let localsReady = false;
+/** Whether mandals, villages and elections can be kept: 011_pvp_social_local.sql has been run too. */
+export async function localsOn(): Promise<boolean> {
+  const client = sqlClient();
+  if (!client || localsReady) return true;
+  if (!(await socialOn())) return false;
+  try {
+    const s = await client;
+    const [r] = await s<{ ok: boolean }[]>`
+      select exists (select 1 from pg_constraint where conrelid = 'pvp.social_records'::regclass and conname = 'social_records_kind_check'
+        and pg_get_constraintdef(oid) like '%election%') as ok`;
+    return (localsReady = r.ok);
+  } catch {
+    return false;
+  }
+}
+/** Every election that was switched on. None before the database step. */
+export const listElections = async (): Promise<SocialElection[]> => ((await localsOn()) ? listRecords("election") : []);
+
+export interface LocalCount { place: string; total: number; linked: number; active: number }
+/** For each constituency: its mandals and villages, those with a link, and those that posted since a moment. */
+export async function localCounts(since: string): Promise<LocalCount[]> {
+  const client = sqlClient();
+  if (client) {
+    const s = await client;
+    return await s<LocalCount[]>`
+      select data->>'place' as place, count(*)::int as total, count(data->>'code')::int as linked, (count(*) filter (where data->>'lastAt' >= ${since}))::int as active
+      from pvp.social_records where kind = 'local' group by 1`;
+  }
+  const out = new Map<string, LocalCount>();
+  for (const x of await listRecords("local")) {
+    const c = out.get(x.place) ?? { place: x.place, total: 0, linked: 0, active: 0 };
+    out.set(x.place, { place: x.place, total: c.total + 1, linked: c.linked + (x.code ? 1 : 0), active: c.active + ((x.lastAt ?? "") >= since ? 1 : 0) });
+  }
+  return [...out.values()];
 }
 
 export async function getRecord<K extends Kind>(kind: K, id: string): Promise<Kinds[K] | null> {
@@ -209,6 +250,14 @@ export async function updateShare(postId: string, place: string, change: (x: Soc
   });
 }
 
+/* ---------- mandals and villages ---------- */
+
+/** The mandal or village whose phone page has this code. */
+export async function localByCode(code: string): Promise<SocialLocal | null> {
+  if (!isCode(code) || !(await localsOn())) return null;
+  return (await listRecords("local", "code", [code]))[0] ?? null;
+}
+
 /** How much waits for this person: posts to approve or sent back, posts of the last week not posted yet, and stopped posts still up. */
 export async function socialWaiting(u: AdminUser): Promise<number> {
   if (!can.social(u) || !(await socialOn())) return 0;
@@ -216,12 +265,13 @@ export async function socialWaiting(u: AdminUser): Promise<number> {
   const own = ownPlace(u);
   const more = await moreWaiting(u);
   if (own) {
+    const held = !!heldBy(await listElections(), own);
     const today = dayIST();
     const done = new Map((await listShares({ place: own })).map((x) => [x.postId, x]));
     return posts.filter((p) => {
       const x = done.get(p.id);
       const posted = !!x && Object.keys(x.links).length > 0;
-      return reaches(p, own) && (p.status === "approved" ? p.day <= today && p.day >= addDays(today, -7) && !posted : p.status === "stopped" && posted && !x?.downAt);
+      return reaches(p, own) && (p.status === "approved" ? p.day <= today && p.day >= addDays(today, -7) && !posted && !held : p.status === "stopped" && posted && !x?.downAt);
     }).length + more;
   }
   return posts.filter((p) => (approves(u).includes(p.from) ? p.status === "review" : desksOf(u).includes(p.from) && isDraft(p) && !!p.backReason)).length + more;
@@ -329,14 +379,24 @@ export async function GET(_: Request, postId: string, id: string) {
   if (!u) return say("signed_out", 401);
   const owner = can.social(u) && isId(id) && (await socialOn()) ? await ownerOf(postId) : null;
   const sees = owner && (owner.kind === "post" ? seesPost(u, owner.record) : placeInArea(u, owner.record.place));
+  return sendPicture(owner && sees && owner.record.pictures.some((x) => x.id === id) ? id : null);
+}
+
+/** GET /api/local-pictures/:post/:picture, for the phone page of a mandal or village. Its secret code comes in a header, so that it is in no address. */
+export async function localGET(req: Request, postId: string, id: string) {
+  const local = await localByCode(req.headers.get("x-local-code") ?? "");
+  const p = local && isId(id) ? await getRecord("post", postId) : null;
+  const sees = local && p?.status === "approved" && inWeek(p.day) && reachesLocal(p, local.place) && !heldBy(await listElections(), local.place);
+  return sendPicture(sees && p.pictures.some((x) => x.id === id) ? id : null);
+}
+
+async function sendPicture(id: string | null) {
   let data: Buffer | null = null;
-  if (owner && sees && owner.record.pictures.some((x) => x.id === id)) {
-    const client = sqlClient();
-    if (client) {
-      const s = await client;
-      data = (await s<{ data: Buffer }[]>`select data from pvp.social_files where id = ${id}`)[0]?.data ?? null;
-    } else data = await fs.readFile(pictureOf(id)).catch(() => null);
-  }
+  const client = sqlClient();
+  if (id && client) {
+    const s = await client;
+    data = (await s<{ data: Buffer }[]>`select data from pvp.social_files where id = ${id}`)[0]?.data ?? null;
+  } else if (id) data = await fs.readFile(pictureOf(id)).catch(() => null);
   const type = data && typeOf(data);
   if (!data || !type) return say("not_found", 404);
   return new Response(new Uint8Array(data), {

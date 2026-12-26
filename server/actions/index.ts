@@ -20,6 +20,7 @@ import * as legal from "./legal";
 import * as legalElections from "./legal-elections";
 import * as social from "./social";
 import * as socialMore from "./social-more";
+import * as socialLocal from "./social-local";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
 export const actions = {
@@ -95,6 +96,7 @@ export const actions = {
   ...legalElections,
   ...social,
   ...socialMore,
+  ...socialLocal,
 };
 
 export type Actions = typeof actions;

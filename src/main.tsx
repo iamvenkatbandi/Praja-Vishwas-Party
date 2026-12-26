@@ -134,6 +134,8 @@ const router = createBrowserRouter(
           <Route path="social-media-wing/news" lazy={admin("SocialNewsPage")} />
           <Route path="social-media-wing/replies" lazy={admin("SocialReplies")} />
           <Route path="social-media-wing/report" lazy={admin("SocialReport")} />
+          <Route path="social-media-wing/locals" lazy={admin("SocialLocals")} />
+          <Route path="social-media-wing/election" lazy={admin("SocialElections")} />
           <Route path="social-media-wing/map" lazy={admin("SocialWing")} />
           <Route path="legal-wing" lazy={admin("LegalToday")} />
           <Route path="legal-wing/calls" lazy={admin("LegalCalls")} />
@@ -181,6 +183,8 @@ const router = createBrowserRouter(
           <Route path="*" lazy={admin("AdminNotFound")} />
         </Route>
       </Route>
+      {/* The phone page of a mandal or village. Its secret code stands behind the #, so it reaches no server log. */}
+      <Route path="/local" lazy={async () => ({ Component: (await import("@/pages/site/LocalPosts").catch(reloadForNewVersion)).default })} />
       <Route path="/:lang" element={<SiteLayout />}>
         <Route index element={<Home />} />
         <Route path="about" element={<About />} />
