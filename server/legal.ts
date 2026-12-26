@@ -2,14 +2,14 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { currentAdmin, can } from "./auth";
 import { newId, sqlClient, type AdminUser } from "./db";
-import { isEmergency, legalAccess, waitsFor, type LegalCase, type LegalFiling } from "@/lib/legal";
+import { isEmergency, legalAccess, waitsFor, type LawyerCard, type LegalCase, type LegalFiling, type LegalPaper } from "@/lib/legal";
 
 /*
  * Storage for the Legal Wing's cases, filings and proof: their own tables (or .data/legal on your own computer),
  * so that no other page loads them. Nothing here checks who is asking; the views and actions do, with legalAccess.
  */
 
-interface Kinds { case: LegalCase; filing: LegalFiling }
+interface Kinds { case: LegalCase; filing: LegalFiling; lawyer: LawyerCard; paper: LegalPaper }
 type Kind = keyof Kinds;
 /** A case as lists need it: without the diary and the proof. */
 export type CaseHead = Omit<LegalCase, "diary" | "proof">;
@@ -28,6 +28,21 @@ export async function legalOn(): Promise<boolean> {
     const s = await client;
     const [r] = await s<{ ok: boolean }[]>`select to_regclass('pvp.legal_files') is not null as ok`;
     return (tableReady = r.ok);
+  } catch {
+    return false;
+  }
+}
+
+let moreReady = false;
+/** Whether lawyers' details and ready papers can be kept too (007_pvp_legal_more.sql has been run). */
+export async function legalMoreOn(): Promise<boolean> {
+  const client = sqlClient();
+  if (!client || moreReady) return true;
+  if (!(await legalOn())) return false;
+  try {
+    const s = await client;
+    const [r] = await s<{ ok: boolean }[]>`select exists (select 1 from pg_constraint where conrelid = 'pvp.legal_records'::regclass and conname = 'legal_records_kind_check' and pg_get_constraintdef(oid) like '%paper%') as ok`;
+    return (moreReady = r.ok);
   } catch {
     return false;
   }
@@ -53,6 +68,16 @@ async function listRecords<K extends Kind>(kind: K): Promise<Kinds[K][]> {
 }
 export const listCases = async (): Promise<CaseHead[]> => (await listRecords("case")).sort((a, b) => b.caseNo.localeCompare(a.caseNo));
 export const listFilings = () => listRecords("filing");
+export const listLawyers = async () => ((await legalMoreOn()) ? listRecords("lawyer") : []);
+export const listPapers = () => listRecords("paper");
+
+/** Adds a record. One that is already there stays as it is, so that nothing is ever written over. */
+export async function addRecord<K extends Kind>(kind: K, data: Kinds[K]) {
+  const client = sqlClient();
+  if (!client) return (await getRecord(kind, data.id)) ? undefined : insertRecord(kind, data);
+  const s = await client;
+  await s`insert into pvp.legal_records (id, kind, data) values (${data.id}, ${kind}, ${s.json(data as unknown as Parameters<typeof s.json>[0])}) on conflict (id) do nothing`;
+}
 
 export async function insertRecord<K extends Kind>(kind: K, data: Kinds[K]) {
   const client = sqlClient();
@@ -94,17 +119,18 @@ export async function updateRecord<K extends Kind>(kind: K, id: string, change: 
   return run;
 }
 
-export async function deleteFiling(id: string) {
+export async function deleteRecord(kind: "filing" | "paper", id: string) {
   if (!isId(id)) return;
   const client = sqlClient();
-  if (!client) return fs.rm(fileOf("filing", id), { force: true });
+  if (!client) return fs.rm(fileOf(kind, id), { force: true });
   const s = await client;
-  await s`delete from pvp.legal_records where kind = 'filing' and id = ${id}`;
+  await s`delete from pvp.legal_records where kind = ${kind} and id = ${id}`;
 }
 
-/** How many cases wait for this person: emergencies, new calls, answers and late dates. */
+/** How many cases wait for this person: emergencies, new calls, answers and late dates. For the Legal Fund in-charge: costs to approve. */
 export async function legalWaiting(u: AdminUser): Promise<number> {
-  if (!can.legal(u) || !(await legalOn())) return 0;
+  if ((!can.legal(u) && u.role !== "legal_fund") || !(await legalOn())) return 0;
+  if (u.role === "legal_fund") return (await listCases()).flatMap((c) => c.costs ?? []).filter((x) => x.status === "asked").length;
   return (await listCases()).filter((c) => legalAccess(u, c) && (isEmergency(c) || waitsFor({ ...c, hasResult: !!c.result }))).length;
 }
 

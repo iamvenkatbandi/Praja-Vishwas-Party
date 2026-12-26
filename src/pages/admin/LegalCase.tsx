@@ -4,11 +4,11 @@ import { FileText } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import {
-  addLegalCase, addLegalHelper, addLegalLine, addLegalProof, answerLegalCase, editLegalCase, giveLegalCase, markLegalClock,
-  removeLegalHelper, removeLegalProof, setLegalDate, setLegalStatus, writeLegalResult,
+  addLegalCase, addLegalHelper, addLegalLine, addLegalProof, answerLegalCase, askLegalCost, editLegalCase, giveLegalCase, markLegalClock,
+  removeLegalHelper, removeLegalProof, setLegalDate, setLegalStatus, withdrawLegalCost, writeLegalResult,
 } from "@/actions";
 import { useView } from "@/lib/api";
-import { clocks, dayIST, isEmergency, isOpen, legalStatus, legalTypes, localIST, type LegalCase, type LegalType } from "@/lib/legal";
+import { clocks, costStatus, dayIST, isEmergency, isOpen, legalStatus, legalTypes, localIST, rupees, type LegalCase, type LegalType } from "@/lib/legal";
 import { states } from "@/lib/places";
 import type { ViewData } from "@server/views";
 import { Field } from "./deskParts";
@@ -137,7 +137,7 @@ const StaffOptions = ({ staff }: { staff: Data["staff"] }) => (
   <>
     {([["Near this place", true], ["Others", false]] as const).map(([label, near]) => {
       const list = staff.filter((a) => a.near === near);
-      return list.length > 0 && <optgroup key={label} label={label}>{list.map((a) => <option key={a.id} value={a.id}>{a.name}{a.area && ` (${a.area === "AP" || a.area === "TG" ? states[a.area].en : a.area})`}</option>)}</optgroup>;
+      return list.length > 0 && <optgroup key={label} label={label}>{list.map((a) => <option key={a.id} value={a.id}>{a.name}{a.area && ` (${a.area === "AP" || a.area === "TG" ? states[a.area].en : a.area})`}{a.covers && ", covers this police station"}{!a.checked && ", not checked yet"}</option>)}</optgroup>;
     })}
   </>
 );
@@ -257,6 +257,32 @@ export function LegalCasePage() {
                   </div>
                 </ActForm>
               ) : d.proof.length === 0 && <p className="text-sm text-muted">No proof was added.</p>}
+            </Card>
+          )}
+          {full && c.status !== "refused" && (
+            <Card title={`Costs${d.costs.length ? ` (${d.costs.length})` : ""}`} actions={d.canPay && d.costs.length > 0 && <Link href={`${LEGAL}/costs`} className="text-[13px] font-semibold text-teal-700 underline">Approve or mark as paid</Link>}>
+              {d.costs.length > 0 && (
+                <ul className="mb-5 divide-y divide-line">
+                  {d.costs.map((x) => (
+                    <li key={x.id} className="flex flex-wrap items-center gap-3 py-3">
+                      <div className="min-w-48 flex-1">
+                        <p className="text-sm font-semibold">{x.what}</p>
+                        <p className="text-[13px] text-muted">Asked by {x.by}, {fmtDate(x.at)}{x.why && ` · Not approved: ${x.why}`}</p>
+                      </div>
+                      <span className="font-semibold tabular-nums">{rupees(x.amount)}</span>
+                      <Badge value={costStatus[x.status].badge} label={costStatus[x.status].label} />
+                      {x.status === "asked" && (x.mine || manage) && <ActForm run={withdrawLegalCost} hidden={{ ...hidden, cost: x.id }} button="Take back" tone="link" ask="Take back this cost?" className="flex items-center gap-2" />}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <ActForm run={askLegalCost} hidden={hidden} button="Ask for approval" tone="secondary">
+                <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
+                  <Field label="What it is for" hint="Without names: the Legal Fund in-charge reads it"><input name="what" required maxLength={160} placeholder="Court fee" className={wide} /></Field>
+                  <Field label="Amount in rupees" hint="Whole rupees"><input name="amount" type="number" inputMode="numeric" required min={1} max={10000000} step={1} className={wide} /></Field>
+                </div>
+              </ActForm>
+              <p className="mt-3 text-[13px] text-muted">This only keeps the record. The party pays outside the control room.</p>
             </Card>
           )}
           {!full && !mustAnswer && <p className="text-sm text-muted">The diary and proof are open only to the people working on the case.</p>}

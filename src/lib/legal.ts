@@ -1,5 +1,5 @@
 import { legalZones } from "./legal-map";
-import type { AdminUser } from "./types";
+import type { AdminUser, Bilingual } from "./types";
 
 /*
  * The Legal Wing's daily work: help calls, cases, notices and filings. For party leaders and members, on party matters only.
@@ -40,6 +40,30 @@ export interface LegalProof {
   holder?: string; // who keeps the original, when it is not in the control room (a video, a phone)
 }
 
+/** asked = waiting for the Legal Fund in-charge; approved = may be spent; paid = the party has paid it. Only a record: no money passes through. */
+export type CostStatus = "asked" | "approved" | "refused" | "paid";
+export const costStatus: Record<CostStatus, { label: string; badge: string }> = {
+  asked: { label: "Waiting for approval", badge: "pending" },
+  approved: { label: "Approved, not paid", badge: "new" },
+  refused: { label: "Not approved", badge: "closed" },
+  paid: { label: "Paid", badge: "verified" },
+};
+export interface LegalCost {
+  id: string;
+  what: string; // without names: the Legal Fund in-charge reads it
+  amount: number; // whole rupees
+  status: CostStatus;
+  at: string;
+  by: string;
+  byId: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  why?: string; // why it was not approved
+  paidAt?: string;
+  paidBy?: string;
+  ref?: string; // bill or payment number
+}
+
 export interface LegalCase {
   id: string;
   caseNo: string; // LW-00001
@@ -73,6 +97,7 @@ export interface LegalCase {
   reason?: string; // why it was not taken
   diary: LegalLine[];
   proof: LegalProof[];
+  costs?: LegalCost[];
   createdAt: string;
   createdBy: string;
   updatedAt: string;
@@ -89,6 +114,36 @@ export interface LegalFiling {
   items: { text: string; done: boolean }[];
   doneAt?: string;
   createdAt: string;
+  updatedAt: string;
+}
+
+/** What the wing keeps about a lawyer or legal head, besides the login. Its id is the id of the login. */
+export interface LawyerCard {
+  id: string;
+  barNo?: string;
+  barCouncil?: string;
+  checkedAt?: string; // when the enrolment was checked with the Bar Council
+  checkedBy?: string;
+  stations: string[]; // police stations covered
+  training: { id: string; what: string; day: string }[]; // newest first
+  updatedAt: string;
+}
+
+export const paperKinds = { form: "Form or letter", reply: "Reply", guide: "Guide" } as const;
+export type PaperKind = keyof typeof paperKinds;
+/** A standard letter, reply or guide. Lawyers see it only after a senior lawyer has checked it. */
+export interface LegalPaper {
+  id: string;
+  kind: PaperKind;
+  title: Bilingual;
+  body: Bilingual;
+  sources: string[]; // links for the lawyer who checks it
+  starter?: string; // its key in src/content/legal-papers.ts
+  approvedAt?: string;
+  approvedBy?: string;
+  checkedBy?: string; // the senior lawyer who read it
+  createdAt: string;
+  createdBy: string;
   updatedAt: string;
 }
 
@@ -119,8 +174,18 @@ export function legalAccess(u: U, c: Team): "full" | "desk" | null {
   return u.role === "legal_helpline" && inLegalArea(u, c) ? "desk" : null;
 }
 
-/** The party's own papers are kept by the founder and by legal heads of the whole wing. */
+/** The founder and legal heads of the whole wing: they keep the party's own papers and the ready papers. */
 export const legalFilings = (u: U) => u.role === "founder" || (u.role === "legal_head" && !u.scopeState);
+/** Sees the costs of every case, by case number, approves them and marks them as paid. */
+export const legalFund = (u: U) => legalFilings(u) || u.role === "legal_fund";
+
+/** Whether a lawyer or head belongs to the area of a legal head or helpline. */
+export const lawyerInArea = (u: U, a: U) =>
+  (!u.scopeState || u.scopeState === a.scopeState) &&
+  (!u.scopeZone || u.scopeZone === (a.scopeZone || zoneOf(a.scopeDistrict ?? ""))) &&
+  (!u.scopeDistrict || u.scopeDistrict === a.scopeDistrict);
+/** May keep a lawyer's details and mark the enrolment as checked. Nobody checks their own. */
+export const editLawyer = (u: U, a: U) => u.role === "founder" || (u.role === "legal_head" && u.id !== a.id && lawyerInArea(u, a));
 
 /* ---------- dates ---------- */
 
@@ -135,6 +200,11 @@ export const fromLocalIST = (s: string) => {
   return d && !Number.isNaN(d.getTime()) ? d.toISOString() : "";
 };
 export const daysTo = (day: string, today = dayIST()) => Math.round((Date.parse(day) - Date.parse(today)) / 864e5);
+
+/** The Monday of a day's week, YYYY-MM-DD. */
+export const mondayOf = (day: string) => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+export const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
+export const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 /* ---------- emergencies ---------- */
 

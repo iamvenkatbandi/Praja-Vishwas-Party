@@ -102,7 +102,15 @@ export function LegalToday() {
                   ))}</ul> : <p className="text-sm text-muted">No dates in the next 7 days.</p>}
                 </Card>
                 <Card title="Needs action">
-                  {waiting.length + papers.length ? <ul className="divide-y divide-line">
+                  {waiting.length + papers.length + d.costsWaiting ? <ul className="divide-y divide-line">
+                    {d.costsWaiting > 0 && (
+                      <li>
+                        <Link href={`${LEGAL}/costs`} className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 hover:bg-teal-50/40">
+                          <span className="min-w-0 flex-1 font-semibold text-ink">{d.costsWaiting} cost{d.costsWaiting === 1 ? "" : "s"} to approve</span>
+                          <Pill tone="gold">Waiting</Pill>
+                        </Link>
+                      </li>
+                    )}
                     {waiting.map((c) => (
                       <li key={c.id}>
                         <Link href={caseHref(c.id)} className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 hover:bg-teal-50/40">
