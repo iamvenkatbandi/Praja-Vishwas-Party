@@ -8,7 +8,7 @@ import { Stem } from "./OrgChart";
 import SocialTeams, { type WingData } from "./SocialTeams";
 import { Card, cx } from "./ui";
 
-/* The organisation map of a wing with zones: the Legal Wing and the IT Wing. */
+/* The organisation map of a wing with zones: the Legal Wing, the IT Wing and the Farmers' Wing. */
 
 export const num = (n: number) => n.toLocaleString("en-IN");
 const people = (n: number) => `${num(n)} ${n === 1 ? "person" : "people"}`;
@@ -39,10 +39,10 @@ export function Level({ name, role, count, tone = "teal", children }: { name: st
   );
 }
 
-type MapProps = { data: WingData; main: ReactNode; mainPeople: number; zonePeople: number; levels: (LegalLevel | ItLevel)[]; zoneHead: string; zoneSeat: (zone: string) => string };
+type MapProps = { data: WingData; main: ReactNode; mainPeople: number; zonePeople: number; levels: (LegalLevel | ItLevel)[]; zoneHead: string; zoneSeat: (zone: string) => string; zoneNote?: string; aboveVillage?: ReactNode };
 
 /** The main wing, then every level with its jobs, zones and teams. */
-export function WingLevels({ data, main, mainPeople, zonePeople, levels, zoneHead, zoneSeat }: MapProps) {
+export function WingLevels({ data, main, mainPeople, zonePeople, levels, zoneHead, zoneSeat, zoneNote, aboveVillage }: MapProps) {
   const seats = data.teams.flatMap((t) => t.seats);
   return (
     <>
@@ -54,7 +54,8 @@ export function WingLevels({ data, main, mainPeople, zonePeople, levels, zoneHea
       {levels.map((l) => (
         <div key={l.key}>
           <Stem />
-          <Level name={l.name} role={l.role} count={l.key === "village" ? `${num(placeCount(l))} helpers` : people(levelPeople(l))} tone={l.key === "mandal" || l.key === "village" ? "gold" : "teal"}>
+          {l.key === "village" && aboveVillage && <>{aboveVillage}<Stem /></>}
+          <Level name={l.name} role={l.role} count={l.key === "village" ? `${num(placeCount(l))} ${l.holders}` : people(levelPeople(l))} tone={l.key === "mandal" || l.key === "village" ? "gold" : "teal"}>
             <div className="p-4">
               <h3 className="mb-2 text-xs font-semibold text-muted">{people(teamSize(l))} in each {l.one}: {num(l.places!.AP)} in Andhra Pradesh, {num(l.places!.TG)} in Telangana</h3>
               <ul className={cx("grid gap-x-5 gap-y-3", l.jobs.length > 1 && "sm:grid-cols-2", l.jobs.length > 2 && "xl:grid-cols-3")}>
@@ -97,6 +98,7 @@ export function WingLevels({ data, main, mainPeople, zonePeople, levels, zoneHea
                       </div>
                     );
                   })}
+                  {zoneNote && <p className="text-xs text-ink">{zoneNote}</p>}
                 </div>
                 <SocialTeams level={{ key: "zone", name: "Zone", places: null, jobs: [] }} data={data} />
               </Level>
