@@ -32,6 +32,14 @@ export const committeeTe: Record<string, string> = {
   "wing-fact-check": "నిజ నిర్ధారణ విభాగం",
   "wing-media": "మీడియా మరియు కమ్యూనికేషన్స్ విభాగం",
   "wing-social": "సోషల్ మీడియా విభాగం",
+  "legal-advisers": "న్యాయ విభాగం సలహాదారుల మండలి",
+  "legal-election": "ఎన్నికల చట్ట బృందం",
+  "legal-court": "కోర్టు కేసుల బృందం",
+  "legal-papers": "పత్రాలు మరియు నోటీసుల బృందం",
+  "legal-emergency": "అత్యవసర న్యాయ సహాయ బృందం",
+  "legal-advice": "న్యాయ సలహా మరియు శిక్షణ బృందం",
+  "legal-cyber": "సైబర్ మరియు పరువు నష్టం కేసుల బృందం",
+  "legal-zones": "న్యాయ విభాగం జోన్ల అధిపతులు",
   "social-content": "కంటెంట్ మరియు స్క్రిప్ట్ బృందం",
   "social-design": "డిజైన్ బృందం",
   "social-video": "వీడియో మరియు రీల్స్ బృందం",
@@ -123,6 +131,35 @@ const seatWords: Record<string, string> = {
   "Presiding member": "అధ్యక్షత వహించే సభ్యులు",
   "Chief Election Officer": "ముఖ్య ఎన్నికల అధికారి",
   "Integrity Officer": "సమగ్రతా అధికారి",
+  "Legal Fund in-charge": "న్యాయ నిధి ఇన్‌చార్జి",
+  Adviser: "సలహాదారు",
+  "Election Commission lawyer": "ఎన్నికల సంఘం వ్యవహారాల న్యాయవాది",
+  "Nominations lawyer": "నామినేషన్ల న్యాయవాది",
+  "Supreme Court lawyer, Delhi": "సుప్రీంకోర్టు న్యాయవాది, ఢిల్లీ",
+  "High Court coordinator": "హైకోర్టు సమన్వయకర్త",
+  "Registration lawyer": "రిజిస్ట్రేషన్ వ్యవహారాల న్యాయవాది",
+  "Notices lawyer": "నోటీసుల న్యాయవాది",
+  "Accounts and filing lawyer": "ఖాతాలు మరియు నివేదికల న్యాయవాది",
+  "Arrest and bail lawyer": "అరెస్టు మరియు బెయిల్ కేసుల న్యాయవాది",
+  "Member safety lawyer": "సభ్యుల రక్షణ న్యాయవాది",
+  "Leaders' adviser": "నాయకుల న్యాయ సలహాదారు",
+  Trainer: "శిక్షకులు",
+  "Cyber crime lawyer": "సైబర్ నేరాల న్యాయవాది",
+  "Defamation lawyer": "పరువు నష్టం కేసుల న్యాయవాది",
+  "State Legal Head": "రాష్ట్ర న్యాయ విభాగం అధిపతి",
+  "Deputy Head": "ఉప అధిపతి",
+  "High Court lawyer": "హైకోర్టు న్యాయవాది",
+  "Helpline in-charge": "హెల్ప్‌లైన్ ఇన్‌చార్జి",
+  "Records in-charge": "రికార్డుల ఇన్‌చార్జి",
+  "District Legal Head": "జిల్లా న్యాయ విభాగం అధిపతి",
+  "Criminal lawyer": "క్రిమినల్ కేసుల న్యాయవాది",
+  "Civil and election lawyer": "సివిల్ మరియు ఎన్నికల కేసుల న్యాయవాది",
+  "Emergency in-charge": "అత్యవసర సహాయ ఇన్‌చార్జి",
+  "Woman lawyer": "మహిళా న్యాయవాది",
+  "Lead lawyer": "ప్రధాన న్యాయవాది",
+  "Second lawyer": "రెండవ న్యాయవాది",
+  "Reserve lawyer": "రిజర్వ్ న్యాయవాది",
+  "Mandal Legal Coordinator": "మండల న్యాయ సమన్వయకర్త",
   "Senior advocate": "సీనియర్ న్యాయవాది",
   Advocate: "న్యాయవాది",
   "Chief Spokesperson": "ముఖ్య అధికార ప్రతినిధి",
@@ -183,6 +220,8 @@ const seatWords: Record<string, string> = {
 
 /** A seat title in Telugu, or the English title when it is not known. */
 export function seatTe(title: string): string {
+  const zone = title.trim().match(/^Zone Legal Head, (Andhra Pradesh|Telangana) (\d+)$/);
+  if (zone) return `జోన్ న్యాయ అధిపతి, ${zone[1] === "Telangana" ? "తెలంగాణ" : "ఆంధ్రప్రదేశ్"} ${zone[2]}`;
   const city = title.trim().match(/^City Coordinator, (.+)$/);
   if (city) return `నగర సమన్వయకర్త, ${city[1]}`;
   const contact = title.trim().match(/^Country Contact, (.+)$/);
@@ -207,7 +246,7 @@ const kindWords: Record<string, [string, string]> = {
 
 /** The heading lines of a wing, department or committee's own letterhead: its name, then what it is. */
 export function unitHead(c: Committee, unit?: OrgUnit): LetterHead {
-  const [en, te] = c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
+  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
   return { kind: "unit", committeeId: c.id, en: [c.name, en], te: [committeeNameTe(c, unit), te] };
 }
 
