@@ -1,3 +1,4 @@
+import { legalZones, zoneSeat } from "./legal-map";
 import type { CommitteeKind, CommitteeStatus, UnitType } from "./types";
 
 /*
@@ -229,9 +230,7 @@ export const legalTeams: CommitteeTemplate[] = [
   legalTeam("legal-emergency", "Emergency Help Team", "Arrests, false cases and attacks on members over party work.", ["Head", "Arrest and bail lawyer", "Member safety lawyer"]),
   legalTeam("legal-advice", "Advice and Training Team", "Advises leaders on speeches, permissions and rules, and trains the wing's lawyers.", ["Head", "Leaders' adviser", "Trainer"]),
   legalTeam("legal-cyber", "Cyber and Defamation Team", "Acts on fake videos and false news about the party's leaders.", ["Head", "Cyber crime lawyer", "Defamation lawyer"]),
-  legalTeam(LEGAL_ZONES, "Zone Legal Heads", "Each guides about 7 districts and checks their work.", [
-    ...[1, 2, 3, 4].map((n) => `Zone Legal Head, Andhra Pradesh ${n}`), ...[1, 2, 3, 4, 5].map((n) => `Zone Legal Head, Telangana ${n}`),
-  ]),
+  legalTeam(LEGAL_ZONES, "Zone Legal Heads", "Each guides the districts of one zone and checks their work.", legalZones.map((z) => zoneSeat(z.name))),
 ];
 partyCommittees.push(...legalTeams);
 

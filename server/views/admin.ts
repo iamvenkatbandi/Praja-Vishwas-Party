@@ -3,7 +3,7 @@ import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee, type UnitType } from "../db";
 import { IT_TEAM, LEGAL_WING, LEGAL_ZONES, NRI_GULF, NRI_WING, ON_HOLD, nriCityKey, SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
-import { legalSeatTitles } from "@/lib/legal-map";
+import { legalSeatTitles, legalZones, zoneSeat } from "@/lib/legal-map";
 import { states as places } from "@/lib/places";
 import { mayEdit } from "../actions/committees";
 import { letterHeads } from "../actions/letters";
@@ -63,6 +63,7 @@ const NRI_ABROAD = "nri-abroad-2026-12-25";
 const NRI_COMMITTEES = "nri-committees-2026-12-25";
 const GULF_OPEN = "gulf-open-2026-12-25";
 const LEGAL_MAP = "legal-map-2026-12-26";
+const LEGAL_ZONE_NAMES = "legal-zone-names-2026-12-26";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -83,7 +84,7 @@ function committeeCard(c: Committee) {
 
 /** The committees and areas, after adding anything the plan has and the live chart does not have yet. */
 async function readyChart(u: AdminUser) {
-  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN, LEGAL_MAP].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
+  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN, LEGAL_MAP, LEGAL_ZONE_NAMES].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
   if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
     all = await tx((db) => {
       if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -231,6 +232,16 @@ async function readyChart(u: AdminUser) {
         }
         db.settings.chartFixes = [...(db.settings.chartFixes || []), LEGAL_MAP];
         audit(db, { actor: u.email, action: "committee.seed", target: "Legal Wing", detail: "Posts from the organisation map" });
+      }
+      // Founder's ask, 26 Dec 2026: the zones are divided by district and named. The numbered seats take the names; people in them stay.
+      if (!(db.settings.chartFixes || []).includes(LEGAL_ZONE_NAMES)) {
+        const zones = db.committees.find((x) => !x.unitId && x.key === LEGAL_ZONES);
+        for (const z of legalZones) {
+          const seat = zones?.seats.find((s) => s.title === zoneSeat(z.was));
+          if (seat) seat.title = zoneSeat(z.name);
+        }
+        if (zones?.purpose === "Each guides about 7 districts and checks their work.") zones.purpose = partyCommittees.find((p) => p.key === LEGAL_ZONES)?.purpose;
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), LEGAL_ZONE_NAMES];
       }
       db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
       return { committees: db.committees, units: db.units, toAdd: [], fixes: false };

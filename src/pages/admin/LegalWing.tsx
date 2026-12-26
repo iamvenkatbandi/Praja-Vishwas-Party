@@ -3,8 +3,9 @@ import { Scale, Users } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
-import { legalLevels, legalPanels, type LegalLevel } from "@/lib/legal-map";
+import { legalLevels, legalPanels, legalZones, zoneSeat, type LegalLevel } from "@/lib/legal-map";
 import { LEGAL_WING, LEGAL_ZONES, expandSeats, partyCommittees } from "@/lib/org-plan";
+import { states } from "@/lib/places";
 import { placeCount, teamSize } from "@/lib/social-map";
 import { Stem } from "./OrgChart";
 import SocialTeams from "./SocialTeams";
@@ -84,7 +85,28 @@ export default function LegalWing() {
             <>
               <Stem />
               <Level name="Zone" role="Links the state and its districts" count={people(zonePeople)}>
-                <p className="p-4 text-sm text-ink">4 zones in Andhra Pradesh and 5 in Telangana. Each Zone Legal Head guides about 7 districts.</p>
+                <div className="space-y-4 p-4">
+                  {(["AP", "TG"] as const).map((s) => {
+                    const zones = legalZones.filter((z) => z.state === s);
+                    return (
+                      <div key={s}>
+                        <h3 className="mb-2 text-xs font-semibold text-muted">{states[s].en}: {zones.length} zones, {states[s].districts.length} districts</h3>
+                        <ul className="grid gap-3 sm:grid-cols-2">
+                          {zones.map((z) => {
+                            const head = seats.find((x) => x.title === zoneSeat(z.name))?.name;
+                            return (
+                              <li key={z.name} className="rounded-md border border-line p-3">
+                                <p className="flex items-baseline justify-between gap-2 text-sm font-semibold text-teal-900">{z.name} <span className="shrink-0 text-xs font-normal tabular-nums text-muted">{z.districts.length} districts</span></p>
+                                <p className="mt-1 text-xs leading-relaxed text-ink">{z.districts.join(", ")}</p>
+                                <p className="mt-1.5 text-xs text-muted">Zone Legal Head: {head ? <span className="font-semibold text-ink">{head}</span> : <span className="text-gold-600">Nobody yet</span>}</p>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
                 <SocialTeams level={{ key: "zone", name: "Zone", places: null, jobs: [] }} data={data} />
               </Level>
             </>
