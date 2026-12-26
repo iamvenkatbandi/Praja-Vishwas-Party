@@ -2,7 +2,8 @@ import { joinOrder } from "@/lib/join-boxes";
 import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee, type UnitType } from "../db";
-import { IT_TEAM, NRI_GULF, NRI_WING, ON_HOLD, nriCityKey, SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
+import { IT_TEAM, LEGAL_WING, LEGAL_ZONES, NRI_GULF, NRI_WING, ON_HOLD, nriCityKey, SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
+import { legalSeatTitles } from "@/lib/legal-map";
 import { states as places } from "@/lib/places";
 import { mayEdit } from "../actions/committees";
 import { letterHeads } from "../actions/letters";
@@ -54,13 +55,14 @@ async function readyVolunteerApps() {
 const FOUNDER_SEAT = "pac-founder-seat";
 const MEDIA_SEATS = "media-seats-2026-12-24";
 const TEAM_SEATS = "team-seats-2026-12-24";
-/** Where a social media team is: the IT Team, the wing itself, or an area. */
-type TeamLevel = UnitType | "main" | "wing";
+/** Where a team on a wing's map is: the IT Team, the wing itself, the Legal Wing's zones, or an area. */
+type TeamLevel = UnitType | "main" | "wing" | "zone";
 const MAIN_ACCOUNTS = "main-accounts-2026-12-25";
 const SPLIT_NRI = "split-professionals-nri-2026-12-25";
 const NRI_ABROAD = "nri-abroad-2026-12-25";
 const NRI_COMMITTEES = "nri-committees-2026-12-25";
 const GULF_OPEN = "gulf-open-2026-12-25";
+const LEGAL_MAP = "legal-map-2026-12-26";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -81,7 +83,7 @@ function committeeCard(c: Committee) {
 
 /** The committees and areas, after adding anything the plan has and the live chart does not have yet. */
 async function readyChart(u: AdminUser) {
-  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
+  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN, LEGAL_MAP].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
   if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
     all = await tx((db) => {
       if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -209,6 +211,27 @@ async function readyChart(u: AdminUser) {
         }
         db.settings.chartFixes = [...(db.settings.chartFixes || []), GULF_OPEN];
       }
+      // Founder's map, 26 Dec 2026: the Legal Wing gets its new posts, party-wide and in the areas that already have one.
+      // Open seats of the old plan go; a seat with a person in it stays, and so do seats and texts the Founder wrote.
+      if (!(db.settings.chartFixes || []).includes(LEGAL_MAP)) {
+        const plan = partyCommittees.find((p) => p.key === LEGAL_WING)!;
+        const old = ["President", "Senior advocate", "Advocate", "Spokesperson (legal matters)"];
+        for (const c of db.committees.filter((x) => x.key === LEGAL_WING)) {
+          const unitType = c.unitId ? db.units.find((x) => x.id === c.unitId)?.type : undefined;
+          const want = c.unitId ? (unitType ? legalSeatTitles(unitType) : []) : expandSeats(plan.seats);
+          if (!want.length) continue;
+          const rest = [...c.seats];
+          const seats = want.map((title) => {
+            const at = rest.findIndex((s) => s.title === title);
+            return at < 0 ? { id: newId(), title } : rest.splice(at, 1)[0];
+          });
+          c.seats = [...seats, ...rest.filter((s) => s.name || !old.includes(s.title))];
+          if (c.purpose === "Lawyers for registration, notices, court cases and free legal help for members.") c.purpose = plan.purpose;
+          c.updatedAt = now();
+        }
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), LEGAL_MAP];
+        audit(db, { actor: u.email, action: "committee.seed", target: "Legal Wing", detail: "Posts from the organisation map" });
+      }
       db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
       return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
     });
@@ -226,6 +249,59 @@ function nriTree(committees: Committee[]) {
   const cities = inside.filter((c) => c.parent && countryKeys.has(c.parent));
   const placed = new Set([...regions, ...countries, ...cities]);
   return { teams: inside.filter((c) => !placed.has(c) && !c.parent), regions, countries, cities };
+}
+
+const seatOut = (x: Committee["seats"][number]) => ({ id: x.id, title: x.title, name: x.name, memberNo: x.memberNo, memberId: x.memberId });
+
+/** A party-wide body's own committee, then its teams, those for later last. */
+function teamsIn(u: AdminUser, committees: Committee[], key: string, level: TeamLevel, own: string) {
+  const body = committees.find((c) => !c.unitId && c.key === key);
+  const teams = committees
+    .filter((c) => !c.unitId && c.under === key)
+    .sort((a, b) => Number(a.status !== "active") - Number(b.status !== "active") || a.order - b.order);
+  return [...(body ? [body] : []), ...teams].map((c) => ({
+    id: c.id, level, name: c === body ? own : c.name, where: "", purpose: c.purpose,
+    later: c.status === "active" ? undefined : (c.status === "planned" && c.phase) || statusLabels[c.status],
+    seats: c.seats.map(seatOut), canEdit: mayEdit(u, c),
+  }));
+}
+
+/** What a wing's organisation map shows: its own teams, the team of each area this person may see, and who may add teams. `person` finds the wing's seat on an area's own committee. */
+function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: typeof SOCIAL_WING | typeof LEGAL_WING, person: RegExp) {
+  const byId = new Map(units.map((x) => [x.id, x]));
+  /** A place's parents, nearest first: "Kanchikacherla, Nandigama, NTR". */
+  const above = (x: OrgUnit) => {
+    const out: string[] = [];
+    for (let p = byId.get(x.parentId || ""); p; p = byId.get(p.parentId || "")) out.push(p.name);
+    return out.join(", ");
+  };
+  const inMyArea = committees.flatMap((c) => {
+    const unit = c.unitId ? byId.get(c.unitId) : undefined;
+    return unit && inScope(u, unit) ? [{ c, unit }] : [];
+  });
+  return {
+    wing,
+    teams: [
+      ...teamsIn(u, committees, wing, "wing", "Wing committee"),
+      ...inMyArea
+        .filter(({ c }) => c.key === wing)
+        .map(({ c, unit }) => ({
+          id: c.id, level: unit.type as TeamLevel, name: unit.name, where: above(unit), purpose: undefined, later: undefined,
+          seats: c.seats.map(seatOut), canEdit: mayEdit(u, c),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    ],
+    /** People in the wing's seat of an area's own committee. */
+    incharges: inMyArea.flatMap(({ c, unit }) => {
+      const x = c.key === "area" ? c.seats.find((s) => s.name && person.test(s.title)) : undefined;
+      return x ? [{ level: unit.type, place: unit.name, name: x.name!, committeeId: c.id }] : [];
+    }),
+    /** Places already in the party chart, offered when a team is added. */
+    places: units.filter((x) => ["constituency", "mandal", "village"].includes(x.type) && inScope(u, x)).map((x) => ({ id: x.id, type: x.type, name: x.name, parentId: x.parentId, state: x.state, district: x.district })),
+    scope: { state: u.role === "founder" ? undefined : u.scopeState, district: u.role === "founder" ? undefined : u.scopeDistrict },
+    canAddMain: can.editChart(u),
+    canAddArea: can.editOrg(u),
+  };
 }
 
 /** What the NRI Wing pages show about one committee. */
@@ -657,56 +733,24 @@ export const adminViews = {
     const u = await requireAdmin();
     if (!can.seeOrg(u)) redirect("/admin");
     const { committees, units } = await readyChart(u);
-    const seat = (x: Committee["seats"][number]) => ({ id: x.id, title: x.title, name: x.name, memberNo: x.memberNo, memberId: x.memberId });
-    const byId = new Map(units.map((x) => [x.id, x]));
-    /** A place's parents, nearest first: "Kanchikacherla, Nandigama, NTR". */
-    const above = (x: OrgUnit) => {
-      const out: string[] = [];
-      for (let p = byId.get(x.parentId || ""); p; p = byId.get(p.parentId || "")) out.push(p.name);
-      return out.join(", ");
-    };
-    /** A party-wide body's own committee, then its teams, those for later last. */
-    const teamsIn = (key: string, level: "main" | "wing", own: string) => {
-      const body = committees.find((c) => !c.unitId && c.key === key);
-      const teams = committees
-        .filter((c) => !c.unitId && c.under === key)
-        .sort((a, b) => Number(a.status !== "active") - Number(b.status !== "active") || a.order - b.order);
-      return [...(body ? [body] : []), ...teams].map((c) => ({
-        id: c.id, level: level as TeamLevel, name: c === body ? own : c.name, where: "", purpose: c.purpose,
-        later: c.status === "active" ? undefined : (c.status === "planned" && c.phase) || statusLabels[c.status],
-        seats: c.seats.map(seat), canEdit: mayEdit(u, c),
-      }));
-    };
     const leadCommittee = committees.find((c) => !c.unitId && c.key === "founding-committee");
     const lead = leadCommittee?.seats.find((x) => x.title === teamOf[IT_TEAM].lead);
-    const inMyArea = committees.flatMap((c) => {
-      const unit = c.unitId ? byId.get(c.unitId) : undefined;
-      return unit && inScope(u, unit) ? [{ c, unit }] : [];
-    });
+    const wing = wingMap(u, committees, units, SOCIAL_WING, /social media/i);
     return {
-      lead: leadCommittee && lead ? { ...seat(lead), committeeId: leadCommittee.id } : null,
-      teams: [
-        ...teamsIn(IT_TEAM, "main", "Department committee"),
-        ...teamsIn(SOCIAL_WING, "wing", "Wing committee"),
-        ...inMyArea
-          .filter(({ c }) => c.key === SOCIAL_WING)
-          .map(({ c, unit }) => ({
-            id: c.id, level: unit.type as TeamLevel, name: unit.name, where: above(unit), purpose: undefined, later: undefined,
-            seats: c.seats.map(seat), canEdit: mayEdit(u, c),
-          }))
-          .sort((a, b) => a.name.localeCompare(b.name)),
-      ],
-      /** People in the social media seat of an area's own committee. */
-      incharges: inMyArea.flatMap(({ c, unit }) => {
-        const x = c.key === "area" ? c.seats.find((s) => s.name && /social media/i.test(s.title)) : undefined;
-        return x ? [{ level: unit.type, place: unit.name, name: x.name!, committeeId: c.id }] : [];
-      }),
-      /** Places already in the party chart, offered when a team is added. */
-      places: units.filter((x) => ["constituency", "mandal", "village"].includes(x.type) && inScope(u, x)).map((x) => ({ id: x.id, type: x.type, name: x.name, parentId: x.parentId, state: x.state, district: x.district })),
-      scope: { state: u.role === "founder" ? undefined : u.scopeState, district: u.role === "founder" ? undefined : u.scopeDistrict },
-      canAddMain: can.editChart(u),
-      canAddArea: can.editOrg(u),
+      ...wing,
+      lead: leadCommittee && lead ? { ...seatOut(lead), committeeId: leadCommittee.id } : null,
+      teams: [...teamsIn(u, committees, IT_TEAM, "main", "Department committee"), ...wing.teams],
     };
+  },
+
+  /** The Legal Wing with its seats: its committee and teams, the Zone Legal Heads, and one team for each area. */
+  "admin.legalwing": async () => {
+    const u = await requireAdmin();
+    if (!can.seeOrg(u)) redirect("/admin");
+    const { committees, units } = await readyChart(u);
+    const wing = wingMap(u, committees, units, LEGAL_WING, /legal/i);
+    const zones = committees.find((c) => !c.unitId && c.key === LEGAL_ZONES)?.id;
+    return { ...wing, lead: null, teams: wing.teams.map((t) => (t.id === zones ? { ...t, level: "zone" as TeamLevel } : t)) };
   },
 
   /** The NRI Wing: its own committee, its teams, and its regions with their countries. */

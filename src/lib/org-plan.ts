@@ -42,6 +42,8 @@ export const statusLabels: Record<CommitteeStatus, string> = {
 const wingSeats = ["President", "Vice-President", "General Secretary", "Member x2"];
 const deptSeats = ["Head", "Deputy head", "Member x2"];
 
+const LEGAL_PURPOSE = "Lawyers for party leaders and members, on party matters only: elections, court cases, notices, arrests over party work, and false news.";
+
 export const partyCommittees: CommitteeTemplate[] = [
   // General Body: its office-bearers and the committees that run each session
   {
@@ -147,7 +149,7 @@ export const partyCommittees: CommitteeTemplate[] = [
     purpose: "Checks every party post, speech and figure before it goes out, and answers false news about the party with proof.",
     seats: ["President", "Chief fact-checker", "Fact-checker x3"],
   },
-  { key: "wing-legal", kind: "wing", group: "Functional", name: "Legal Wing", status: "active", purpose: "Lawyers for registration, notices, court cases and free legal help for members.", seats: ["President", "Senior advocate", "Advocate x3"] },
+  { key: "wing-legal", kind: "wing", group: "Functional", name: "Legal Wing", status: "active", purpose: LEGAL_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Legal Fund in-charge"] },
   { key: "wing-grievance", kind: "wing", group: "Functional", name: "Public Grievance Wing", status: "active", lead: "Vice-President", purpose: "Runs the grievance portal and follows up on citizen complaints in the field.", seats: wingSeats },
   // Frontal wings: community
   { key: "wing-youth", kind: "wing", group: "Community", name: "Youth Wing", status: "active", lead: "Youth and Students Lead", purpose: "Ages 18 to 35; jobs and skills campaign.", seats: wingSeats },
@@ -177,14 +179,18 @@ export const SOCIAL_WING = "wing-social";
 export const IT_TEAM = "it-team";
 /** What a team gets from the body it is in. */
 export const teamOf = {
+  "wing-legal": { kind: "wing", group: "Functional", under: "wing-legal", lead: "Legal Wing President" },
   [IT_TEAM]: { kind: "department", group: undefined, under: IT_TEAM, lead: "Social Media and Technology Lead" },
   [SOCIAL_WING]: { kind: "wing", group: "Functional", under: SOCIAL_WING, lead: "Social Media Wing President" },
 } as const;
 export const NRI_WING = "wing-nri";
+export const LEGAL_WING = "wing-legal";
+export const LEGAL_ZONES = "legal-zones";
 /** The page with the teams of the IT Team, the Social Media Wing or the NRI Wing; undefined for every other committee. */
 export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
   c.under === NRI_WING || (!c.unitId && c.key === NRI_WING) ? { href: "/admin/nri-wing", name: "NRI Wing" }
   : c.under === IT_TEAM || (!c.unitId && c.key === IT_TEAM) ? { href: "/admin/it-team", name: "Social Media and Technology (IT) Team" }
+  : c.under === LEGAL_WING || c.key === LEGAL_WING ? { href: "/admin/legal-wing", name: "Legal Wing" }
   : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing", name: "Social Media Wing" }
   : undefined;
 const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
@@ -207,6 +213,27 @@ export const socialTeams: CommitteeTemplate[] = [
     ["Head", "Volunteers coordinator, Andhra Pradesh", "Volunteers coordinator, Telangana", "Volunteer trainer"], "Phase 2", SOCIAL_WING),
 ];
 partyCommittees.push(...socialTeams);
+
+/*
+ * The Legal Wing's teams (Founder's map, 26 Dec 2026), shown on the Legal Wing page, not in the Party Chart.
+ * The jobs from state to mandal are in src/lib/legal-map.ts.
+ */
+const legalTeam = (key: string, name: string, purpose: string, seats: string[]): CommitteeTemplate => ({
+  key, ...teamOf["wing-legal"], name, purpose, seats, status: "active", added: "2026-12-26",
+});
+export const legalTeams: CommitteeTemplate[] = [
+  legalTeam("legal-advisers", "Advisers' Panel", "Retired judges or senior lawyers who guide the President on big cases.", ["Adviser x5"]),
+  legalTeam("legal-election", "Election Law Team", "Checks every candidate's papers, and handles election complaints and cases.", ["Head", "Election Commission lawyer", "Nominations lawyer"]),
+  legalTeam("legal-court", "Court Cases Team", "The party's cases in the High Courts and the Supreme Court.", ["Head", "Supreme Court lawyer, Delhi", "High Court coordinator"]),
+  legalTeam("legal-papers", "Papers and Notices Team", "Party registration, agreements, replies to notices, and yearly accounts and election expense reports filed on time.", ["Head", "Registration lawyer", "Notices lawyer", "Accounts and filing lawyer"]),
+  legalTeam("legal-emergency", "Emergency Help Team", "Arrests, false cases and attacks on members over party work.", ["Head", "Arrest and bail lawyer", "Member safety lawyer"]),
+  legalTeam("legal-advice", "Advice and Training Team", "Advises leaders on speeches, permissions and rules, and trains the wing's lawyers.", ["Head", "Leaders' adviser", "Trainer"]),
+  legalTeam("legal-cyber", "Cyber and Defamation Team", "Acts on fake videos and false news about the party's leaders.", ["Head", "Cyber crime lawyer", "Defamation lawyer"]),
+  legalTeam(LEGAL_ZONES, "Zone Legal Heads", "Each guides about 7 districts and checks their work.", [
+    ...[1, 2, 3, 4].map((n) => `Zone Legal Head, Andhra Pradesh ${n}`), ...[1, 2, 3, 4, 5].map((n) => `Zone Legal Head, Telangana ${n}`),
+  ]),
+];
+partyCommittees.push(...legalTeams);
 
 /*
  * The NRI Wing's teams and regions (Founder's plan, 25 Dec 2026). Shown on the NRI Wing page, not in the Party Chart.

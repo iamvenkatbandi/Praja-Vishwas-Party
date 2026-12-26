@@ -35,7 +35,8 @@ export const countsFor = (duty: DutyKey, kind: AnyWorkKind) => always.includes(k
 /** Which duty a seat has: first by what its title says, then by the committee it is in. */
 export function dutyOf(title: string, c: { kind: CommitteeKind; key?: string; under?: string }, unitType?: UnitType): DutyKey {
   if (c.kind === "independent" || c.kind === "general") return "oversight";
-  if (c.under) return "voice"; // the teams inside the IT Team and the Social Media Wing
+  if (c.under === "wing-legal") return "help";
+  if (c.under) return "voice"; // the teams inside the IT Team, the Social Media Wing and the NRI Wing
   if (/spokesperson|presenter|media|\bIT\b|voice and camera/i.test(title)) return "voice";
   if (/treasurer/i.test(title)) return "office";
   if (/legal|grievance|advocate/i.test(title)) return "help";

@@ -2,19 +2,20 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown, Plus, Search } from "lucide-react";
 import Link from "@/components/Link";
 import type { ViewData } from "@server/views";
-import { addSocialTeam } from "@/actions";
+import { addWingTeam } from "@/actions";
 import { loadMandals, type Mandal } from "@/lib/mandals";
 import { states } from "@/lib/places";
 import { placeCount, teamSize, type SocialLevel } from "@/lib/social-map";
 import AppointForm from "./AppointForm";
 import { btn, cx, input, primary, secondary } from "./ui";
 
-export type WingData = ViewData<"admin.socialwing">;
+/** What the Social Media Wing's and the Legal Wing's pages get. */
+export type WingData = ViewData<"admin.socialwing"> | ViewData<"admin.legalwing">;
 type Team = WingData["teams"][number];
 type Seat = Team["seats"][number];
 
-/** Where teams are listed: a level of the map, or the wing itself. */
-type Place = Pick<SocialLevel, "name" | "places" | "jobs"> & { key: SocialLevel["key"] | "wing" };
+/** Where teams are listed: a level of the map, the wing itself, or the Legal Wing's zones. */
+type Place = Pick<SocialLevel, "name" | "places" | "jobs"> & { key: SocialLevel["key"] | "wing" | "zone" };
 
 /** Teams shown before "Show more". */
 const PAGE = 20;
@@ -102,7 +103,7 @@ function PlaceFields({ level: l, data }: { level: Place; data: WingData }) {
     mandal: names([...inDistrict.filter((p) => p.type === "mandal" && p.parentId === seat?.id).map((p) => p.name), ...mandals.map((m) => m.en)]),
     village: names([...inDistrict.filter((p) => mandalUnit && p.type === "village" && p.parentId === mandalUnit.id).map((p) => p.name), ...(onMap?.villages ?? []).map((v) => v.en), ...(onMap?.places ?? []).map((v) => v.en)]),
   };
-  const typed = (["constituency", "mandal", "village"] as const).slice(0, { constituency: 1, mandal: 2, village: 3, main: 0, wing: 0, state: 0, district: 0 }[l.key]);
+  const typed = (["constituency", "mandal", "village"] as const).slice(0, { constituency: 1, mandal: 2, village: 3, main: 0, wing: 0, zone: 0, state: 0, district: 0 }[l.key]);
   const set = { constituency: setConstituency, mandal: setMandal, village: undefined };
 
   return (
@@ -140,7 +141,7 @@ function AddTeam({ level: l, data, onDone, onClose }: { level: Place; data: Wing
     setBusy(true);
     setError("");
     try {
-      const r = await addSocialTeam(new FormData(e.currentTarget));
+      const r = await addWingTeam(new FormData(e.currentTarget));
       if (r?.id) onDone(r.id);
       if (r?.error) setError(r.error);
       else if (r?.id) onClose();
@@ -153,6 +154,7 @@ function AddTeam({ level: l, data, onDone, onClose }: { level: Place; data: Wing
 
   return (
     <form onSubmit={save} aria-label={`Add a ${l.name.toLowerCase()} team`} className="mb-3 grid gap-3 rounded-md border border-teal-600/30 bg-teal-50/40 p-4 sm:grid-cols-2">
+      <input type="hidden" name="wing" value={data.wing} />
       <input type="hidden" name="level" value={l.key} />
       {l.places ? (
         <PlaceFields level={l} data={data} />
@@ -184,7 +186,7 @@ export default function SocialTeams({ level: l, data }: { level: Place; data: Wi
   const main = !l.places; // party-wide: the Founder names these teams and their jobs
   const teams = data.teams.filter((t) => t.level === l.key);
   const incharges = data.incharges.filter((x) => x.level === l.key);
-  const canAdd = main ? data.canAddMain : data.canAddArea && !(l.key === "state" && data.scope.district);
+  const canAdd = l.key === "zone" ? false : main ? data.canAddMain : data.canAddArea && !(l.key === "state" && data.scope.district);
   const q = find.trim().toLowerCase();
   const match = teams.filter((t) => !q || `${t.name} ${t.where} ${t.seats.map((s) => s.name || "").join(" ")}`.toLowerCase().includes(q));
   // A team just added is shown even when it is far down the list.
@@ -227,7 +229,7 @@ export default function SocialTeams({ level: l, data }: { level: Place; data: Wi
       {match.length > shown && <button type="button" onClick={() => setShown(shown + PAGE * 5)} className={cx(btn, secondary, "mt-2")}>Show more</button>}
       {incharges.length > 0 && (
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-xs font-semibold text-muted">{incharges.length} social media {incharges.length === 1 ? "person" : "people"} on the {l.name.toLowerCase()} committees</summary>
+          <summary className="cursor-pointer text-xs font-semibold text-muted">{incharges.length} {data.wing === "wing-legal" ? "legal" : "social media"} {incharges.length === 1 ? "person" : "people"} on the {l.name.toLowerCase()} committees</summary>
           <ul className="mt-2 space-y-1 text-xs">
             {incharges.map((x) => (
               <li key={x.committeeId}><Link href={`/admin/organisation/committees/${x.committeeId}`} className="text-teal-700 hover:text-teal-900">{x.place}</Link>: <span className="font-semibold text-ink">{x.name}</span></li>
