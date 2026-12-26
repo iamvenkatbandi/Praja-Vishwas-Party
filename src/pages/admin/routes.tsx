@@ -24,6 +24,7 @@ import Organisation from "./Organisation";
 import OrgChart from "./OrgChart";
 import SocialWing from "./SocialWing";
 import FarmersWing from "./FarmersWing";
+import StudentsWing from "./StudentsWing";
 import ItWing from "./ItWing";
 import LegalWing from "./LegalWing";
 import ItTeam from "./ItTeam";
@@ -85,6 +86,6 @@ export function AdminNotFound() {
 /** The pages, by name, for the router in src/main.tsx. This whole module loads only when someone opens /admin. */
 export const pages = {
   Dashboard, Members, Member, Activity, Referrals, Verification, Audit, Messages, Team,
-  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, VolunteerApplications, VolunteerApplication, SkillsDirectory, SkillsProfilePage, Organisation, OrgChart, SocialWing, LegalWing, ItWing, FarmersWing, ItTeam, NriWing, NriCountry, Committee, News, WebsiteContent, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio, FactChecks, FactCheckEdit, ResearchDesk, ResearchEdit, Scripts, ScriptEdit, PresentationMaker, BirthdayWishes,
+  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, VolunteerApplications, VolunteerApplication, SkillsDirectory, SkillsProfilePage, Organisation, OrgChart, SocialWing, LegalWing, ItWing, FarmersWing, StudentsWing, ItTeam, NriWing, NriCountry, Committee, News, WebsiteContent, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio, FactChecks, FactCheckEdit, ResearchDesk, ResearchEdit, Scripts, ScriptEdit, PresentationMaker, BirthdayWishes,
   AdminNotFound,
 };

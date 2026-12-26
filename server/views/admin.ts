@@ -2,8 +2,9 @@ import { joinOrder } from "@/lib/join-boxes";
 import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee, type UnitType } from "../db";
-import { FARMERS_WING, FARMERS_ZONES, IT_TEAM, IT_WING, IT_ZONES, LEGAL_WING, LEGAL_ZONES, NRI_GULF, NRI_WING, ON_HOLD, nriCityKey, SOCIAL_WING, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
+import { FARMERS_WING, FARMERS_ZONES, IT_TEAM, IT_WING, IT_ZONES, LEGAL_WING, LEGAL_ZONES, NRI_GULF, NRI_WING, ON_HOLD, nriCityKey, SOCIAL_WING, STUDENTS_WING, STUDENTS_ZONES, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
 import { farmersSeatTitles } from "@/lib/farmers-map";
+import { studentsSeatTitles } from "@/lib/students-map";
 import { itSeatTitles } from "@/lib/it-map";
 import { legalSeatTitles, legalZones, zoneSeat } from "@/lib/legal-map";
 import { states as places } from "@/lib/places";
@@ -57,8 +58,8 @@ async function readyVolunteerApps() {
 const FOUNDER_SEAT = "pac-founder-seat";
 const MEDIA_SEATS = "media-seats-2026-12-24";
 const TEAM_SEATS = "team-seats-2026-12-24";
-/** Where a team on a wing's map is: the IT Team, the wing itself, a wing's zones, or an area. */
-type TeamLevel = UnitType | "main" | "wing" | "zone";
+/** Where a team on a wing's map is: the IT Team, the wing itself, a wing's zones, an area, or a college in it. */
+type TeamLevel = UnitType | "college" | "main" | "wing" | "zone";
 const MAIN_ACCOUNTS = "main-accounts-2026-12-25";
 const SPLIT_NRI = "split-professionals-nri-2026-12-25";
 const NRI_ABROAD = "nri-abroad-2026-12-25";
@@ -68,6 +69,7 @@ const LEGAL_MAP = "legal-map-2026-12-26";
 const LEGAL_ZONE_NAMES = "legal-zone-names-2026-12-26";
 const IT_MAP = "it-map-2026-12-26";
 const FARMERS_MAP = "farmers-map-2026-12-26";
+const STUDENTS_MAP = "students-map-2026-12-26";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -88,7 +90,7 @@ function committeeCard(c: Committee) {
 
 /** The committees and areas, after adding anything the plan has and the live chart does not have yet. */
 async function readyChart(u: AdminUser) {
-  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN, LEGAL_MAP, LEGAL_ZONE_NAMES, IT_MAP, FARMERS_MAP].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
+  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN, LEGAL_MAP, LEGAL_ZONE_NAMES, IT_MAP, FARMERS_MAP, STUDENTS_MAP].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
   if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
     all = await tx((db) => {
       if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -263,6 +265,12 @@ async function readyChart(u: AdminUser) {
         db.settings.chartFixes = [...(db.settings.chartFixes || []), FARMERS_MAP];
         audit(db, { actor: u.email, action: "committee.seed", target: "Farmers' Wing", detail: "Posts from the organisation map" });
       }
+      // Founder's map, 26 Dec 2026: the Students Wing gets its posts in the same way.
+      if (!(db.settings.chartFixes || []).includes(STUDENTS_MAP)) {
+        useMapPosts(STUDENTS_WING, studentsSeatTitles, ["President", "Vice-President", "General Secretary", "Member", "Spokesperson", "On-screen presenter"], "College and university campuses.");
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), STUDENTS_MAP];
+        audit(db, { actor: u.email, action: "committee.seed", target: "Students Wing", detail: "Posts from the organisation map" });
+      }
       db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
       return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
     });
@@ -298,7 +306,7 @@ function teamsIn(u: AdminUser, committees: Committee[], key: string, level: Team
 }
 
 /** What a wing's organisation map shows: its own teams, the team of each area this person may see, and who may add teams. `person` finds the wing's seat on an area's own committee. */
-function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: typeof SOCIAL_WING | typeof LEGAL_WING | typeof IT_WING | typeof FARMERS_WING, person: RegExp) {
+function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: typeof SOCIAL_WING | typeof LEGAL_WING | typeof IT_WING | typeof FARMERS_WING | typeof STUDENTS_WING, person: RegExp) {
   const byId = new Map(units.map((x) => [x.id, x]));
   /** A place's parents, nearest first: "Kanchikacherla, Nandigama, NTR". */
   const above = (x: OrgUnit) => {
@@ -315,9 +323,10 @@ function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: 
     teams: [
       ...teamsIn(u, committees, wing, "wing", "Wing committee"),
       ...inMyArea
-        .filter(({ c }) => c.key === wing)
+        // A college's team belongs to the constituency it is in.
+        .filter(({ c }) => c.key === wing || c.under === wing)
         .map(({ c, unit }) => ({
-          id: c.id, level: unit.type as TeamLevel, name: unit.name, where: above(unit), purpose: undefined, later: undefined,
+          id: c.id, level: (c.under ? "college" : unit.type) as TeamLevel, name: c.under ? c.name : unit.name, where: c.under ? `${unit.name}, ${above(unit)}` : above(unit), purpose: undefined, later: undefined,
           seats: c.seats.map(seatOut), canEdit: mayEdit(u, c),
         }))
         .sort((a, b) => a.name.localeCompare(b.name)),
@@ -336,7 +345,7 @@ function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: 
 }
 
 /** A wing's map with its zone heads listed at the zone level. */
-async function zonedWing(key: typeof LEGAL_WING | typeof IT_WING | typeof FARMERS_WING, zonesKey: string, person: RegExp) {
+async function zonedWing(key: typeof LEGAL_WING | typeof IT_WING | typeof FARMERS_WING | typeof STUDENTS_WING, zonesKey: string, person: RegExp) {
   const u = await requireAdmin();
   if (!can.seeOrg(u)) redirect("/admin");
   const { committees, units } = await readyChart(u);
@@ -792,6 +801,9 @@ export const adminViews = {
 
   /** The Farmers' Wing with its seats, like the Legal Wing. */
   "admin.farmerswing": async () => zonedWing(FARMERS_WING, FARMERS_ZONES, /farmers/i),
+
+  /** The Students Wing with its seats, like the Legal Wing, and its college teams. */
+  "admin.studentswing": async () => zonedWing(STUDENTS_WING, STUDENTS_ZONES, /students/i),
 
   /** The NRI Wing: its own committee, its teams, and its regions with their countries. */
   "admin.nriwing": async () => {

@@ -5,6 +5,7 @@
 import { cropSeat, farmersZoneSeat } from "./farmers-map";
 import { itZoneSeat } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
+import { courseSeat, courses, studentsZoneSeat, universitySeat } from "./students-map";
 import type { Committee, CommitteeSeat, LetterHead, OrgUnit, UnitType } from "./types";
 
 /** Committee names by their org-plan.ts key. */
@@ -64,6 +65,16 @@ export const committeeTe: Record<string, string> = {
   "wing-grievance": "ప్రజా సమస్యల విభాగం",
   "wing-youth": "యువజన విభాగం",
   "wing-students": "విద్యార్థి విభాగం",
+  "students-advisers": "విద్యార్థి విభాగం సలహాదారుల మండలి",
+  "students-fees": "ఫీజులు మరియు ఉపకార వేతనాల బృందం",
+  "students-hostels": "హాస్టళ్లు మరియు బస్సుల బృందం",
+  "students-exams": "పరీక్షలు మరియు ప్రవేశాల బృందం",
+  "students-careers": "ఉద్యోగ అవకాశాలు మరియు నైపుణ్యాల బృందం",
+  "students-safety": "భద్రత మరియు సంరక్షణ బృందం",
+  "students-talent": "క్రీడలు, కళలు మరియు చర్చల బృందం",
+  "students-training": "నాయకత్వ శిక్షణ బృందం",
+  "students-voters": "కొత్త ఓటర్ల బృందం",
+  "students-zones": "విద్యార్థి విభాగం జోన్ల అధిపతులు, విశ్వవిద్యాలయ సమన్వయకర్తలు మరియు కోర్సుల ప్రతినిధులు",
   "wing-women": "మహిళా విభాగం",
   "wing-farmers": "రైతు విభాగం",
   "farmers-advisers": "రైతు విభాగం సలహాదారుల మండలి",
@@ -301,6 +312,42 @@ const seatWords: Record<string, string> = {
   "Tenant farmer": "కౌలు రైతు",
   "Farm worker": "వ్యవసాయ కూలీ",
   "Young farmer": "యువ రైతు",
+  "College teams in-charge": "కళాశాల బృందాల ఇన్‌చార్జి",
+  "Women students in-charge": "విద్యార్థినుల ఇన్‌చార్జి",
+  "Former students in-charge": "పూర్వ విద్యార్థుల ఇన్‌చార్జి",
+  "Fee dues in-charge": "ఫీజు బకాయిల ఇన్‌చార్జి",
+  "Scholarships in-charge": "ఉపకార వేతనాల ఇన్‌చార్జి",
+  "Hostels in-charge": "హాస్టళ్ల ఇన్‌చార్జి",
+  "Buses in-charge": "బస్సుల ఇన్‌చార్జి",
+  "Exams in-charge": "పరీక్షల ఇన్‌చార్జి",
+  "Admissions in-charge": "ప్రవేశాల ఇన్‌చార్జి",
+  "Internships in-charge": "ఇంటర్న్‌షిప్‌ల ఇన్‌చార్జి",
+  "Coaching in-charge": "కోచింగ్ ఇన్‌చార్జి",
+  "Safety in-charge": "భద్రత ఇన్‌చార్జి",
+  "Sports in-charge": "క్రీడల ఇన్‌చార్జి",
+  "Arts and debates in-charge": "కళలు, చర్చల ఇన్‌చార్జి",
+  "Campus elections in-charge": "విద్యార్థి సంఘ ఎన్నికల ఇన్‌చార్జి",
+  "Voter forms in-charge": "ఓటరు దరఖాస్తుల ఇన్‌చార్జి",
+  "Voter awareness in-charge": "ఓటరు అవగాహన ఇన్‌చార్జి",
+  "State Students Head": "రాష్ట్ర విద్యార్థి విభాగం అధిపతి",
+  "Fees in-charge": "ఫీజుల ఇన్‌చార్జి",
+  "Hostels and buses in-charge": "హాస్టళ్లు, బస్సుల ఇన్‌చార్జి",
+  "Exams and careers in-charge": "పరీక్షలు, ఉద్యోగ అవకాశాల ఇన్‌చార్జి",
+  "Safety and care in-charge": "భద్రత, సంరక్షణ ఇన్‌చార్జి",
+  "Student helpline in-charge": "విద్యార్థి హెల్ప్‌లైన్ ఇన్‌చార్జి",
+  "New voters in-charge": "కొత్త ఓటర్ల ఇన్‌చార్జి",
+  "District Students Head": "జిల్లా విద్యార్థి విభాగం అధిపతి",
+  "Woman student": "విద్యార్థిని ప్రతినిధి",
+  "Talent and training in-charge": "ప్రతిభ, శిక్షణ ఇన్‌చార్జి",
+  "Students Coordinator": "విద్యార్థి సమన్వయకర్త",
+  "Fees and hostels in-charge": "ఫీజులు, హాస్టళ్ల ఇన్‌చార్జి",
+  "College Group Leader": "కళాశాలల సమూహ నాయకులు",
+  "College Student Leader": "కళాశాల విద్యార్థి నాయకులు",
+  "Hostel student": "హాస్టల్ విద్యార్థి ప్రతినిధి",
+  "Day student": "డే స్కాలర్ విద్యార్థి ప్రతినిధి",
+  "First-year guide": "మొదటి సంవత్సర విద్యార్థుల మార్గదర్శి",
+  "Mandal Students Coordinator": "మండల విద్యార్థి సమన్వయకర్త",
+  "Village Student Helper": "గ్రామ విద్యార్థి సహాయకులు",
   "Volunteer trainer": "వాలంటీర్ల శిక్షకులు",
 };
 
@@ -314,6 +361,12 @@ export function seatTe(title: string): string {
   if (farmZone) return `జోన్ రైతు విభాగం అధిపతి, ${farmZone.te}`;
   const cropZone = legalZones.find((z) => cropSeat(z.name) === title.trim());
   if (cropZone) return `ప్రధాన పంట రైతు, ${cropZone.te}`;
+  for (const z of legalZones) {
+    if (studentsZoneSeat(z.name) === title.trim()) return `జోన్ విద్యార్థి విభాగం అధిపతి, ${z.te}`;
+    if (universitySeat(z.name) === title.trim()) return `విశ్వవిద్యాలయ సమన్వయకర్త, ${z.te}`;
+    const course = courses.find((c) => courseSeat(c.name, z.name) === title.trim());
+    if (course) return `${course.te}, ${z.te}`;
+  }
   const city = title.trim().match(/^City Coordinator, (.+)$/);
   if (city) return `నగర సమన్వయకర్త, ${city[1]}`;
   const contact = title.trim().match(/^Country Contact, (.+)$/);
@@ -338,7 +391,7 @@ const kindWords: Record<string, [string, string]> = {
 
 /** The heading lines of a wing, department or committee's own letterhead: its name, then what it is. */
 export function unitHead(c: Committee, unit?: OrgUnit): LetterHead {
-  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
+  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
   return { kind: "unit", committeeId: c.id, en: [c.name, en], te: [committeeNameTe(c, unit), te] };
 }
 

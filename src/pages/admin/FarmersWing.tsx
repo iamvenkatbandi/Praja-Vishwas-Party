@@ -32,7 +32,7 @@ export default function FarmersWing() {
         data={data} main={<>The wing committee, the Advisers&rsquo; Panel and eight teams. The President is a working farmer.</>}
         mainPeople={plan.main} zonePeople={plan.zone} levels={farmersLevels} zoneHead="Zone Farmers Head" zoneSeat={farmersZoneSeat}
         zoneNote="Each zone also has 3 Lead Crop Farmers, one expert farmer for each of its main crops. The Zone Farmers Head picks the crops with local farmers."
-        aboveVillage={
+        above={{ village:
           <Level name="Village group" role="Keeps every village active" count="About 5 villages in each" tone="gold">
             <div className="p-4 text-sm text-ink">
               <h3 className="font-semibold">Group Leader</h3>
@@ -40,7 +40,7 @@ export default function FarmersWing() {
               <p className="mt-3 text-xs">To record a Group Leader, open the mandal&rsquo;s team and add a seat for each group.</p>
             </div>
           </Level>
-        }
+        }}
       />
 
       <p className="mt-4 text-sm text-muted">
