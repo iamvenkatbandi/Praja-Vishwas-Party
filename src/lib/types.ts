@@ -141,12 +141,15 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: "founder" | "state_coordinator" | "district_coordinator" | "verification_officer" | "recruitment_panel" | "fact_checker" | "researcher" | "script_writer" | "legal_head" | "lawyer" | "legal_helpline" | "legal_fund";
+  role: "founder" | "state_coordinator" | "district_coordinator" | "verification_officer" | "recruitment_panel" | "fact_checker" | "researcher" | "script_writer" | "legal_head" | "lawyer" | "legal_helpline" | "legal_fund"
+    | "main_social_lead" | "main_social_team" | "social_lead" | "social_team" | "social_district" | "social_place";
   scopeState?: string;
   /** Legal heads only: a zone of the Legal Wing (its name in src/lib/legal-map.ts). */
   scopeZone?: string;
   scopeDistrict?: string;
-  /** The number to call this person on, shown to the Legal Wing. */
+  /** Social media constituency leads only: the constituency whose accounts they run. */
+  scopeConstituency?: string;
+  /** The number to call this person on, shown to their own wing. */
   mobile?: string;
   passwordHash: string;
   active: boolean;

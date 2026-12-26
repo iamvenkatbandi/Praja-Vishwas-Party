@@ -18,6 +18,7 @@ import * as verification from "./verification";
 import * as photos from "./photos";
 import * as legal from "./legal";
 import * as legalElections from "./legal-elections";
+import * as social from "./social";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
 export const actions = {
@@ -91,6 +92,7 @@ export const actions = {
   deleteSlide: presentations.deleteSlide,
   ...legal,
   ...legalElections,
+  ...social,
 };
 
 export type Actions = typeof actions;

@@ -34,7 +34,7 @@ export default function ItWing() {
       />
 
       <p className="mt-4 text-sm text-muted">
-        The website, the member database and the main party&rsquo;s accounts belong to the <Link href="/admin/it-team" className="font-semibold text-teal-700 hover:text-teal-900">IT Team</Link>. Posts and videos from state to village are made by the <Link href="/admin/social-media-wing" className="font-semibold text-teal-700 hover:text-teal-900">Social Media Wing</Link>.
+        The website, the member database and the main party&rsquo;s accounts belong to the <Link href="/admin/it-team" className="font-semibold text-teal-700 hover:text-teal-900">IT Team</Link>. Posts and videos from state to village are made by the <Link href="/admin/social-media-wing/map" className="font-semibold text-teal-700 hover:text-teal-900">Social Media Wing</Link>.
       </p>
       <WingPanels panels={itPanels} note="The people numbers are the plan. The 6-hour and 72-hour limits follow the CERT-In and data protection rules: ask a lawyer how they apply to the party. The other times are the wing&rsquo;s own targets." />
     </div>

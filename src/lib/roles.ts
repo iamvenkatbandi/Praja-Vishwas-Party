@@ -4,7 +4,7 @@ import type { AdminUser } from "./types";
 export type Role = AdminUser["role"];
 
 /** The parts of a staff account the browser may see. */
-export type Me = Pick<AdminUser, "id" | "name" | "email" | "role" | "scopeState" | "scopeDistrict" | "scopeZone">;
+export type Me = Pick<AdminUser, "id" | "name" | "email" | "role" | "scopeState" | "scopeDistrict" | "scopeZone" | "scopeConstituency">;
 type U = Pick<AdminUser, "role">;
 
 export const roleLabels: Record<Role, string> = {
@@ -20,12 +20,22 @@ export const roleLabels: Record<Role, string> = {
   lawyer: "Lawyer",
   legal_helpline: "Legal helpline",
   legal_fund: "Legal Fund in-charge",
+  main_social_lead: "IT Team lead (main posts)",
+  main_social_team: "IT Team member (main posts)",
+  social_lead: "Social media lead",
+  social_team: "Social media team member",
+  social_district: "Social media district coordinator",
+  social_place: "Social media constituency lead",
 };
 
 /** The Legal Wing's own logins. */
 const legalRoles: Role[] = ["legal_head", "lawyer", "legal_helpline"];
+/** The logins of the Social Media Wing, and of the IT Team for the main party's posts. */
+export const socialRoles: Role[] = ["main_social_lead", "main_social_team", "social_lead", "social_team", "social_district", "social_place"];
+/** The page that opens after signing in. */
+export const homeOf = (role: Role) => (socialRoles.includes(role) ? "/admin/social-media-wing" : "/admin");
 /** Roles for one kind of desk work. They never see members, the party chart or complaints. */
-const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles, "legal_fund"];
+const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles, "legal_fund", ...socialRoles];
 const leaders: Role[] = ["founder", "state_coordinator"];
 
 export const can = {
@@ -79,6 +89,8 @@ export const can = {
   legalCosts: (u: U) => ["founder", "legal_head", "legal_fund"].includes(u.role),
   /** See only how many cases there are in their area: no names and no details. */
   legalNumbers: (u: U) => ["state_coordinator", "district_coordinator"].includes(u.role),
+  /** Open the Social Media Wing's work page. Which posts and places a person sees there is decided in src/lib/social.ts. */
+  social: (u: U) => u.role === "founder" || socialRoles.includes(u.role),
   teamRoom: () => true,
   /** Membership card preview and download: anyone who can see members. */
   memberCards: (u: U) => !deskOnly.includes(u.role),

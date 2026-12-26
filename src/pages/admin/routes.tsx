@@ -23,6 +23,9 @@ import { SkillsDirectory, SkillsProfilePage } from "./Skills";
 import Organisation from "./Organisation";
 import OrgChart from "./OrgChart";
 import SocialWing from "./SocialWing";
+import { SocialToday, SocialCalendar, SocialPosts } from "./SocialDesk";
+import { SocialNewPost, SocialPostPage } from "./SocialPost";
+import { SocialAccounts } from "./SocialAccounts";
 import FarmersWing from "./FarmersWing";
 import StudentsWing from "./StudentsWing";
 import YouthWing from "./YouthWing";
@@ -91,6 +94,6 @@ export function AdminNotFound() {
 /** The pages, by name, for the router in src/main.tsx. This whole module loads only when someone opens /admin. */
 export const pages = {
   Dashboard, Members, Member, Activity, Referrals, Verification, Audit, Messages, Team,
-  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, VolunteerApplications, VolunteerApplication, SkillsDirectory, SkillsProfilePage, Organisation, OrgChart, SocialWing, LegalWing, LegalToday, LegalCalls, LegalNewCall, LegalCases, LegalCasePage, LegalElections, LegalCandidatePage, LegalFilings, LegalCosts, LegalPapers, LegalPaperPage, LegalLawyers, LegalReport, ItWing, FarmersWing, StudentsWing, YouthWing, ItTeam, NriWing, NriCountry, Committee, News, WebsiteContent, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio, FactChecks, FactCheckEdit, ResearchDesk, ResearchEdit, Scripts, ScriptEdit, PresentationMaker, BirthdayWishes,
+  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, VolunteerApplications, VolunteerApplication, SkillsDirectory, SkillsProfilePage, Organisation, OrgChart, SocialWing, SocialToday, SocialCalendar, SocialPosts, SocialNewPost, SocialPostPage, SocialAccounts, LegalWing, LegalToday, LegalCalls, LegalNewCall, LegalCases, LegalCasePage, LegalElections, LegalCandidatePage, LegalFilings, LegalCosts, LegalPapers, LegalPaperPage, LegalLawyers, LegalReport, ItWing, FarmersWing, StudentsWing, YouthWing, ItTeam, NriWing, NriCountry, Committee, News, WebsiteContent, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio, FactChecks, FactCheckEdit, ResearchDesk, ResearchEdit, Scripts, ScriptEdit, PresentationMaker, BirthdayWishes,
   AdminNotFound,
 };

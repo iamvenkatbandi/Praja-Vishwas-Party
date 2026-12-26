@@ -99,7 +99,7 @@ export const activityViews = {
           ...base,
           staff: db.admins.filter((a) => a.active).map((a) => {
             const m = a.memberId ? db.members.find((x) => x.id === a.memberId) : undefined;
-            return { id: a.id, name: a.name, role: roleLabels[a.role], area: a.scopeDistrict || a.scopeZone || a.scopeState || "All", member: m && { id: m.id, memberNo: m.memberNo }, ...deskWork(db, a.email) };
+            return { id: a.id, name: a.name, role: roleLabels[a.role], area: a.scopeConstituency || a.scopeDistrict || a.scopeZone || a.scopeState || "All", member: m && { id: m.id, memberNo: m.memberNo }, ...deskWork(db, a.email) };
           }).sort((a, b) => b.days - a.days),
         };
 

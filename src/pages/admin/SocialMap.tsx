@@ -24,7 +24,7 @@ const marks: Record<Platform, { colour: string; mark: ReactNode }> = {
   x: { colour: "#111", mark: <path d="M6 6l12 12M18 6L6 18" stroke="#fff" strokeWidth="2.4" /> },
 };
 
-function PlatformMark({ p, className = "size-8" }: { p: Platform; className?: string }) {
+export function PlatformMark({ p, className = "size-8" }: { p: Platform; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={cx("shrink-0", className)}>
       <rect width="24" height="24" rx="6" fill={marks[p].colour} />

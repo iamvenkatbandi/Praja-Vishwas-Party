@@ -19,6 +19,8 @@ import { currentProfiles, profileOfMember } from "../skills";
 import { byCode, broughtInBy } from "../referrals";
 import { waitingFor } from "../activity";
 import { legalWaiting } from "../legal";
+import { placeKey, tidyName } from "@/lib/social";
+import { listPlaces, socialOn, socialWaiting } from "../social";
 import { reviewer } from "../verification";
 import { hasPhoto, photosOn } from "../photos";
 import { needsTelling } from "@/lib/verification";
@@ -30,7 +32,7 @@ import type { Me } from "@/lib/roles";
  * own area, masks contact details where the role says so, and returns only what the page shows.
  */
 
-const me = (u: AdminUser): Me => ({ id: u.id, name: u.name, email: u.email, role: u.role, scopeState: u.scopeState, scopeDistrict: u.scopeDistrict, scopeZone: u.scopeZone });
+const me = (u: AdminUser): Me => ({ id: u.id, name: u.name, email: u.email, role: u.role, scopeState: u.scopeState, scopeDistrict: u.scopeDistrict, scopeZone: u.scopeZone, scopeConstituency: u.scopeConstituency });
 const str = (q: URLSearchParams, k: string) => q.get(k) || "";
 
 /** Volunteer tasks, without the phone number for roles that may not see it. */
@@ -395,7 +397,8 @@ export const adminViews = {
     }));
     const chatUnread = await unreadTotal(u).catch(() => 0);
     const legal = await legalWaiting(u).catch(() => 0);
-    return { me: me(u), roleLabel: roleLabels[u.role], counts: { ...counts, legal }, chatUnread };
+    const social = await socialWaiting(u).catch(() => 0);
+    return { me: me(u), roleLabel: roleLabels[u.role], counts: { ...counts, legal, social }, chatUnread };
   },
 
   "admin.dashboard": async () => {
@@ -574,8 +577,16 @@ export const adminViews = {
 
   "admin.team": async () => {
     await requireAdmin(["founder"]);
-    const admins = await read((db) => db.admins);
-    return { admins: admins.map(({ passwordHash: _, ...a }) => a) };
+    const places = (await socialOn().then((on) => (on ? listPlaces() : [])).catch(() => [])).filter((x) => x.constituency);
+    return read((db) => {
+      // Constituencies the party already knows, so that the same one is not written in two ways.
+      const names = new Map(places.map((x) => [x.id, { district: x.district!, name: x.constituency! }]));
+      for (const c of db.units) {
+        const key = c.type === "constituency" && c.district ? placeKey(c.state, c.district, c.name) : "";
+        if (key && !names.has(key)) names.set(key, { district: c.district!, name: tidyName(c.name) });
+      }
+      return { admins: db.admins.map(({ passwordHash: _, ...a }) => a), constituencies: [...names.values()] };
+    });
   },
 
   "admin.grievances": async () => {

@@ -7,11 +7,24 @@ import { legalZones } from "@/lib/legal-map";
 
 const cls = `w-full ${input}`;
 
-export default function TeamForm() {
+const socialHelp: Record<string, string> = {
+  main_social_lead: "Plans, approves and stops the main party's posts, and sends them down to the states and constituencies.",
+  main_social_team: "Makes the main party's posts and sends them for approval.",
+  social_lead: "Plans, approves and stops the posts of the state below, and keeps the list of accounts.",
+  social_team: "Makes the posts of the state below and sends them for approval.",
+  social_district: "Sees every constituency of the district, who has posted and who has not, and can help them.",
+  social_place: "Gets each approved post on the phone, adds a line about their own place, posts it and pastes the link.",
+};
+
+export default function TeamForm({ constituencies }: { constituencies: { district: string; name: string }[] }) {
   const [state, action, pending] = useActionState(addTeamMember, null);
   const [st, setSt] = useState("");
   const [role, setRole] = useState("");
   const legal = ["legal_head", "lawyer", "legal_helpline", "legal_fund"].includes(role);
+  const [district, setDistrict] = useState("");
+  const social = socialHelp[role];
+  const mainPosts = role === "main_social_lead" || role === "main_social_team";
+  const needDistrict = role === "social_district" || role === "social_place";
   return (
     <form action={action} className="space-y-3">
       {state?.error && <p className="rounded-md bg-red-50 text-red-800 px-3 py-2 text-sm">{state.error}</p>}
@@ -31,6 +44,12 @@ export default function TeamForm() {
         <option value="lawyer">Lawyer</option>
         <option value="legal_helpline">Legal helpline</option>
         <option value="legal_fund">Legal Fund in-charge</option>
+        <option value="social_lead">Social media lead (state)</option>
+        <option value="social_team">Social media team member (state)</option>
+        <option value="social_district">Social media district coordinator</option>
+        <option value="social_place">Social media constituency lead</option>
+        <option value="main_social_lead">IT Team lead (main posts)</option>
+        <option value="main_social_team">IT Team member (main posts)</option>
       </select>
       {legal && (
         <>
@@ -40,16 +59,22 @@ export default function TeamForm() {
           <input name="mobile" type="tel" placeholder="Mobile, so the wing can call them" className={cls} />
         </>
       )}
-      {role !== "legal_fund" && (
+      {social && (
+        <>
+          <p className="text-[13px] text-muted">{social}</p>
+          <input name="mobile" type="tel" placeholder="Mobile, so the wing can call them" className={cls} />
+        </>
+      )}
+      {role !== "legal_fund" && !mainPosts && (
         <div className="grid grid-cols-2 gap-2">
-          <select name="scopeState" value={st} onChange={(e) => setSt(e.target.value)} className={cls}>
-            <option value="">All states</option>
+          <select name="scopeState" value={st} onChange={(e) => { setSt(e.target.value); setDistrict(""); }} required={needDistrict} aria-label="State" className={cls}>
+            <option value="">{needDistrict ? "State" : "All states"}</option>
             {stateCodes.filter((c) => c !== "OTHER").map((c) => <option key={c} value={c}>{states[c].en}</option>)}
           </select>
-          <select name="scopeDistrict" className={cls} disabled={!st} defaultValue="">
-            <option value="">All districts</option>
+          {role !== "social_lead" && role !== "social_team" && <select name="scopeDistrict" className={cls} disabled={!st} value={district} onChange={(e) => setDistrict(e.target.value)} required={needDistrict} aria-label="District">
+            <option value="">{needDistrict ? "District" : "All districts"}</option>
             {st && states[st as "AP" | "TG"].districts.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
+          </select>}
         </div>
       )}
       {role === "legal_head" && st && (
@@ -57,6 +82,12 @@ export default function TeamForm() {
           <option value="">No zone (all of the state, or the district above)</option>
           {legalZones.filter((z) => z.state === st).map((z) => <option key={z.name} value={z.name}>Zone: {z.name}</option>)}
         </select>
+      )}
+      {role === "social_place" && (
+        <>
+          <input name="scopeConstituency" required maxLength={60} list="constituency-names" placeholder="Constituency" className={cls} />
+          <datalist id="constituency-names">{constituencies.filter((c) => c.district === district).map((c) => <option key={c.name} value={c.name} />)}</datalist>
+        </>
       )}
       <input name="password" type="password" required minLength={12} placeholder="Temporary password (12+ characters)" className={cls} autoComplete="new-password" />
       <button disabled={pending} className="rounded-md bg-teal-700 text-white px-4 py-2.5 text-sm font-semibold">Add to team</button>
