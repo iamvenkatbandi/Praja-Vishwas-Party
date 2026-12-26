@@ -6,6 +6,7 @@ import { cropSeat, farmersZoneSeat } from "./farmers-map";
 import { itZoneSeat } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
 import { courseSeat, courses, studentsZoneSeat, universitySeat } from "./students-map";
+import { youthZoneJobs, youthZoneSeat } from "./youth-map";
 import type { Committee, CommitteeSeat, LetterHead, OrgUnit, UnitType } from "./types";
 
 /** Committee names by their org-plan.ts key. */
@@ -64,6 +65,17 @@ export const committeeTe: Record<string, string> = {
   "wing-legal": "న్యాయ విభాగం",
   "wing-grievance": "ప్రజా సమస్యల విభాగం",
   "wing-youth": "యువజన విభాగం",
+  "youth-advisers": "యువజన విభాగం సలహాదారుల మండలి",
+  "youth-jobs": "ఉద్యోగాల బృందం",
+  "youth-skills": "నైపుణ్యాలు మరియు ఉద్యోగ పరీక్షల బృందం",
+  "youth-business": "సొంత వ్యాపార బృందం",
+  "youth-workers": "గిగ్ మరియు ప్రైవేటు ఉద్యోగుల బృందం",
+  "youth-safe-jobs": "సురక్షిత ఉద్యోగాల బృందం",
+  "youth-sports": "క్రీడలు మరియు మాదకద్రవ్యాల నివారణ బృందం",
+  "youth-service": "సేవ మరియు అత్యవసర సహాయ బృందం",
+  "youth-leadership": "నాయకత్వ మరియు బూత్ బృందం",
+  "youth-elections": "స్థానిక ఎన్నికల బృందం",
+  "youth-zones": "యువజన విభాగం జోన్ల అధిపతులు, కంపెనీల సమన్వయకర్తలు, శిక్షకులు మరియు మహిళా నాయకురాళ్లు",
   "wing-students": "విద్యార్థి విభాగం",
   "students-advisers": "విద్యార్థి విభాగం సలహాదారుల మండలి",
   "students-fees": "ఫీజులు మరియు ఉపకార వేతనాల బృందం",
@@ -348,6 +360,52 @@ const seatWords: Record<string, string> = {
   "First-year guide": "మొదటి సంవత్సర విద్యార్థుల మార్గదర్శి",
   "Mandal Students Coordinator": "మండల విద్యార్థి సమన్వయకర్త",
   "Village Student Helper": "గ్రామ విద్యార్థి సహాయకులు",
+  "Town teams in-charge": "పట్టణ బృందాల ఇన్‌చార్జి",
+  "Women youth in-charge": "యువతుల ఇన్‌చార్జి",
+  "Students link in-charge": "విద్యార్థుల అనుసంధాన ఇన్‌చార్జి",
+  "Job news in-charge": "ఉద్యోగ సమాచార ఇన్‌చార్జి",
+  "Job fairs in-charge": "ఉద్యోగ మేళాల ఇన్‌చార్జి",
+  "Skills in-charge": "నైపుణ్యాల ఇన్‌చార్జి",
+  "Exam coaching in-charge": "పరీక్షల కోచింగ్ ఇన్‌చార్జి",
+  "Loans in-charge": "రుణాల ఇన్‌చార్జి",
+  "Business guide": "వ్యాపార మార్గదర్శి",
+  "Gig workers in-charge": "గిగ్ వర్కర్ల ఇన్‌చార్జి",
+  "Private staff in-charge": "ప్రైవేటు ఉద్యోగుల ఇన్‌చార్జి",
+  "Fake jobs in-charge": "నకిలీ ఉద్యోగాల నివారణ ఇన్‌చార్జి",
+  "Jobs abroad in-charge": "విదేశీ ఉద్యోగాల ఇన్‌చార్జి",
+  "No drugs in-charge": "మాదకద్రవ్యాల నివారణ ఇన్‌చార్జి",
+  "Blood donors in-charge": "రక్తదాతల ఇన్‌చార్జి",
+  "Booth youth in-charge": "బూత్ యువత ఇన్‌చార్జి",
+  "Candidates in-charge": "అభ్యర్థుల ఇన్‌చార్జి",
+  "Local issues in-charge": "స్థానిక సమస్యల ఇన్‌చార్జి",
+  "State Youth Head": "రాష్ట్ర యువజన విభాగం అధిపతి",
+  "Jobs and skills in-charge": "ఉద్యోగాలు, నైపుణ్యాల ఇన్‌చార్జి",
+  "Own business in-charge": "సొంత వ్యాపారాల ఇన్‌చార్జి",
+  "Gig and private staff in-charge": "గిగ్, ప్రైవేటు ఉద్యోగుల ఇన్‌చార్జి",
+  "Safe jobs in-charge": "సురక్షిత ఉద్యోగాల ఇన్‌చార్జి",
+  "Sports and no drugs in-charge": "క్రీడలు, మాదకద్రవ్యాల నివారణ ఇన్‌చార్జి",
+  "Service in-charge": "సేవా కార్యక్రమాల ఇన్‌చార్జి",
+  "Youth helpline in-charge": "యువత హెల్ప్‌లైన్ ఇన్‌చార్జి",
+  "Local elections in-charge": "స్థానిక ఎన్నికల ఇన్‌చార్జి",
+  "District Youth Head": "జిల్లా యువజన విభాగం అధిపతి",
+  "Workers and safe jobs in-charge": "కార్మికులు, సురక్షిత ఉద్యోగాల ఇన్‌చార్జి",
+  "Woman youth leader": "యువ మహిళా నాయకురాలు",
+  "Teams and training in-charge": "బృందాలు, శిక్షణ ఇన్‌చార్జి",
+  "Youth Coordinator": "యువజన సమన్వయకర్త",
+  "Jobs and loans in-charge": "ఉద్యోగాలు, రుణాల ఇన్‌చార్జి",
+  "Sports and service in-charge": "క్రీడలు, సేవల ఇన్‌చార్జి",
+  "Town youth in-charge": "పట్టణ యువత ఇన్‌చార్జి",
+  "Mandal Youth Coordinator": "మండల యువజన సమన్వయకర్త",
+  "Village Group Leader": "గ్రామాల సమూహ నాయకులు",
+  "Village Youth Leader": "గ్రామ యువజన నాయకులు",
+  "Young woman": "యువతి ప్రతినిధి",
+  "Jobs helper": "ఉద్యోగ సమాచార సహాయకులు",
+  "Sports helper": "క్రీడల సహాయకులు",
+  "Service helper": "సేవా సహాయకులు",
+  "Ward Group Leader": "వార్డుల సమూహ నాయకులు",
+  "Ward Youth Leader": "వార్డు యువజన నాయకులు",
+  "Gig worker": "గిగ్ వర్కర్ ప్రతినిధి",
+  "Booth youth volunteer": "బూత్ యువ వాలంటీర్",
   "Volunteer trainer": "వాలంటీర్ల శిక్షకులు",
 };
 
@@ -366,6 +424,8 @@ export function seatTe(title: string): string {
     if (universitySeat(z.name) === title.trim()) return `విశ్వవిద్యాలయ సమన్వయకర్త, ${z.te}`;
     const course = courses.find((c) => courseSeat(c.name, z.name) === title.trim());
     if (course) return `${course.te}, ${z.te}`;
+    const youth = youthZoneJobs.find((j) => youthZoneSeat(z.name, j.title) === title.trim());
+    if (youth) return `${youth.te}, ${z.te}`;
   }
   const city = title.trim().match(/^City Coordinator, (.+)$/);
   if (city) return `నగర సమన్వయకర్త, ${city[1]}`;
@@ -391,7 +451,7 @@ const kindWords: Record<string, [string, string]> = {
 
 /** The heading lines of a wing, department or committee's own letterhead: its name, then what it is. */
 export function unitHead(c: Committee, unit?: OrgUnit): LetterHead {
-  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
+  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-youth" ? ["Youth Wing", committeeTe["wing-youth"]] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
   return { kind: "unit", committeeId: c.id, en: [c.name, en], te: [committeeNameTe(c, unit), te] };
 }
 
