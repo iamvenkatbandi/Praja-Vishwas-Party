@@ -17,9 +17,10 @@ export const duties = {
   organiser: { name: "Organisers", who: "Presidents, vice-presidents, secretaries, coordinators and in-charges", kinds: ["organised", "meeting", "door", "outreach", "help", "booth", "training"], days: 8 },
   field: { name: "Booth and village workers", who: "Booth, village and mandal committee members", kinds: ["door", "booth", "meeting", "help", "outreach", "organised"], days: 4 },
   wing: { name: "Community wings", who: "Youth, students, women, farmers and the other community wings", kinds: ["organised", "meeting", "door", "outreach", "help", "social", "training"], days: 4 },
-  voice: { name: "Media and social media", who: "Spokespersons, presenters, media, social media and IT posts", kinds: ["media", "social", "training", "meeting", "research"], days: 6 },
+  voice: { name: "Media and social media", who: "Spokespersons, presenters, media, social media and IT Team posts", kinds: ["media", "social", "training", "meeting", "research"], days: 6 },
   events: { name: "Programmes and leader outreach", who: "Programmes and Events Team, Leaders Outreach Team and their in-charges", kinds: ["organised", "outreach", "meeting", "office"], days: 4 },
   help: { name: "Legal and grievance", who: "Legal Wing and Public Grievance Wing", kinds: ["help", "office", "meeting", "media"], days: 4 },
+  it: { name: "IT Wing", who: "IT Wing teams, from the main wing to the village helpers", kinds: ["help", "office", "training", "booth", "meeting", "organised"], days: 4 },
   knowledge: { name: "Research, training and fact check", who: "Research Team, Training Team and Fact Check Wing", kinds: ["research", "training", "media", "meeting", "office"], days: 4 },
   office: { name: "Finance and office", who: "Treasurers, Finance, Central Office and Election Management", kinds: ["office", "meeting", "booth", "training"], days: 4 },
   oversight: { name: "Independent and General Body committees", who: "Ethics, elections, audit, screening and session committees", kinds: ["office", "meeting", "research", "training"], days: 1 },
@@ -36,6 +37,7 @@ export const countsFor = (duty: DutyKey, kind: AnyWorkKind) => always.includes(k
 export function dutyOf(title: string, c: { kind: CommitteeKind; key?: string; under?: string }, unitType?: UnitType): DutyKey {
   if (c.kind === "independent" || c.kind === "general") return "oversight";
   if (c.under === "wing-legal") return "help";
+  if ((c.under === "wing-it" || c.key === "wing-it") && !/spokesperson/i.test(title)) return "it";
   if (c.under) return "voice"; // the teams inside the IT Team, the Social Media Wing and the NRI Wing
   if (/spokesperson|presenter|media|\bIT\b|voice and camera/i.test(title)) return "voice";
   if (/treasurer/i.test(title)) return "office";
@@ -44,7 +46,7 @@ export function dutyOf(title: string, c: { kind: CommitteeKind; key?: string; un
   if (/programmes|outreach/i.test(title)) return "events";
   if (/youth|women|farmers|students/i.test(title)) return "wing";
   switch (c.key) {
-    case "wing-media": case "wing-social": case "wing-it": case "it-team": return "voice";
+    case "wing-media": case "wing-social": case "it-team": return "voice";
     case "wing-legal": case "wing-grievance": return "help";
     case "research": case "training": case "wing-fact-check": return "knowledge";
     case "programmes": case "leaders-outreach": return "events";

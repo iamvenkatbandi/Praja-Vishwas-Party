@@ -2,6 +2,7 @@
  * Telugu names for Party chart committees and seats, for Telugu letters and letterheads.
  * Drafted by Claude: a native Telugu speaker should check them. A name not listed stays in English.
  */
+import { itZoneSeat } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
 import type { Committee, CommitteeSeat, LetterHead, OrgUnit, UnitType } from "./types";
 
@@ -49,6 +50,15 @@ export const committeeTe: Record<string, string> = {
   "social-listening": "ప్రజాభిప్రాయ పరిశీలన మరియు నివేదికల బృందం",
   "social-network": "జిల్లా వాలంటీర్ల బృందం",
   "wing-it": "ఐటీ విభాగం",
+  "it-advisers": "ఐటీ విభాగం సలహాదారుల మండలి",
+  "it-apps": "యాప్‌లు మరియు వెబ్‌సైట్ బృందం",
+  "it-data": "సభ్యుల డేటా బృందం",
+  "it-cyber": "సైబర్ భద్రత బృందం",
+  "it-helpdesk": "హెల్ప్ డెస్క్ బృందం",
+  "it-training": "డిజిటల్ శిక్షణ బృందం",
+  "it-election": "ఎన్నికల సాంకేతిక బృందం",
+  "it-reports": "నివేదికలు మరియు ఏఐ బృందం",
+  "it-zones": "ఐటీ విభాగం జోన్ల అధిపతులు",
   "wing-legal": "న్యాయ విభాగం",
   "wing-grievance": "ప్రజా సమస్యల విభాగం",
   "wing-youth": "యువజన విభాగం",
@@ -216,6 +226,33 @@ const seatWords: Record<string, string> = {
   "Reports analyst": "నివేదికల విశ్లేషకులు",
   "Volunteers coordinator, Andhra Pradesh": "వాలంటీర్ల సమన్వయకర్త, ఆంధ్రప్రదేశ్",
   "Volunteers coordinator, Telangana": "వాలంటీర్ల సమన్వయకర్త, తెలంగాణ",
+  "Volunteers in-charge": "వాలంటీర్ల ఇన్‌చార్జి",
+  "Keys in-charge": "పాస్‌వర్డ్‌ల భద్రత ఇన్‌చార్జి",
+  "App developer": "యాప్ డెవలపర్",
+  "Tester": "పరీక్షకులు (టెస్టర్)",
+  "Data checker": "డేటా పరిశీలకులు",
+  "Privacy in-charge": "గోప్యత ఇన్‌చార్జి",
+  "Account safety expert": "ఖాతాల భద్రత నిపుణులు",
+  "Quick response expert": "తక్షణ స్పందన నిపుణులు",
+  "Help desk manager": "హెల్ప్ డెస్క్ నిర్వాహకులు",
+  "Telugu guides writer": "తెలుగు మార్గదర్శినుల రచయిత",
+  "Lesson maker": "పాఠాల రూపకర్త",
+  "Booth data in-charge": "బూత్ డేటా ఇన్‌చార్జి",
+  "Polling day in-charge": "పోలింగ్ రోజు ఇన్‌చార్జి",
+  "Reports maker": "నివేదికల రూపకర్త",
+  "AI expert": "ఏఐ నిపుణులు",
+  "State IT Head": "రాష్ట్ర ఐటీ విభాగం అధిపతి",
+  "Data in-charge": "డేటా ఇన్‌చార్జి",
+  "Cyber in-charge": "సైబర్ భద్రత ఇన్‌చార్జి",
+  "Help desk in-charge": "హెల్ప్ డెస్క్ ఇన్‌చార్జి",
+  "Training in-charge": "శిక్షణ ఇన్‌చార్జి",
+  "Election Tech in-charge": "ఎన్నికల సాంకేతిక ఇన్‌చార్జి",
+  "District IT Head": "జిల్లా ఐటీ విభాగం అధిపతి",
+  "Women's safety in-charge": "మహిళల ఆన్‌లైన్ భద్రత ఇన్‌చార్జి",
+  "IT Coordinator": "ఐటీ సమన్వయకర్త",
+  "Reserve volunteer": "రిజర్వ్ వాలంటీర్",
+  "Mandal IT Coordinator": "మండల ఐటీ సమన్వయకర్త",
+  "Village Digital Helper": "గ్రామ డిజిటల్ సహాయకులు",
   "Volunteer trainer": "వాలంటీర్ల శిక్షకులు",
 };
 
@@ -223,6 +260,8 @@ const seatWords: Record<string, string> = {
 export function seatTe(title: string): string {
   const zone = legalZones.find((z) => zoneSeat(z.name) === title.trim());
   if (zone) return `జోన్ న్యాయ అధిపతి, ${zone.te}`;
+  const itZone = legalZones.find((z) => itZoneSeat(z.name) === title.trim());
+  if (itZone) return `జోన్ ఐటీ అధిపతి, ${itZone.te}`;
   const city = title.trim().match(/^City Coordinator, (.+)$/);
   if (city) return `నగర సమన్వయకర్త, ${city[1]}`;
   const contact = title.trim().match(/^Country Contact, (.+)$/);
@@ -247,7 +286,7 @@ const kindWords: Record<string, [string, string]> = {
 
 /** The heading lines of a wing, department or committee's own letterhead: its name, then what it is. */
 export function unitHead(c: Committee, unit?: OrgUnit): LetterHead {
-  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
+  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
   return { kind: "unit", committeeId: c.id, en: [c.name, en], te: [committeeNameTe(c, unit), te] };
 }
 
