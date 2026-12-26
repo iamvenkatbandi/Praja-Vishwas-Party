@@ -8,14 +8,14 @@ import { Stem } from "./OrgChart";
 import SocialTeams, { type WingData } from "./SocialTeams";
 import { Card, cx } from "./ui";
 
-/* The organisation map of a wing with zones: the Legal Wing, the IT Wing, the Farmers' Wing and the Students Wing. */
+/* The organisation map of a wing with zones: the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing and the Youth Wing. */
 
 export const num = (n: number) => n.toLocaleString("en-IN");
 const people = (n: number) => `${num(n)} ${n === 1 ? "person" : "people"}`;
 const levelPeople = (l: LegalLevel | ItLevel) => placeCount(l) * teamSize(l);
 
-/** Village and college people are helpers and team members outside the count of the full plan. */
-const uncounted = (l: LegalLevel | ItLevel) => l.key === "village" || l.key === "college";
+/** Village, college and ward people are helpers and team members outside the count of the full plan. */
+const uncounted = (l: LegalLevel | ItLevel) => l.key === "village" || l.key === "college" || l.key === "ward";
 
 const planned = (match: (key: string, under?: string) => boolean) =>
   partyCommittees.filter((c) => match(c.key, c.under)).reduce((n, c) => n + expandSeats(c.seats).length, 0);
@@ -58,9 +58,9 @@ export function WingLevels({ data, main, mainPeople, zonePeople, levels, zoneHea
         <div key={l.key}>
           <Stem />
           {above?.[l.key] && <>{above[l.key]}<Stem /></>}
-          <Level name={l.name} role={l.role} count={"holders" in l ? `${num(placeCount(l))} ${l.holders}` : people(levelPeople(l))} tone={l.key === "mandal" || uncounted(l) ? "gold" : "teal"}>
+          <Level name={l.name} role={l.role} count={"holders" in l ? (placeCount(l) ? `${num(placeCount(l))} ${l.holders}` : l.holders!) : people(levelPeople(l))} tone={l.key === "mandal" || uncounted(l) ? "gold" : "teal"}>
             <div className="p-4">
-              <h3 className="mb-2 text-xs font-semibold text-muted">{people(teamSize(l))} in each {l.one}: {num(l.places!.AP)} in Andhra Pradesh, {num(l.places!.TG)} in Telangana</h3>
+              <h3 className="mb-2 text-xs font-semibold text-muted">{people(teamSize(l))} in each {l.one}{placeCount(l) > 0 && `: ${num(l.places!.AP)} in Andhra Pradesh, ${num(l.places!.TG)} in Telangana`}</h3>
               <ul className={cx("grid gap-x-5 gap-y-3", l.jobs.length > 1 && "sm:grid-cols-2", l.jobs.length > 2 && "xl:grid-cols-3")}>
                 {l.jobs.map((j) => (
                   <li key={j.title} className="text-xs leading-relaxed">
