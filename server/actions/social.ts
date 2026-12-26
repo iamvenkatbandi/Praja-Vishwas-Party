@@ -1,8 +1,9 @@
-import { can, requireAdmin } from "../auth";
-import { audit, newId, now, tx, type AdminUser } from "../db";
-import { addRecord, deletePicture, deleteRecord, getRecord, socialOn, updateRecord, updateShare } from "../social";
+import { audit, now, tx, type AdminUser } from "../db";
+import { addRecord, deletePicture, deleteRecord, getRecord, moreOn, updateRecord, updateShare } from "../social";
 import { platformNames, type Platform } from "@/lib/social-map";
 import { isValidDistrict } from "@/lib/places";
+import { dayIST, mondayOf } from "@/lib/legal";
+import { NO, changeNumbers, isDay, log, me, newPost, nextNo, readCount, s, type SocialResult } from "./social-shared";
 import {
   approves, cleanLink, desksOf, isConstituency, isDraft, keepsAccounts, missing, placeKey, platformKeys, postsFor, reaches, readPlan, seesPost, tidyName,
   type Desk, type SocialAccount, type SocialPlace, type SocialPost, type StateKey,
@@ -13,31 +14,17 @@ import {
  * Nothing here posts anything: people post in each app and paste the link.
  */
 
-export type SocialResult = { ok: true; id?: string; note?: string; savedAt?: string } | { error: string };
+export type { SocialResult };
 
-const s = (fd: FormData, k: string, max: number) => String(fd.get(k) || "").replaceAll("\0", "").trim().slice(0, max);
-const isDay = (d: string) => /^20\d\d-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
 const isTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 const chosen = (fd: FormData) => platformKeys.filter((k) => fd.getAll("platforms").includes(k));
-const NO = "Your login cannot do this.";
 const LOCKED = "This post is approved or waiting for approval, so it cannot be changed now.";
 
-async function me(): Promise<AdminUser | null> {
-  const u = await requireAdmin();
-  return can.social(u) && (await socialOn()) ? u : null;
-}
-const log = (u: AdminUser, action: string, target: string) => tx((db) => audit(db, { actor: u.email, action: `social.${action}`, target }));
 const line = (p: SocialPost, u: AdminUser, text: string) => {
   p.log.unshift({ at: now(), by: u.name, text });
   p.log.length = Math.min(p.log.length, 60);
   p.updatedAt = now();
 };
-const nextNo = () => tx((db) => `SM-${String((db.counters.social = (db.counters.social ?? 0) + 1)).padStart(5, "0")}`);
-const newPost = (u: AdminUser, postNo: string, from: Desk, p: Pick<SocialPost, "title" | "day" | "time" | "platforms">): SocialPost => ({
-  ...p, id: newId(), postNo, from, words: {}, pictures: [], toStates: from === "main" ? ["AP", "TG"] : [], toPlaces: true, status: "idea",
-  log: [{ at: now(), by: u.name, text: "Planned." }], createdAt: now(), createdBy: u.name, updatedAt: now(),
-});
-
 /** Adds a post, or changes one that is still being made. */
 export async function saveSocialPost(fd: FormData): Promise<SocialResult> {
   const u = await me();
@@ -158,7 +145,10 @@ export async function stepSocialPost(fd: FormData): Promise<SocialResult> {
     }
     if (step === "result") {
       if (!mine || !p.approvedAt) return NO;
+      const views = readCount(s(fd, "views", 15));
+      if (views === null) return "Write the views as a number.";
       p.result = text || undefined;
+      p.views = views;
       return line(p, u, "Result written.");
     }
     return NO;
@@ -175,6 +165,8 @@ export async function deleteSocialPost(fd: FormData): Promise<SocialResult> {
   if (!u || !p || !desksOf(u).includes(p.from)) return { error: NO };
   if (!isDraft(p)) return { error: LOCKED };
   await deleteRecord("post", p.id);
+  // The news it was made from is free to be used again.
+  if (p.newsId) await updateRecord("news", p.newsId, (x) => { x.status = "new"; delete x.postId; delete x.postNo; });
   await log(u, "delete", p.postNo);
   return { ok: true };
 }
@@ -265,6 +257,7 @@ export async function noteOwnPost(fd: FormData): Promise<SocialResult> {
   const x = await getRecord("place", place);
   if (!x?.accounts[platform]) return { error: `Add your ${platformNames[platform]} account first.` };
   await touch(place, platform, cleanLink(platform, typed)!);
+  if (await moreOn()) await changeNumbers(place, mondayOf(dayIST()), (n) => void (n.own = (n.own ?? 0) + 1));
   await log(u, "own_post", place);
   return { ok: true };
 }

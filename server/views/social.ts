@@ -1,20 +1,22 @@
 import { can, requireAdmin } from "../auth";
 import { read, type AdminUser, type DB } from "../db";
 import { notFound, redirect } from "../http";
-import { getRecord, listPlaces, listPosts, listShares, shareCounts, socialOn, type PostHead } from "../social";
+import { getRecord, listPlaces, listPosts, listRecords, listShares, moreOn, shareCounts, socialOn, type PostHead } from "../social";
 import { approves, desksOf, isConstituency, isDraft, keepsAccounts, ownPlace, placeInArea, placeKey, postsFor, reaches, seesPost, type SocialPlace } from "@/lib/social";
+import { answersFor } from "@/lib/social-more";
+import { addDays, dayIST, mondayOf } from "@/lib/legal";
 import { phoneOf } from "./legal";
 
 /* Data for the Social Media Wing's work page. Who sees which post and place is decided in src/lib/social.ts. */
 
-async function open(): Promise<AdminUser> {
+export async function open(): Promise<AdminUser> {
   const u = await requireAdmin();
   if (!can.social(u)) redirect(can.seeOrg(u) ? "/admin/social-media-wing/map" : "/admin");
   return u;
 }
 
 /** The people with a login for a constituency, so that the coordinator can call them. */
-const leadsOf = (db: DB) => {
+export const leadsOf = (db: DB) => {
   const out = new Map<string, { name: string; mobile?: string }[]>();
   for (const a of db.admins) {
     const key = a.active && ownPlace(a);
@@ -23,7 +25,7 @@ const leadsOf = (db: DB) => {
   return out;
 };
 const area = (x: SocialPlace) => ({ id: x.id, state: x.state, district: x.district, constituency: x.constituency });
-const byName = (a: SocialPlace, b: SocialPlace) => a.state.localeCompare(b.state) || (a.district ?? "").localeCompare(b.district ?? "") || (a.constituency ?? "").localeCompare(b.constituency ?? "");
+export const byName = (a: SocialPlace, b: SocialPlace) => a.state.localeCompare(b.state) || (a.district ?? "").localeCompare(b.district ?? "") || (a.constituency ?? "").localeCompare(b.constituency ?? "");
 /** The start of the keys of the constituencies a person sees. */
 const areasOf = (u: AdminUser) => (u.scopeState ? [u.scopeDistrict ? `${u.scopeState}/${u.scopeDistrict}/` : `${u.scopeState}/`] : ["AP/", "TG/"]);
 
@@ -47,10 +49,28 @@ export const socialViews = {
     const shares = on ? (await Promise.all(mine.map((place) => listShares({ place })))).flat() : [];
     const stopped = posts.filter((p) => p.status === "stopped").map((p) => p.id);
     const stillUp = on && stopped.length ? (await listShares({ postIds: stopped })).filter((x) => Object.keys(x.links).length && !x.downAt && (x.place === "main" ? desksOf(u).includes("main") : placeInArea(u, x.place))) : [];
+    // Local news, comments and the weekly numbers, once their database step is done.
+    const more = on && (await moreOn());
+    const teams: string[] = desksOf(u);
+    const heads: string[] = approves(u);
+    const week = mondayOf(dayIST());
+    const [news, replies, numbers] = more
+      ? await Promise.all([teams.length ? listRecords("news", "status", ["new"]) : [], listRecords("reply", "status", ["open", "check", "ready"]), listRecords("numbers", "week", [week, addDays(week, -7)])])
+      : [[], [], []];
+    const numbersFor = (place: string) => numbers.filter((n) => n.place === place).map(({ week, accounts, by }) => ({ week, accounts, by }));
     return read((db) => {
       const leads = leadsOf(db);
       return {
         on,
+        more,
+        week,
+        waiting: {
+          news: news.filter((n) => teams.includes(answersFor(n.place))).length,
+          open: replies.filter((r) => r.status === "open" && teams.includes(answersFor(r.place))).length,
+          check: replies.filter((r) => r.status === "check" && heads.includes(answersFor(r.place))).length,
+          ready: replies.filter((r) => r.status === "ready" && (r.place === own || teams.includes(r.place))).length,
+        },
+        mainNumbers: teams.includes("main") ? numbersFor("main") : null,
         kind,
         own,
         mine,
@@ -62,7 +82,7 @@ export const socialViews = {
         /** What this person's own places did: the apps with a link, by post and place. */
         done: shares.filter((x) => Object.keys(x.links).length).map((x) => ({ postId: x.postId, place: x.place, apps: Object.keys(x.links).length, down: !!x.downAt })),
         stillUp: stillUp.map((x) => ({ postId: x.postId, place: x.place })),
-        places: places.map((x) => ({ ...area(x), accounts: x.accounts, canKeep: keepsAccounts(u, x.id), leads: own ? [] : leads.get(x.id) ?? [] })),
+        places: places.map((x) => ({ ...area(x), accounts: x.accounts, canKeep: keepsAccounts(u, x.id), mayCount: keepsAccounts(u, x.id) || postsFor(u, x.id), numbers: numbersFor(x.id), leads: own ? [] : leads.get(x.id) ?? [] })),
         canDelete: u.role === "founder" || u.role === "social_lead",
       };
     });

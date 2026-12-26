@@ -52,6 +52,8 @@ export interface SocialPost {
   approvedAt?: string;
   approvedBy?: string;
   result?: string; // what people liked, for the next plan
+  views?: number; // on the team's own accounts, typed by hand
+  newsId?: string; // the local news it was made from
   log: SocialLine[]; // newest first
   createdAt: string;
   createdBy: string;

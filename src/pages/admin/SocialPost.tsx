@@ -13,9 +13,9 @@ import type { ViewData } from "@server/views";
 import { Leads, SocialHead } from "./SocialDesk";
 import { Field, StatusFilter } from "./deskParts";
 import { NOT_SAVED, fmtDay } from "./deskWords";
-import { download, toBlob } from "./docs/canvas";
+import { download } from "./docs/canvas";
 import { ActForm, Pill } from "./legalParts";
-import { CopyButton, DeskPick, Marks, NotOn, PlatformPicks, SOCIAL, SocialTabs, StatusBadge, clock12, deskNames, pictureUrl, placeName } from "./socialParts";
+import { CopyButton, DeskPick, Marks, NotOn, PlatformPicks, SOCIAL, SocialTabs, StatusBadge, clock12, deskNames, pictureUrl, placeName, sendPictures } from "./socialParts";
 import { Card, PageHead, btn, cx, fmtDate, input, primary, secondary } from "./ui";
 
 type Data = ViewData<"admin.socialpost">;
@@ -106,43 +106,16 @@ function TeamPost({ d }: { d: Data }) {
 
 /* ---------- making it ---------- */
 
-/** Makes a picture small enough to send: at most 4 MB, and 2160 points on its longer side. */
-async function shrink(file: File): Promise<Blob> {
-  if (/^image\/(jpeg|png)$/.test(file.type) && file.size <= 4 * 1024 * 1024) return file;
-  const image = await createImageBitmap(file);
-  const k = Math.min(1, 2160 / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.width * k);
-  canvas.height = Math.round(image.height * k);
-  const c = canvas.getContext("2d")!;
-  c.fillStyle = "#fff";
-  c.fillRect(0, 0, canvas.width, canvas.height);
-  c.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return toBlob(canvas, "image/jpeg", 0.88);
-}
-
 function Pictures({ d }: { d: Data }) {
   const { p } = d;
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const add = async (files: File[]) => {
-    setError("");
-    try {
-      for (const [i, f] of files.entries()) {
-        setBusy(`Adding ${i + 1} of ${files.length}…`);
-        const body = await shrink(f).catch(() => null);
-        if (!body) { setError(`${f.name} is not a picture this browser can open. Use JPG or PNG.`); break; }
-        const res = await fetch(`/api/admin/social-pictures/${p.id}`, { method: "POST", body, headers: { "Content-Type": body.type }, credentials: "same-origin" });
-        if (!res.ok) { setError(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "The picture could not be added. Try again."); break; }
-      }
-    } catch {
-      setError("The picture could not be added. Check the internet connection and try again.");
-    } finally {
-      setBusy("");
-      if (ref.current) ref.current.value = "";
-      void queryClient.invalidateQueries();
-    }
+    setError(await sendPictures(p.id, files, setBusy));
+    setBusy("");
+    if (ref.current) ref.current.value = "";
+    void queryClient.invalidateQueries();
   };
   return (
     <Card title="Pictures" actions={d.canEdit && p.pictures.length < 10 && <button type="button" disabled={!!busy} onClick={() => ref.current?.click()} className={cx(btn, secondary)}><ImagePlus className="size-4" /> {busy || "Add pictures"}</button>}>
@@ -353,7 +326,7 @@ function ReadPost({ d }: { d: Data }) {
             {stop && <div className="mt-4"><ActForm run={stepSocialPost} hidden={{ id: p.id, step: "stop" }} button="Stop it everywhere" tone="danger"><Field label="Why?" hint="Each place reads this, with a red notice to take the post down."><textarea name="text" required rows={2} maxLength={600} className={wide} /></Field></ActForm></div>}
           </Card>
         )}
-        {d.mine && p.approvedAt && <Card title="Result"><ActForm run={stepSocialPost} hidden={{ id: p.id, step: "result" }} button="Save" tone="secondary" keep><Field label="What did people like, or not?" hint="A line or two after a few days. It helps to plan the next posts."><textarea name="text" rows={3} maxLength={600} defaultValue={p.result} className={wide} /></Field></ActForm></Card>}
+        {d.mine && p.approvedAt && <Card title="Result"><ActForm run={stepSocialPost} hidden={{ id: p.id, step: "result" }} button="Save" tone="secondary" keep><Field label="What did people like, or not?" hint="A line or two after a few days. It helps to plan the next posts."><textarea name="text" rows={3} maxLength={600} defaultValue={p.result} className={wide} /></Field><Field label="Views on your own accounts, all apps together"><input name="views" inputMode="numeric" maxLength={15} defaultValue={p.views} className={input} /></Field></ActForm></Card>}
         <Log d={d} />
       </div>
     </div>

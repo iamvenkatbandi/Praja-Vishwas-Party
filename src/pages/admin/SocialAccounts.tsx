@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { Plus, ShieldCheck } from "lucide-react";
-import { deleteSocialPlace, saveSocialPlace } from "@/actions";
+import { deleteSocialPlace, saveSocialNumbers, saveSocialPlace } from "@/actions";
 import { useView } from "@/lib/api";
-import { dayIST } from "@/lib/legal";
+import { addDays, dayIST } from "@/lib/legal";
+import { shortNumber } from "@/lib/social-more";
 import { states } from "@/lib/places";
 import { daysQuiet, isConstituency, isQuiet, platformKeys, type StateKey } from "@/lib/social";
-import { mainAccounts, platformNames } from "@/lib/social-map";
+import { mainAccounts, platformNames, type Platform } from "@/lib/social-map";
 import { Leads, SocialHead } from "./SocialDesk";
 import { Field, StatusFilter } from "./deskParts";
 import { ActForm, Pill } from "./legalParts";
@@ -72,6 +73,46 @@ function AccountList({ x, day }: { x: PlaceRow; day: string }) {
   );
 }
 
+type Numbers = PlaceRow["numbers"];
+/** Followers and views, typed once a week. The number of last week stands beside each box. */
+function NumbersForm({ d, place, open, numbers, onDone }: { d: DeskData; place: string; open: Platform[]; numbers: Numbers; onDone: () => void }) {
+  const last = addDays(d.week, -7);
+  const [week, setWeek] = useState(d.week);
+  const of = (w: string) => numbers.find((n) => n.week === w)?.accounts ?? {};
+  const now = of(week);
+  const old = week === d.week ? of(last) : {};
+  return (
+    <ActForm key={week} run={saveSocialNumbers} hidden={{ place, week }} button="Save the numbers" keep onDone={onDone} extra={<button type="button" onClick={onDone} className={cx(btn, secondary)}>Close</button>}>
+      <div className="flex flex-wrap gap-4 text-sm" role="group" aria-label="Which week">
+        {[[d.week, "This week"], [last, "Last week"]].map(([k, label]) => <label key={k} className="flex items-center gap-2"><input type="radio" checked={week === k} onChange={() => setWeek(k)} className="accent-teal-700" />{label}</label>)}
+      </div>
+      {open.map((k) => (
+        <div key={k} className="grid grid-cols-[1.5rem_1fr_1fr] items-end gap-3">
+          <Marks list={[k]} className="mb-2.5 size-6" />
+          <Field label="Followers" hint={old[k]?.followers !== undefined ? `Last week ${shortNumber(old[k].followers)}` : undefined}><input name={`followers-${k}`} aria-label={`Followers on ${platformNames[k]}`} inputMode="numeric" autoComplete="off" maxLength={15} defaultValue={now[k]?.followers} className={wide} /></Field>
+          <Field label="Views this week"><input name={`views-${k}`} aria-label={`Views on ${platformNames[k]}`} inputMode="numeric" autoComplete="off" maxLength={15} defaultValue={now[k]?.views} className={wide} /></Field>
+        </div>
+      ))}
+    </ActForm>
+  );
+}
+/** Whether this week's numbers are there, and the form to write them. */
+function WeekNumbers({ d, place, open, numbers }: { d: DeskData; place: string; open: Platform[]; numbers: Numbers }) {
+  const [edit, setEdit] = useState(false);
+  if (!d.more || !open.length) return null;
+  const done = numbers.find((n) => n.week === d.week && Object.keys(n.accounts).length);
+  return (
+    <div className="mt-4 rounded-md bg-surface px-4 py-3">
+      {edit ? <NumbersForm d={d} place={place} open={open} numbers={numbers} onDone={() => setEdit(false)} /> : (
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <span className="flex-1">{done ? <>This week&rsquo;s numbers are written. <span className="text-muted">{open.filter((k) => done.accounts[k]?.followers !== undefined).map((k) => `${platformNames[k]} ${shortNumber(done.accounts[k]!.followers!)}`).join(" · ")}</span></> : "This week’s followers and views are not written yet."}</span>
+          <button type="button" onClick={() => setEdit(true)} className="font-semibold text-teal-700 underline">{done ? "Change" : "Write them"}</button>
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function SocialAccounts() {
   const d = useView("admin.socialdesk");
   const [params] = useSearchParams();
@@ -97,7 +138,7 @@ export function SocialAccounts() {
         <SocialHead title="My accounts" sub="The accounts you run, so that the state team can find them and help you." d={d} />
         {!d.on ? <NotOn /> : !x || !d.own ? <Card><p className="text-sm">Your place is not in the list yet. Ask your state team to add it.</p></Card> : (
           <Card title={x.constituency} actions={open !== x.id && <button type="button" onClick={() => setOpen(x.id)} className={cx(btn, secondary)}>Change</button>}>
-            {open === x.id || !accounts(x).length ? <AccountForm x={x} d={d} onDone={() => setOpen("")} /> : <AccountList x={x} day={day} />}
+            {open === x.id || !accounts(x).length ? <AccountForm x={x} d={d} onDone={() => setOpen("")} /> : <><AccountList x={x} day={day} />{x.mayCount && <WeekNumbers d={d} place={x.id} open={platformKeys.filter((k) => x.accounts[k]?.url)} numbers={x.numbers} />}</>}
           </Card>
         )}
       </div>
@@ -111,6 +152,7 @@ export function SocialAccounts() {
           {d.kind === "team" && (
             <Card title="Main party" actions={<span className="text-[13px] text-muted">Run by the IT Team</span>}>
               <ul className="flex flex-wrap gap-x-8 gap-y-3 text-sm">{platformKeys.map((k) => { const a = mainAccounts[k]; return <li key={k} className="flex items-center gap-2"><Marks list={[k]} />{a ? <a href={a.href} target="_blank" rel="noreferrer" className="font-semibold text-teal-800 underline">{a.handle}</a> : <span className="text-muted">{platformNames[k]}: not open yet</span>}</li>; })}</ul>
+              {d.mainNumbers && <WeekNumbers d={d} place="main" open={platformKeys.filter((k) => mainAccounts[k])} numbers={d.mainNumbers} />}
             </Card>
           )}
           {open === "new" && <Card title="Add a place" actions={<button type="button" onClick={() => setOpen("")} className={cx(btn, secondary)}>Cancel</button>}><AccountForm d={d} onDone={() => setOpen("")} /></Card>}
@@ -133,7 +175,7 @@ export function SocialAccounts() {
                         <AccountForm x={x} d={d} onDone={() => setOpen("")} />
                         {d.canDelete && isConstituency(x.id) && <div className="mt-4 border-t border-line pt-4"><ActForm run={deleteSocialPlace} hidden={{ id: x.id }} ask={`Remove ${x.constituency} and its accounts from this list? The accounts themselves stay open.`} tone="link" button="Remove this place from the list" onDone={() => setOpen("")} /></div>}
                       </div>
-                    ) : <AccountList x={x} day={day} />}
+                    ) : <><AccountList x={x} day={day} />{x.mayCount && <WeekNumbers d={d} place={x.id} open={platformKeys.filter((k) => x.accounts[k]?.url)} numbers={x.numbers} />}</>}
                   </li>
                 ))}
               </ul>

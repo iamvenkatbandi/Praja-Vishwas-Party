@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, CalendarClock, CircleAlert, FolderOpen, Plus } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
+import SocialPassed from "./SocialPassed";
 import { deleteLegalFiling, saveLegalFiling, tickLegalFiling } from "@/actions";
 import { useView } from "@/lib/api";
 import { clocks, dayIST, daysTo, isEmergency, isOpen, legalStatus, legalTypes, type LegalType } from "@/lib/legal";
@@ -89,6 +90,7 @@ export function LegalToday() {
           </div>
           {d.numbersOnly ? <p className="text-sm text-muted">These are the numbers for your area. Only the Legal Wing can open the cases, because they are private.</p> : (
             <>
+              <SocialPassed to="legal" />
               {emergencies.map((c) => <Emergency key={c.id} c={c} now={now} />)}
               <div className="grid items-start gap-6 xl:grid-cols-2">
                 <Card title="Next 7 days">
