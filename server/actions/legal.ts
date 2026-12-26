@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { can, requireAdmin } from "../auth";
 import { audit, newId, now, read, tx, type AdminUser } from "../db";
-import { MAX_PROOF, deleteFiling, deleteProof, getRecord, insertRecord, legalOn, proofType, storeProof, updateRecord } from "../legal";
+import { MAX_PROOF, addRecord, deleteProof, deleteRecord, getRecord, insertRecord, legalMoreOn, legalOn, listPapers, proofType, storeProof, updateRecord } from "../legal";
+import { legalStarters } from "@/content/legal-papers";
 import { isValidDistrict } from "@/lib/places";
-import { clocks, daysTo, fromLocalIST, inLegalArea, isOpen, legalAccess, legalFilings, legalManage, legalTypes, type LegalCase, type LegalType } from "@/lib/legal";
+import { clocks, dayIST, daysTo, editLawyer, fromLocalIST, inLegalArea, isOpen, legalAccess, legalFilings, legalFund, legalManage, legalTypes, paperKinds, rupees, type LegalCase, type LegalType, type PaperKind } from "@/lib/legal";
 import { mobileSchema } from "@/lib/validation";
 
 /*
@@ -375,7 +376,178 @@ export async function deleteLegalFiling(fd: FormData): Promise<LegalResult> {
   if (!u || !legalFilings(u)) return { error: NO };
   const f = await getRecord("filing", s(fd, "id", 40));
   if (!f) return { error: "This filing was not found." };
-  await deleteFiling(f.id);
+  await deleteRecord("filing", f.id);
   await log(u, "filing_delete", f.title);
+  return { ok: true };
+}
+
+/* ---------- costs ---------- */
+
+/** Asks for money for a case. It is only written down here; the party pays outside the control room. */
+export async function askLegalCost(fd: FormData): Promise<LegalResult> {
+  const what = s(fd, "what", 160);
+  const amount = Number(s(fd, "amount", 12));
+  if (!what) return { error: "Write what the money is for." };
+  if (!Number.isInteger(amount) || amount < 1 || amount > 1e7) return { error: "Write the amount in whole rupees, up to 1 crore." };
+  // Bills often come after the last hearing, so a closed case may still ask.
+  return change(fd, "full", "cost_ask", (c, u) => {
+    if (c.status === "refused") return CLOSED;
+    c.costs ??= [];
+    if (c.costs.length >= 200) return "This case already has 200 costs.";
+    c.costs.unshift({ id: newId(), what, amount, status: "asked", at: now(), by: u.name, byId: u.id });
+    line(c, u, `Cost asked: ${rupees(amount)} for ${what}.`);
+  }, true);
+}
+
+/** Takes back a cost that nobody has decided on yet. */
+export async function withdrawLegalCost(fd: FormData): Promise<LegalResult> {
+  return change(fd, "full", "cost_withdraw", (c, u) => {
+    const x = c.costs?.find((k) => k.id === s(fd, "cost", 40));
+    if (!x || (x.byId !== u.id && !legalManage(u, c))) return NO;
+    if (x.status !== "asked") return "This cost has already been decided.";
+    c.costs = c.costs!.filter((k) => k !== x);
+    line(c, u, `Cost taken back: ${rupees(x.amount)} for ${x.what}.`);
+  }, true);
+}
+
+/** Approves a cost, says no, or marks it as paid. Nobody but the founder decides on a cost they asked for. */
+export async function decideLegalCost(fd: FormData): Promise<LegalResult> {
+  const u = await requireAdmin();
+  if (!legalFund(u) || !(await legalOn())) return { error: NO };
+  const to = s(fd, "to", 10);
+  const r = await updateRecord("case", s(fd, "id", 40), (c) => {
+    const x = c.costs?.find((k) => k.id === s(fd, "cost", 40));
+    if (!x) return "This cost was not found. It may have been taken back.";
+    const about = `${rupees(x.amount)} for ${x.what}`;
+    const t = now();
+    if (to === "approved" || to === "refused") {
+      if (x.byId === u.id && u.role !== "founder") return "Another person must decide on a cost you asked for.";
+      if (x.status !== "asked" && !(to === "refused" && x.status === "approved")) return "This cost has already been decided.";
+      const why = s(fd, "why", 300);
+      if (to === "refused" && !why) return "Write why it is not approved.";
+      Object.assign(x, { status: to, decidedAt: t, decidedBy: u.name, why: to === "refused" ? why : undefined });
+      line(c, u, to === "approved" ? `Cost approved: ${about}.` : `Cost not approved: ${about}. ${why}`);
+    } else if (to === "paid") {
+      if (x.status !== "approved") return "Only an approved cost can be marked as paid.";
+      Object.assign(x, { status: to, paidAt: t, paidBy: u.name, ref: s(fd, "ref", 80) || undefined });
+      line(c, u, `Cost paid: ${about}.`);
+    } else return NO;
+    c.updatedAt = t;
+  });
+  if ("error" in r) return r;
+  await log(u, `cost_${to}`, r.record.caseNo);
+  return { ok: true };
+}
+
+/* ---------- lawyers ---------- */
+
+const MORE = "Not switched on yet: run 007_pvp_legal_more.sql once in Supabase.";
+
+/** Keeps a lawyer's Bar Council number, police stations and training. A new number must be checked again. */
+export async function saveLawyerCard(fd: FormData): Promise<LegalResult> {
+  const u = await me();
+  if (!u) return { error: NO };
+  if (!(await legalMoreOn())) return { error: MORE };
+  const id = s(fd, "id", 40);
+  const a = await read((db) => db.admins.find((x) => x.id === id && ["lawyer", "legal_head"].includes(x.role)));
+  if (!a || !editLawyer(u, a)) return { error: NO };
+  const todo = s(fd, "do", 20);
+  const barNo = s(fd, "barNo", 40);
+  const barCouncil = s(fd, "barCouncil", 80);
+  const what = s(fd, "what", 160);
+  const day = s(fd, "day", 10);
+  if (todo === "training" && (!what || !isDay(day) || day > dayIST())) return { error: "Write the training and the day it was held." };
+  await addRecord("lawyer", { id, stations: [], training: [], updatedAt: now() });
+  const r = await updateRecord("lawyer", id, (c) => {
+    if (todo === "details") {
+      if (barNo !== (c.barNo ?? "") || barCouncil !== (c.barCouncil ?? "")) c.checkedAt = c.checkedBy = undefined;
+      c.barNo = barNo || undefined;
+      c.barCouncil = barCouncil || undefined;
+      c.stations = [...new Set(s(fd, "stations", 4000).split("\n").map((x) => x.trim().slice(0, 100)).filter(Boolean))].slice(0, 60);
+    } else if (todo === "check") {
+      if (!c.barNo || !c.barCouncil) return "Write the enrolment number and the Bar Council first.";
+      if (c.barNo !== barNo || c.barCouncil !== barCouncil) return "The enrolment number has just been changed. Check the new one.";
+      c.checkedAt = now();
+      c.checkedBy = u.name;
+    } else if (todo === "training") {
+      c.training = [{ id: newId(), what, day }, ...c.training].sort((x, y) => y.day.localeCompare(x.day)).slice(0, 100);
+    } else if (todo === "untrain") c.training = c.training.filter((x) => x.id !== s(fd, "training", 40));
+    else return NO;
+    c.updatedAt = now();
+  });
+  if ("error" in r) return r;
+  await log(u, `lawyer_${todo}`, a.email);
+  return { ok: true };
+}
+
+/* ---------- ready papers ---------- */
+
+/** Those who write and approve the ready papers. */
+async function paperKeeper() {
+  const u = await me();
+  return u && legalFilings(u) && (await legalMoreOn()) ? u : null;
+}
+
+/** Writes a new paper or changes one. A changed paper is a draft again, until a senior lawyer has read it. */
+export async function saveLegalPaper(fd: FormData): Promise<LegalResult> {
+  const u = await paperKeeper();
+  if (!u) return { error: NO };
+  const kind = s(fd, "kind", 10) as PaperKind;
+  if (!Object.hasOwn(paperKinds, kind)) return { error: "Choose the kind of paper." };
+  const both = (k: string, max: number) => ({ te: s(fd, `${k}Te`, max), en: s(fd, `${k}En`, max) });
+  const put = { kind, title: both("title", 160), body: both("body", 12000) };
+  if (!put.title.en || !(put.body.en || put.body.te)) return { error: "Write the English name, and the text in at least one language." };
+  const t = now();
+  const id = s(fd, "id", 40);
+  if (id) {
+    const r = await updateRecord("paper", id, (p) => {
+      if (p.updatedAt !== s(fd, "seen", 40)) return "Someone else changed this paper. Copy your text, then load the page again.";
+      Object.assign(p, put, { updatedAt: t, approvedAt: undefined, approvedBy: undefined, checkedBy: undefined });
+    });
+    if ("error" in r) return r;
+    await log(u, "paper_edit", put.title.en);
+    return { ok: true, id };
+  }
+  const added = newId();
+  await insertRecord("paper", { ...put, id: added, sources: [], createdAt: t, createdBy: u.name, updatedAt: t });
+  await log(u, "paper", put.title.en);
+  return { ok: true, id: added };
+}
+
+/** Lets all lawyers use a paper, or takes it back. The name of the senior lawyer who read it is kept. */
+export async function approveLegalPaper(fd: FormData): Promise<LegalResult> {
+  const u = await paperKeeper();
+  if (!u) return { error: NO };
+  const on = s(fd, "on", 5) === "yes";
+  const checkedBy = s(fd, "checkedBy", 100);
+  if (on && !checkedBy) return { error: "Write the name of the senior lawyer who read it." };
+  const r = await updateRecord("paper", s(fd, "id", 40), (p) => {
+    // Only the text that was on the screen can be approved.
+    if (on && p.updatedAt !== s(fd, "seen", 40)) return "This paper was changed. Load the page again and read it once more.";
+    Object.assign(p, on ? { approvedAt: now(), approvedBy: u.name, checkedBy } : { approvedAt: undefined, approvedBy: undefined, checkedBy: undefined });
+  });
+  if ("error" in r) return r;
+  await log(u, on ? "paper_approve" : "paper_unapprove", r.record.title.en);
+  return { ok: true };
+}
+
+export async function deleteLegalPaper(fd: FormData): Promise<LegalResult> {
+  const u = await paperKeeper();
+  if (!u) return { error: NO };
+  const p = await getRecord("paper", s(fd, "id", 40));
+  if (!p) return { error: "This paper was not found." };
+  await deleteRecord("paper", p.id);
+  await log(u, "paper_delete", p.title.en);
+  return { ok: true };
+}
+
+/** Adds the first drafts that are not in the list yet. */
+export async function addLegalStarters(): Promise<LegalResult> {
+  const u = await paperKeeper();
+  if (!u) return { error: NO };
+  const have = new Set((await listPapers()).map((p) => p.starter));
+  const t = now();
+  for (const { key, ...p } of legalStarters.filter((x) => !have.has(x.key))) await insertRecord("paper", { ...p, id: newId(), starter: key, createdAt: t, createdBy: u.name, updatedAt: t });
+  await log(u, "paper_starters", "");
   return { ok: true };
 }

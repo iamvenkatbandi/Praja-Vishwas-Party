@@ -38,7 +38,7 @@ export default function Panel() {
     { href: "/admin/volunteers", label: "Volunteers", icon: HandHeart, group: "People", show: can.manageVolunteers(u), badge: counts.vols },
     { href: "/admin/skills", label: "Skills directory", icon: Sparkles, group: "People", show: can.seeSkills(u), badge: counts.skills },
     { href: "/admin/organisation", label: "Party Chart", icon: Network, group: "Party work", show: can.seeOrg(u) },
-    { href: "/admin/legal-wing", label: "Legal Wing", icon: Scale, group: "Party work", show: can.legal(u) || can.legalNumbers(u), badge: counts.legal },
+    { href: "/admin/legal-wing", label: "Legal Wing", icon: Scale, group: "Party work", show: can.legal(u) || can.legalNumbers(u) || can.legalCosts(u), badge: counts.legal },
     { href: "/admin/activity", label: "Activity", icon: Footprints, group: "Party work", show: can.seeActivity(u), badge: counts.work },
     { href: "/admin/events", label: "Events", icon: CalendarDays, group: "Party work", show: can.manageEvents(u) },
     { href: "/admin/grievances", label: "Grievance desk", icon: LifeBuoy, group: "Party work", show: can.grievances(u), badge: counts.grv },
@@ -101,7 +101,7 @@ export default function Panel() {
 
   return (
     <div className="flex min-h-screen bg-surface">
-      <aside className={cx("fixed inset-y-0 left-0 z-40 hidden transition-all lg:block", collapsed ? "w-[68px]" : "w-64")}>{sidebar(false)}</aside>
+      <aside className={cx("fixed inset-y-0 left-0 z-40 hidden transition-all lg:block print:hidden", collapsed ? "w-[68px]" : "w-64")}>{sidebar(false)}</aside>
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-teal-950/50" onClick={() => setMobileOpen(false)} />
@@ -109,8 +109,8 @@ export default function Panel() {
         </div>
       )}
 
-      <div className={cx("flex min-w-0 flex-1 flex-col transition-all", collapsed ? "lg:pl-[68px]" : "lg:pl-64")}>
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-white/95 px-4 backdrop-blur md:px-6">
+      <div className={cx("flex min-w-0 flex-1 flex-col transition-all print:pl-0", collapsed ? "lg:pl-[68px]" : "lg:pl-64")}>
+        <header className="sticky top-0 z-30 flex print:hidden h-16 shrink-0 items-center gap-3 border-b border-line bg-white/95 px-4 backdrop-blur md:px-6">
           <button onClick={() => setMobileOpen(true)} className="rounded-md p-2 text-ink hover:bg-teal-50 lg:hidden" aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>

@@ -19,12 +19,13 @@ export const roleLabels: Record<Role, string> = {
   legal_head: "Legal head",
   lawyer: "Lawyer",
   legal_helpline: "Legal helpline",
+  legal_fund: "Legal Fund in-charge",
 };
 
 /** The Legal Wing's own logins. */
 const legalRoles: Role[] = ["legal_head", "lawyer", "legal_helpline"];
 /** Roles for one kind of desk work. They never see members, the party chart or complaints. */
-const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles];
+const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles, "legal_fund"];
 const leaders: Role[] = ["founder", "state_coordinator"];
 
 export const can = {
@@ -74,6 +75,8 @@ export const can = {
   legal: (u: U) => u.role === "founder" || legalRoles.includes(u.role),
   /** Write down a new help call. */
   addLegal: (u: U) => ["founder", "legal_head", "legal_helpline"].includes(u.role),
+  /** Open the list of case costs. Of the legal heads, only those of the whole wing: see legalFund in src/lib/legal.ts. */
+  legalCosts: (u: U) => ["founder", "legal_head", "legal_fund"].includes(u.role),
   /** See only how many cases there are in their area: no names and no details. */
   legalNumbers: (u: U) => ["state_coordinator", "district_coordinator"].includes(u.role),
   teamRoom: () => true,

@@ -3,7 +3,7 @@ import { Phone } from "lucide-react";
 import Link from "@/components/Link";
 import type { LegalResult } from "@/actions";
 import { queryClient, useView } from "@/lib/api";
-import { daysTo, type Clock } from "@/lib/legal";
+import { daysTo, legalFund, type Clock } from "@/lib/legal";
 import { usePathname } from "@/lib/nav";
 import { can } from "@/lib/roles";
 import { btn, cx, primary, secondary } from "./ui";
@@ -23,6 +23,10 @@ export function LegalTabs() {
     { href: `${LEGAL}/calls`, label: "Help calls", show: work },
     { href: `${LEGAL}/cases`, label: "Cases", show: work },
     { href: `${LEGAL}/filings`, label: "Notices and filings", show: work },
+    { href: `${LEGAL}/costs`, label: "Costs", show: legalFund(u) },
+    { href: `${LEGAL}/papers`, label: "Ready papers", show: work },
+    { href: `${LEGAL}/lawyers`, label: u.role === "lawyer" ? "My details" : "Lawyers", show: work },
+    { href: `${LEGAL}/report`, label: "Weekly report", show: u.role === "founder" || u.role === "legal_head" },
     { href: `${LEGAL}/map`, label: "Team map", show: can.seeOrg(u) },
   ].filter((t) => t.show);
   if (tabs.length < 2) return null;
