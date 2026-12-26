@@ -2,7 +2,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { currentAdmin, can } from "./auth";
 import { newId, sqlClient, type AdminUser } from "./db";
-import { approves, isDraft, ownPlace, reaches, desksOf, seesPost, type SocialPlace, type SocialPost, type SocialShare } from "@/lib/social";
+import { approves, isDraft, ownPlace, reaches, desksOf, seesPost, placeInArea, postsFor, type SocialPicture, type SocialPlace, type SocialPost, type SocialShare } from "@/lib/social";
+import { answersFor, passedTo, type PassedTo, type SocialAnswer, type SocialNews, type SocialNumbers, type SocialReply } from "@/lib/social-more";
 import { addDays, dayIST } from "@/lib/legal";
 
 /*
@@ -10,7 +11,7 @@ import { addDays, dayIST } from "@/lib/legal";
  * computer), so that no other page loads them. Nothing here checks who is asking; the views and actions do.
  */
 
-interface Kinds { post: SocialPost; place: SocialPlace }
+interface Kinds { post: SocialPost; place: SocialPlace; news: SocialNews; reply: SocialReply; answer: SocialAnswer; numbers: SocialNumbers }
 type Kind = keyof Kinds;
 export type ShareRow = { postId: string; place: string } & SocialShare;
 
@@ -46,6 +47,23 @@ export async function socialOn(): Promise<boolean> {
   }
 }
 
+let kindsReady = false;
+/** Whether local news, replies and weekly numbers can be kept: 010_pvp_social_more.sql has been run too. */
+export async function moreOn(): Promise<boolean> {
+  const client = sqlClient();
+  if (!client || kindsReady) return true;
+  if (!(await socialOn())) return false;
+  try {
+    const s = await client;
+    const [r] = await s<{ ok: boolean }[]>`
+      select exists (select 1 from pg_constraint where conrelid = 'pvp.social_records'::regclass and conname = 'social_records_kind_check'
+        and pg_get_constraintdef(oid) like '%numbers%') as ok`;
+    return (kindsReady = r.ok);
+  } catch {
+    return false;
+  }
+}
+
 export async function getRecord<K extends Kind>(kind: K, id: string): Promise<Kinds[K] | null> {
   const client = sqlClient();
   if (!client) return readJson<Kinds[K]>(fileOf(kind, id));
@@ -71,6 +89,18 @@ export async function listPlaces(): Promise<SocialPlace[]> {
     return (await s<{ data: SocialPlace }[]>`select data from pvp.social_records where kind = 'place'`).map((r) => r.data);
   }
   return (await Promise.all((await namesIn("place")).map((id) => getRecord("place", id)))).filter((x) => x !== null);
+}
+
+/** All records of a kind, or only those where a field has one of the values. */
+export async function listRecords<K extends Exclude<Kind, "post">>(kind: K, field?: string & keyof Kinds[K], values: string[] = []): Promise<Kinds[K][]> {
+  const client = sqlClient();
+  if (client) {
+    const s = await client;
+    const only = field ? s`and data->>${field} = any(${values})` : s``;
+    return (await s<{ data: Kinds[K] }[]>`select data from pvp.social_records where kind = ${kind} ${only}`).map((r) => r.data);
+  }
+  const all = (await Promise.all((await namesIn(kind)).map((id) => getRecord(kind, id)))).filter((x) => x !== null);
+  return field ? all.filter((x) => values.includes(String(x[field]))) : all;
 }
 
 /** Adds a record. One that is already there stays as it is. */
@@ -114,7 +144,7 @@ export async function deleteRecord(kind: Kind, id: string) {
     await s`delete from pvp.social_records where kind = ${kind} and id = ${id}`;
     return;
   }
-  const p = kind === "post" ? await getRecord("post", id) : null;
+  const p = kind === "post" || kind === "news" ? await getRecord(kind, id) : null;
   for (const x of p?.pictures ?? []) await fs.rm(pictureOf(x.id), { force: true });
   await fs.rm(fileOf(kind, id), { force: true });
 }
@@ -184,6 +214,7 @@ export async function socialWaiting(u: AdminUser): Promise<number> {
   if (!can.social(u) || !(await socialOn())) return 0;
   const posts = (await listPosts()).filter((p) => seesPost(u, p));
   const own = ownPlace(u);
+  const more = await moreWaiting(u);
   if (own) {
     const today = dayIST();
     const done = new Map((await listShares({ place: own })).map((x) => [x.postId, x]));
@@ -191,9 +222,46 @@ export async function socialWaiting(u: AdminUser): Promise<number> {
       const x = done.get(p.id);
       const posted = !!x && Object.keys(x.links).length > 0;
       return reaches(p, own) && (p.status === "approved" ? p.day <= today && p.day >= addDays(today, -7) && !posted : p.status === "stopped" && posted && !x?.downAt);
-    }).length;
+    }).length + more;
   }
-  return posts.filter((p) => (approves(u).includes(p.from) ? p.status === "review" : desksOf(u).includes(p.from) && isDraft(p) && !!p.backReason)).length;
+  return posts.filter((p) => (approves(u).includes(p.from) ? p.status === "review" : desksOf(u).includes(p.from) && isDraft(p) && !!p.backReason)).length + more;
+}
+
+/** News to look at, questions to answer or approve, and answers this person's own accounts must post. */
+async function moreWaiting(u: AdminUser): Promise<number> {
+  if (!(await moreOn())) return 0;
+  const mine: string[] = desksOf(u);
+  const head: string[] = approves(u);
+  const own = ownPlace(u);
+  const [news, replies] = await Promise.all([mine.length ? listRecords("news", "status", ["new"]) : [], listRecords("reply", "status", ["open", "check", "ready"])]);
+  return news.filter((n) => mine.includes(answersFor(n.place))).length + replies.filter((r) => (r.status === "ready" ? r.place === own || mine.includes(r.place) : (r.status === "open" ? mine : head).includes(answersFor(r.place)))).length;
+}
+
+/** Whether a person of the Fact check desk or the Legal Wing handles something the Social Media Wing sent. */
+export function takesPassed(u: AdminUser, r: Pick<SocialReply, "kind" | "place">): boolean {
+  const [state, district] = r.place.split("/");
+  if (u.scopeState && state !== "main" && state !== u.scopeState) return false;
+  if (u.scopeDistrict && district && district !== u.scopeDistrict) return false;
+  const to = passedTo(r.kind);
+  return to === "facts" ? can.factCheck(u) : to === "legal" && ["founder", "legal_head", "legal_helpline"].includes(u.role);
+}
+/** What waits at one of those desks for this person. */
+export async function passedWaiting(u: AdminUser, to: PassedTo): Promise<SocialReply[]> {
+  if (!(to === "facts" ? can.factCheck(u) : ["founder", "legal_head", "legal_helpline"].includes(u.role)) || !(await moreOn())) return [];
+  return (await listRecords("reply", "status", ["passed"])).filter((r) => passedTo(r.kind) === to && takesPassed(u, r)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/** Copies pictures to a post, so that the two can be changed and deleted apart from each other. */
+export async function copyPictures(pictures: SocialPicture[], post: SocialPost): Promise<SocialPicture[]> {
+  const out = pictures.map((x, i) => ({ id: newId(), type: x.type, name: `${post.postNo} ${i + 1}` }));
+  const client = sqlClient();
+  for (const [i, x] of pictures.entries()) {
+    if (client) {
+      const s = await client;
+      await s`insert into pvp.social_files (id, post_id, type, data) select ${out[i].id}, ${post.id}, type, data from pvp.social_files where id = ${x.id}`;
+    } else await fs.copyFile(pictureOf(x.id), pictureOf(out[i].id));
+  }
+  return out;
 }
 
 /* ---------- pictures ---------- */
@@ -212,13 +280,21 @@ export async function deletePicture(id: string) {
 
 const say = (error: string, status: number) => Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 
-/** POST /api/admin/social-pictures/:post: the bytes of one JPEG or PNG. Adds it to a post that is still being made. */
+/** The post or local news that pictures belong to. */
+async function ownerOf(id: string) {
+  const post = await getRecord("post", id);
+  if (post) return { kind: "post" as const, record: post };
+  const news = (await moreOn()) ? await getRecord("news", id) : null;
+  return news && { kind: "news" as const, record: news };
+}
+
+/** POST /api/admin/social-pictures/:post: the bytes of one JPEG or PNG. Adds it to a post that is still being made, or to local news that is still new. */
 export async function POST(req: Request, postId: string) {
   const u = await currentAdmin();
   if (!u) return say("You are signed out. Sign in again.", 401);
-  const may = (p: SocialPost) => desksOf(u).includes(p.from) && isDraft(p);
-  const before = can.social(u) && (await socialOn()) ? await getRecord("post", postId) : null;
-  if (!before || !may(before)) return say("Pictures can be added only while the post is being made.", 403);
+  const may = (p: SocialPost | SocialNews) => ("postNo" in p && "platforms" in p ? desksOf(u).includes(p.from) && isDraft(p) : "newsNo" in p && p.status === "new" && postsFor(u, p.place));
+  const owner = can.social(u) && (await socialOn()) ? await ownerOf(postId) : null;
+  if (!owner || !may(owner.record)) return say("Pictures can be added only while the post is being made.", 403);
   if (Number(req.headers.get("content-length")) > MAX_PICTURE) return say("The picture is larger than 4 MB.", 413);
   const data = Buffer.from(await req.arrayBuffer());
   const type = typeOf(data);
@@ -233,10 +309,10 @@ export async function POST(req: Request, postId: string) {
     await fs.mkdir(path.dirname(pictureOf(id)), { recursive: true });
     await fs.writeFile(pictureOf(id), data, { mode: 0o600 });
   }
-  const r = await updateRecord("post", postId, (p) => {
-    if (!may(p)) return "This post is no longer being made.";
-    if (p.pictures.length >= MAX_PICTURES) return `A post can have ${MAX_PICTURES} pictures.`;
-    p.pictures.push({ id, type, name: `${p.postNo} ${p.pictures.length + 1}` });
+  const r = await updateRecord(owner.kind, postId, (p) => {
+    if (!may(p)) return "This can no longer be changed.";
+    if (p.pictures.length >= MAX_PICTURES) return `Only ${MAX_PICTURES} pictures fit.`;
+    p.pictures.push({ id, type, name: `${"newsNo" in p ? p.newsNo : p.postNo} ${p.pictures.length + 1}` });
     if (p.status === "idea") p.status = "making";
     p.updatedAt = new Date().toISOString();
   });
@@ -247,13 +323,14 @@ export async function POST(req: Request, postId: string) {
   return Response.json({ id });
 }
 
-/** GET /api/admin/social-pictures/:post/:picture, for everybody who may see the post. */
+/** GET /api/admin/social-pictures/:post/:picture, for everybody who may see the post or the news. */
 export async function GET(_: Request, postId: string, id: string) {
   const u = await currentAdmin();
   if (!u) return say("signed_out", 401);
-  const p = can.social(u) && isId(id) && (await socialOn()) ? await getRecord("post", postId) : null;
+  const owner = can.social(u) && isId(id) && (await socialOn()) ? await ownerOf(postId) : null;
+  const sees = owner && (owner.kind === "post" ? seesPost(u, owner.record) : placeInArea(u, owner.record.place));
   let data: Buffer | null = null;
-  if (p && seesPost(u, p) && p.pictures.some((x) => x.id === id)) {
+  if (owner && sees && owner.record.pictures.some((x) => x.id === id)) {
     const client = sqlClient();
     if (client) {
       const s = await client;

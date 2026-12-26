@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Image as ImageIcon } from "lucide-react";
 import Link from "@/components/Link";
+import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { dayIST } from "@/lib/legal";
 import { usePathname } from "@/lib/nav";
 import { can } from "@/lib/roles";
-import { desks, platformKeys, postStatus, type Desk } from "@/lib/social";
+import { approves, desks, platformKeys, postStatus, type Desk } from "@/lib/social";
 import { platformNames, type Platform } from "@/lib/social-map";
 import { states } from "@/lib/places";
 import type { ViewData } from "@server/views";
+import { toBlob } from "./docs/canvas";
 import { PlatformMark } from "./SocialMap";
-import { Badge, Card, btn, cx, secondary } from "./ui";
+import { Badge, Card, PageHead, btn, cx, secondary } from "./ui";
 
 /* Pieces shared by the Social Media Wing pages. */
 
@@ -28,12 +30,15 @@ export function SocialTabs() {
     { href: SOCIAL, label: "Today", show: work },
     { href: `${SOCIAL}/calendar`, label: "Calendar", show: work && u.role !== "social_place" },
     { href: `${SOCIAL}/posts`, label: "Posts", show: work },
+    { href: `${SOCIAL}/news`, label: "Local news", show: work },
+    { href: `${SOCIAL}/replies`, label: "Replies", show: work },
     { href: `${SOCIAL}/accounts`, label: u.role === "social_place" ? "My accounts" : "Accounts", show: work },
+    { href: `${SOCIAL}/report`, label: "Weekly report", show: work && approves(u).length > 0 },
     { href: `${SOCIAL}/map`, label: "Team map", show: can.seeOrg(u) },
   ].filter((t) => t.show);
   if (tabs.length < 2) return null;
   return (
-    <nav aria-label="Social Media Wing" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label="Social Media Wing" className="mb-6 flex gap-1 overflow-x-auto border-b border-line print:hidden">
       {tabs.map((t) => {
         const on = t.href === SOCIAL ? path === SOCIAL : path.startsWith(t.href);
         return <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined} className={cx("-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm", on ? "border-teal-700 font-semibold text-teal-900" : "border-transparent text-muted hover:text-ink")}>{t.label}</Link>;
@@ -41,6 +46,10 @@ export function SocialTabs() {
     </nav>
   );
 }
+
+export const MoreNotOn = () => (
+  <Card title="Not switched on yet"><p className="text-sm text-ink">This part needs one more database step. Run <code>supabase/migrations/010_pvp_social_more.sql</code> once in the Supabase SQL editor, then open this page again.</p></Card>
+);
 
 export function NotOn() {
   return <Card title="Not switched on yet"><p className="text-sm text-ink">Posts and accounts need their own tables. Run <code>supabase/migrations/009_pvp_social.sql</code> once in the Supabase SQL editor, then open this page again. The team map works already.</p></Card>;
@@ -59,6 +68,17 @@ export function Thumb({ post, picture, className = "h-16 w-[52px]" }: { post: st
 export const StatusBadge = ({ p }: { p: Pick<PostRow, "status"> }) => <Badge value={postStatus[p.status].badge} label={postStatus[p.status].label} />;
 export const deskNames: Record<Desk, string> = { main: "Main party", AP: states.AP.en, TG: states.TG.en };
 
+/** The pages of the second step share this head. */
+export function MoreHead({ title, sub, actions }: { title: string; sub: string; actions?: ReactNode }) {
+  return (
+    <>
+      <AdminTitle title={`${title} | Social Media Wing`} />
+      <PageHead title={title} sub={sub} actions={actions} />
+      <SocialTabs />
+    </>
+  );
+}
+
 export const clock12 = (t?: string) => {
   if (!t) return "";
   const [h, m] = t.split(":").map(Number);
@@ -70,6 +90,39 @@ export const nameOfKey = (key: string, places: PlaceRow[]) => {
   const x = places.find((y) => y.id === key);
   return x ? placeName(x) : key === "main" ? "Main party" : `${deskNames[key as Desk] ?? key} team`;
 };
+
+/* Pictures */
+
+/** Makes a picture small enough to send: at most 4 MB, and 2160 points on its longer side. */
+async function shrink(file: File): Promise<Blob> {
+  if (/^image\/(jpeg|png)$/.test(file.type) && file.size <= 4 * 1024 * 1024) return file;
+  const image = await createImageBitmap(file);
+  const k = Math.min(1, 2160 / Math.max(image.width, image.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(image.width * k);
+  canvas.height = Math.round(image.height * k);
+  const c = canvas.getContext("2d")!;
+  c.fillStyle = "#fff";
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return toBlob(canvas, "image/jpeg", 0.88);
+}
+
+/** Sends pictures one by one to a post or to local news. Answers with what went wrong, or with nothing. */
+export async function sendPictures(id: string, files: File[], say: (text: string) => void): Promise<string> {
+  try {
+    for (const [i, f] of files.entries()) {
+      say(`Adding ${i + 1} of ${files.length}…`);
+      const body = await shrink(f).catch(() => null);
+      if (!body) return `${f.name} is not a picture this browser can open. Use JPG or PNG.`;
+      const res = await fetch(`/api/admin/social-pictures/${id}`, { method: "POST", body, headers: { "Content-Type": body.type }, credentials: "same-origin" });
+      if (!res.ok) return ((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "The picture could not be added. Try again.";
+    }
+    return "";
+  } catch {
+    return "The picture could not be added. Check the internet connection and try again.";
+  }
+}
 
 /** Boxes to tick for the apps a post goes to. */
 export function PlatformPicks({ value, onChange }: { value: Platform[]; onChange: (v: Platform[]) => void }) {

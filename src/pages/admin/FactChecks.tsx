@@ -5,6 +5,7 @@ import { AdminTitle } from "@/components/Meta";
 import { factText, verdictColors } from "@/content/factcheck";
 import { useView } from "@/lib/api";
 import type { FactStatus } from "@/lib/types";
+import SocialPassed from "./SocialPassed";
 import { Badge, Card, PageHead, btn, cx, input, secondary } from "./ui";
 
 const t = factText.en;
@@ -45,6 +46,7 @@ export default function FactChecks() {
           </Link>
         ))}
       </div>
+      <SocialPassed to="facts" />
       <Card
         title={`Releases (${list.length})`}
         actions={

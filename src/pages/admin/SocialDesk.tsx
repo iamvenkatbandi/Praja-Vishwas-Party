@@ -79,7 +79,9 @@ export function SocialToday() {
   const posted = areas.filter((x) => postedOn(x, day)).length;
   const quiet = d.places.flatMap((x) => platformKeys.filter((k) => x.accounts[k] && isQuiet(x.accounts[k], day)).map((k) => ({ x, k, n: daysQuiet(x.accounts[k]!, day)! }))).sort((a, b) => b.n - a.n);
   const own = d.mine.flatMap((place) => toPost(d, place, day).map((p) => ({ p, place })));
-  const needs = d.stillUp.length + review.length + back.length + late.length + own.length + Math.min(quiet.length, 1);
+  const w = d.waiting;
+  const comments = w.open + w.check + w.ready;
+  const needs = w.news + comments + d.stillUp.length + review.length + back.length + late.length + own.length + Math.min(quiet.length, 1);
   return (
     <div className="pb-8">
       <Head title="Social Media Wing" sub={area + longDay(day)} d={d} />
@@ -103,6 +105,8 @@ export function SocialToday() {
                     return <Need key={`${x.postId}${x.place}`} href={postHref(p.id, x.place)} title={`Take down ${p.postNo}`} sub={`${nameOfKey(x.place, d.places)} · ${p.stopReason ?? ""}`} tone="red" pill="Now" />;
                   })}
                   {review.map((p) => <Need key={p.id} href={postHref(p.id)} title={`Approve ${p.postNo}`} sub={`${p.title} · goes out ${p.day === day ? "today" : fmtDay(p.day)}${p.time ? `, ${clock12(p.time)}` : ""}`} tone="gold" pill="Approve" />)}
+                  {w.news > 0 && <Need href={`${SOCIAL}/news`} title={`${w.news} local news to look at`} sub="Sent by the constituencies" tone="teal" pill="New" />}
+                  {comments > 0 && <Need href={`${SOCIAL}/replies`} title={`${comments} comment${comments === 1 ? "" : "s"} waiting`} sub={[w.open && `${w.open} to answer`, w.check && `${w.check} answer${w.check === 1 ? "" : "s"} to approve`, w.ready && `${w.ready} to post`].filter(Boolean).join(" · ")} tone="gold" pill="Answer" />}
                   {back.map((p) => <Need key={p.id} href={postHref(p.id)} title={`Change ${p.postNo}`} sub={p.backReason!} tone="gold" pill="Sent back" />)}
                   {own.slice(0, 8).map(({ p, place }) => <Need key={p.id + place} href={postHref(p.id, place)} title={`Post ${p.postNo} on ${place === "main" ? "the main accounts" : `the ${deskNames[place as Desk]} accounts`}`} sub={p.title} tone={p.day < day ? "red" : "teal"} pill={p.day < day ? "Late" : clock12(p.time) || "Today"} />)}
                   {late.map((p) => <Need key={p.id} href={postHref(p.id)} title={`Finish ${p.postNo}`} sub={`${p.title} · was planned for ${fmtDay(p.day)}`} tone="red" pill="Late" />)}
@@ -197,6 +201,15 @@ function PlaceToday({ d, own, day }: { d: DeskData; own: string; day: string }) 
           </Card>
           {done.length > 0 && <Card title="Posted today"><ul className="divide-y divide-line">{done.map((p) => <li key={p.id}><Link href={postHref(p.id)} className={rowLink}><span className="min-w-0 flex-1 font-semibold">{p.title}</span><Pill tone="teal">{doneBy(d, p, own)!.apps} of {p.platforms.length} apps</Pill></Link></li>)}</ul></Card>}
           {soon.length > 0 && <Card title="Coming next"><ul className="divide-y divide-line">{soon.map((p) => <li key={p.id}><Link href={postHref(p.id)} className={rowLink}><span className="min-w-0 flex-1 font-semibold">{p.title}</span><span className="text-[13px] text-muted">{fmtDay(p.day)}</span></Link></li>)}</ul></Card>}
+          {d.more && (
+            <Card title="Tell the state team">
+              {d.waiting.ready > 0 && <Link href={`${SOCIAL}/replies`} className="mb-4 flex items-center gap-3 rounded-md bg-gold-50 px-4 py-3 text-sm font-semibold"><span className="flex-1">{d.waiting.ready} answer{d.waiting.ready === 1 ? " is" : "s are"} ready for you to post</span><Pill tone="gold">Open</Pill></Link>}
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Link href={`${SOCIAL}/news?new=1`} className={cx(btn, secondary)}>Send local news</Link>
+                <Link href={`${SOCIAL}/replies?new=1`} className={cx(btn, secondary)}>Ask about a comment</Link>
+              </div>
+            </Card>
+          )}
           <Card title="Posted something of your own?">
             <p className="mb-3 text-sm">You may post your own local photos and events without asking. If there is a promise, a claim, a number, or another party or leader in it, ask the state team first.</p>
             <OwnPost place={own} />
