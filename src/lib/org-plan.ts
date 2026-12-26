@@ -216,7 +216,7 @@ export const YOUTH_ZONES = "youth-zones";
 export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
   c.under === NRI_WING || (!c.unitId && c.key === NRI_WING) ? { href: "/admin/nri-wing", name: "NRI Wing" }
   : c.under === IT_TEAM || (!c.unitId && c.key === IT_TEAM) ? { href: "/admin/it-team", name: "Social Media and Technology (IT) Team" }
-  : c.under === LEGAL_WING || c.key === LEGAL_WING ? { href: "/admin/legal-wing", name: "Legal Wing" }
+  : c.under === LEGAL_WING || c.key === LEGAL_WING ? { href: "/admin/legal-wing/map", name: "Legal Wing" }
   : c.under === IT_WING || c.key === IT_WING ? { href: "/admin/it-wing", name: "IT Wing" }
   : c.under === FARMERS_WING || c.key === FARMERS_WING ? { href: "/admin/farmers-wing", name: "Farmers' Wing" }
   : c.under === STUDENTS_WING || c.key === STUDENTS_WING ? { href: "/admin/students-wing", name: "Students Wing" }

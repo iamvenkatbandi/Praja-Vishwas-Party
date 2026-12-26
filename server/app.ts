@@ -8,6 +8,7 @@ import * as roomFile from "./room-file";
 import * as roomToken from "./room-token";
 import * as photos from "./photos";
 import * as presentations from "./presentations";
+import * as legal from "./legal";
 
 /*
  * The whole back end is one function: /api/*.
@@ -16,6 +17,7 @@ import * as presentations from "./presentations";
  *   GET  /api/admin/export     member CSV (founder only)
  *   GET  /api/admin/photos/:id  a member's photo (staff who may see that member)
  *   /api/admin/presentation-pictures  pictures in saved presentations (staff)
+ *   GET  /api/admin/legal-files/:case/:proof  proof in a legal case (the people working on it)
  *   /api/admin/room/...        team room chat, files and call tokens
  */
 
@@ -32,6 +34,7 @@ const routes: [string, RegExp, Handler][] = [
   ["GET", /^\/api\/admin\/photos\/([\w-]+)$/, (req, p) => photos.GET(req, p[1])],
   ["POST", /^\/api\/admin\/presentation-pictures$/, (req) => presentations.POST(req)],
   ["GET", /^\/api\/admin\/presentation-pictures\/(\w+)$/, (req, p) => presentations.GET(req, p[1])],
+  ["GET", /^\/api\/admin\/legal-files\/([\w-]+)\/([\w-]+)$/, (req, p) => legal.GET(req, p[1], p[2])],
   ["GET", /^\/api\/admin\/room\/chat$/, (req) => room.GET(req)],
   ["POST", /^\/api\/admin\/room\/chat$/, (req) => room.POST(req)],
   ["POST", /^\/api\/admin\/room\/files$/, (req) => roomUpload.POST(req)],

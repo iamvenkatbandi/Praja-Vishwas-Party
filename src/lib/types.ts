@@ -141,9 +141,13 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: "founder" | "state_coordinator" | "district_coordinator" | "verification_officer" | "recruitment_panel" | "fact_checker" | "researcher" | "script_writer";
+  role: "founder" | "state_coordinator" | "district_coordinator" | "verification_officer" | "recruitment_panel" | "fact_checker" | "researcher" | "script_writer" | "legal_head" | "lawyer" | "legal_helpline";
   scopeState?: string;
+  /** Legal heads only: a zone of the Legal Wing (its name in src/lib/legal-map.ts). */
+  scopeZone?: string;
   scopeDistrict?: string;
+  /** The number to call this person on, shown to the Legal Wing. */
+  mobile?: string;
   passwordHash: string;
   active: boolean;
   /** This person's own member record, so their control-room work counts as party work. Set by the founder. */

@@ -4,7 +4,7 @@ import type { AdminUser } from "./types";
 export type Role = AdminUser["role"];
 
 /** The parts of a staff account the browser may see. */
-export type Me = Pick<AdminUser, "id" | "name" | "email" | "role" | "scopeState" | "scopeDistrict">;
+export type Me = Pick<AdminUser, "id" | "name" | "email" | "role" | "scopeState" | "scopeDistrict" | "scopeZone">;
 type U = Pick<AdminUser, "role">;
 
 export const roleLabels: Record<Role, string> = {
@@ -16,10 +16,15 @@ export const roleLabels: Record<Role, string> = {
   fact_checker: "Fact checker",
   researcher: "Researcher",
   script_writer: "Script writer",
+  legal_head: "Legal head",
+  lawyer: "Lawyer",
+  legal_helpline: "Legal helpline",
 };
 
+/** The Legal Wing's own logins. */
+const legalRoles: Role[] = ["legal_head", "lawyer", "legal_helpline"];
 /** Roles for one kind of desk work. They never see members, the party chart or complaints. */
-const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer"];
+const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles];
 const leaders: Role[] = ["founder", "state_coordinator"];
 
 export const can = {
@@ -65,6 +70,12 @@ export const can = {
   deletePresentations: (u: U) => leaders.includes(u.role),
   /** Delete a slide from the Presentation Maker, for everybody. */
   deleteSlides: (u: U) => leaders.includes(u.role),
+  /** Open the Legal Wing's work page. Which cases a person sees there is decided case by case, in src/lib/legal.ts. */
+  legal: (u: U) => u.role === "founder" || legalRoles.includes(u.role),
+  /** Write down a new help call. */
+  addLegal: (u: U) => ["founder", "legal_head", "legal_helpline"].includes(u.role),
+  /** See only how many cases there are in their area: no names and no details. */
+  legalNumbers: (u: U) => ["state_coordinator", "district_coordinator"].includes(u.role),
   teamRoom: () => true,
   /** Membership card preview and download: anyone who can see members. */
   memberCards: (u: U) => !deskOnly.includes(u.role),

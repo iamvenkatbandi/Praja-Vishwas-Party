@@ -21,7 +21,7 @@ export default function Team() {
                 <tr key={a.id} className={a.active ? "" : "opacity-50"}>
                   <td className="py-3"><p className="font-semibold">{a.name}</p><p className="text-muted text-[12px]">{a.email}</p></td>
                   <td>{roleLabels[a.role]}</td>
-                  <td>{a.scopeDistrict || a.scopeState || "All"}</td>
+                  <td>{a.scopeDistrict || a.scopeZone || a.scopeState || "All"}</td>
                   <td className="text-right">
                     {a.id !== u.id && (
                       <form action={toggleTeamMember}>
