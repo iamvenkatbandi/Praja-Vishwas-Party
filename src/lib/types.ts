@@ -287,6 +287,8 @@ export interface SiteSettings {
   founderQuoteEn?: string;
   /** Built-in launch posts (slugs) that the team deleted in the control room. */
   hiddenPosts?: string[];
+  /** Slides (ids in src/content/slides.ts) deleted from the Presentation Maker for the whole team. */
+  deletedSlides?: string[];
   /** Party chart committees already added from src/lib/org-plan.ts, so a removed one is not added back. */
   chartKeys?: string[];
   /** One-time changes already made to the live chart (see admin.orgchart). */

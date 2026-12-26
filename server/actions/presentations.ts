@@ -52,3 +52,17 @@ export async function deletePresentation(id: string): Promise<{ error: string } 
   await removePresentation(p.id);
   await tx((db) => audit(db, { actor: u.email, action: "presentation.delete", target: p.name }));
 }
+
+/** Deletes a slide from the Presentation Maker for everybody. Presentations that already have it keep their copy. */
+export async function deleteSlide(id: string): Promise<{ error: string } | undefined> {
+  const u = await requireAdmin();
+  if (!can.deleteSlides(u)) return { error: "Only the founder or a state coordinator can delete a slide for the whole team." };
+  const slide = templates.find((t) => t.id === id);
+  if (!slide) return { error: "This slide was not found." };
+  await tx((db) => {
+    const gone = db.settings?.deletedSlides ?? [];
+    if (gone.includes(slide.id)) return;
+    db.settings = { ...db.settings, deletedSlides: [...gone, slide.id] };
+    audit(db, { actor: u.email, action: "slide.delete", target: slide.name });
+  });
+}

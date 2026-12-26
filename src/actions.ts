@@ -97,3 +97,4 @@ export const saveScript = a("saveScript");
 export const deleteScript = a("deleteScript");
 export const savePresentation = a("savePresentation");
 export const deletePresentation = a("deletePresentation");
+export const deleteSlide = a("deleteSlide");

@@ -63,6 +63,8 @@ export const can = {
   approveScripts: (u: U) => leaders.includes(u.role),
   /** Delete a presentation somebody else made. Everybody in the control room may open, change and save them. */
   deletePresentations: (u: U) => leaders.includes(u.role),
+  /** Delete a slide from the Presentation Maker, for everybody. */
+  deleteSlides: (u: U) => leaders.includes(u.role),
   teamRoom: () => true,
   /** Membership card preview and download: anyone who can see members. */
   memberCards: (u: U) => !deskOnly.includes(u.role),

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { ArrowDown, ArrowUp, Copy, FileDown, FolderOpen, Plus, Save, Trash2, Undo2, X } from "lucide-react";
 import type { ViewData } from "@server/views";
 import { AdminTitle } from "@/components/Meta";
-import { deletePresentation } from "@/actions";
+import { deletePresentation, deleteSlide } from "@/actions";
 import { slideGroups, slideSets, slides, type SlideGroup } from "@/content/slides";
 import { NotFoundError, useView } from "@/lib/api";
 import { cleanSlide } from "./slides/clean";
@@ -38,7 +38,7 @@ async function lastWork(user: string): Promise<Deck | undefined> {
 /** Presentation Maker: choose slides, write on them, save them for the team, and download them as PowerPoint or PDF in the language needed. */
 export default function PresentationMaker() {
   const { me } = useView("admin.panel");
-  const { on, list } = useView("admin.presentations");
+  const { on, list, deletedSlides, canDeleteSlides } = useView("admin.presentations");
   const [deck, setDeck] = useState<Deck | null>(null);
   const [view, setView] = useState<"saved" | "choose" | "edit">(list.length ? "saved" : "choose");
   const [round, setRound] = useState(0); // a new number for each presentation that is opened, so that Undo starts afresh
@@ -88,7 +88,7 @@ export default function PresentationMaker() {
       {!keeps && <p role="alert" className="mb-4 rounded-md bg-amber-50 px-4 py-2.5 text-sm text-amber-900">This browser cannot keep your work. Save it for the team or download the file before you close the page.</p>}
       {error && <p role="alert" className="mb-4 rounded-md bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-800">{error}</p>}
       {deck && view === "saved" && <Saved list={list} current={deck.slides.length ? deck : null} onOpen={open} onBack={() => setView("edit")} onError={setError} />}
-      {deck && view === "choose" && <Choose deck={deck} setDeck={setDeck} onStart={(d) => leave() && show(d, "edit")} onEdit={() => setView("edit")} />}
+      {deck && view === "choose" && <Choose deck={deck} setDeck={setDeck} gone={deletedSlides} canDelete={canDeleteSlides} onStart={(d) => leave() && show(d, "edit")} onEdit={() => setView("edit")} />}
       {deck && view === "edit" && <Edit key={round} deck={deck} setDeck={setDeck} canSave={on} onChoose={() => setView("choose")} onOpen={(id) => void openSaved(id).then((d) => show(d, "edit"), () => setError("The newer one could not be opened. Try again."))} />}
     </div>
   );
@@ -147,14 +147,17 @@ function LangSelect({ deck, setDeck }: { deck: Deck; setDeck: SetDeck }) {
   );
 }
 
-function Choose({ deck, setDeck, onStart, onEdit }: { deck: Deck; setDeck: SetDeck; onStart: (d: Deck) => void; onEdit: () => void }) {
+function Choose({ deck, setDeck, gone, canDelete, onStart, onEdit }: { deck: Deck; setDeck: SetDeck; gone: string[]; canDelete: boolean; onStart: (d: Deck) => void; onEdit: () => void }) {
   const [group, setGroup] = useState<SlideGroup | "">("");
   const [open, setOpen] = useState("");
+  const [asking, setAsking] = useState("");
+  const left = slides.filter((s) => !gone.includes(s.id));
+  const sets = slideSets.map((s) => ({ ...s, ids: s.ids.filter((id) => !gone.includes(id)) })).filter((s) => s.ids.length);
   const add = (id: string) => setDeck({ ...deck, slides: [...deck.slides, fresh(id)], changed: true });
   return (
     <>
       <Card title="Start from an occasion" className="mb-5" bodyClassName="flex flex-wrap gap-2">
-        {slideSets.map((s) => (
+        {sets.map((s) => (
           <button key={s.name} type="button" onClick={() => onStart({ name: s.name, lang: deck.lang, slides: s.ids.map(fresh), changed: true })} className={cx(btn, secondary)}>
             {s.name} <span className="font-normal opacity-70">{plural(s.ids.length)}</span>
           </button>
@@ -164,14 +167,14 @@ function Choose({ deck, setDeck, onStart, onEdit }: { deck: Deck; setDeck: SetDe
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show">
           {(["", ...Object.keys(slideGroups)] as (SlideGroup | "")[]).map((g) => (
             <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(g)} className={cx("min-h-8 rounded-md px-3 text-[13px] font-medium", group === g ? "bg-teal-800 text-white" : "text-muted hover:bg-teal-50")}>
-              {g ? slideGroups[g] : "All"} ({slides.filter((s) => !g || s.group === g).length})
+              {g ? slideGroups[g] : "All"} ({left.filter((s) => !g || s.group === g).length})
             </button>
           ))}
         </div>
         <LangSelect deck={deck} setDeck={setDeck} />
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {slides.filter((s) => !group || s.group === group).map((s) => {
+        {left.filter((s) => !group || s.group === group).map((s) => {
           const n = deck.slides.filter((x) => x.id === s.id).length;
           return (
             <li key={s.id} className={cx("overflow-hidden rounded-lg border bg-white [contain-intrinsic-size:auto_300px] [content-visibility:auto]", n ? "border-teal-700 ring-2 ring-teal-700/25" : "border-line")}>
@@ -181,6 +184,7 @@ function Choose({ deck, setDeck, onStart, onEdit }: { deck: Deck; setDeck: SetDe
               <div className="flex items-center gap-3 px-4 py-2.5">
                 <span className="min-w-0 flex-1 text-sm font-semibold">{s.name}{n > 0 && <span className="block text-[13px] font-normal text-teal-700">{n === 1 ? "Added" : `Added ${n} times`}</span>}</span>
                 <button type="button" aria-label={`Add ${s.name}`} onClick={() => add(s.id)} className={cx(btn, secondary, "min-h-8 px-3 py-1")}>{n ? "Add again" : "Add"}</button>
+                {canDelete && <button type="button" aria-label={`Delete ${s.name}`} title="Delete this slide for the whole team" onClick={() => setAsking(s.id)} className="rounded-md p-2 text-muted hover:bg-red-50 hover:text-red-800"><Trash2 className="size-4" /></button>}
               </div>
             </li>
           );
@@ -192,7 +196,41 @@ function Choose({ deck, setDeck, onStart, onEdit }: { deck: Deck; setDeck: SetDe
         </div>
       )}
       {open && <Viewer id={open} lang={deck.lang} onAdd={() => { add(open); setOpen(""); }} onClose={() => setOpen("")} />}
+      {asking && <DeleteSlide key={asking} id={asking} lang={deck.lang} onClose={() => setAsking("")} />}
     </>
+  );
+}
+
+/** Asks before a slide is deleted from the Presentation Maker for everybody. */
+function DeleteSlide({ id, lang, onClose }: { id: string; lang: SlideLang; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => ref.current?.showModal(), []);
+  const remove = async () => {
+    setBusy(true);
+    try {
+      const r = await deleteSlide(id);
+      if (!r?.error) return onClose();
+      setError(r.error);
+    } catch {
+      setError("It could not be deleted. Check the internet connection and try again.");
+    }
+    setBusy(false);
+  };
+  return (
+    <dialog ref={ref} onClose={onClose} aria-labelledby="delete-slide" className="m-auto w-[min(520px,94vw)] overflow-hidden rounded-lg bg-white backdrop:bg-teal-950/70">
+      <SlideView html={templateOf(id)} lang={lang} className="border-b border-line" />
+      <div className="p-5">
+        <h2 id="delete-slide" className="font-display text-lg font-semibold">Delete “{nameOf(id)}” permanently?</h2>
+        <p className="mt-2 text-sm text-muted">It goes away from the Presentation Maker for the whole team, and there is no button to bring it back. Presentations that already have this slide keep it.</p>
+        {error && <p role="alert" className="mt-3 rounded-md bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-800">{error}</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" disabled={busy} onClick={() => void remove()} className={cx(btn, "bg-red-700 text-white hover:bg-red-800")}><Trash2 className="size-4" /> {busy ? "Deleting…" : "Delete permanently"}</button>
+          <button type="button" disabled={busy} autoFocus onClick={onClose} className={cx(btn, secondary)}>Keep it</button>
+        </div>
+      </div>
+    </dialog>
   );
 }
 
