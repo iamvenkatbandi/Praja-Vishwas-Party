@@ -1,4 +1,6 @@
 import { redirect } from "../http";
+import { legalZones } from "@/lib/legal-map";
+import { mobileSchema } from "@/lib/validation";
 import { z } from "zod";
 import { tx, read, audit, now, newId, type FounderStage } from "../db";
 import { createSession, destroySession, ensureFounderSeed, hashPassword, requireAdmin, verifyPassword, can, inScope, type Role } from "../auth";
@@ -47,6 +49,7 @@ export async function setFounderStage(fd: FormData) {
 
 export async function addMemberNote(fd: FormData) {
   const u = await requireAdmin();
+  if (!can.seeMembers(u)) return;
   const id = String(fd.get("id"));
   const text = String(fd.get("text") || "").trim().slice(0, 1000);
   const tags = String(fd.get("tags") || "")
@@ -80,7 +83,9 @@ export async function setMessageStatus(fd: FormData) {
 const teamSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().toLowerCase().email(),
-  role: z.enum(["state_coordinator", "district_coordinator", "verification_officer", "recruitment_panel", "fact_checker", "researcher", "script_writer"]),
+  role: z.enum(["state_coordinator", "district_coordinator", "verification_officer", "recruitment_panel", "fact_checker", "researcher", "script_writer", "legal_head", "lawyer", "legal_helpline"]),
+  mobile: z.string().trim().max(20).default(""),
+  scopeZone: z.string().max(80).optional(),
   scopeState: z.string().max(10).optional(),
   scopeDistrict: z.string().max(80).optional(),
   password: z.string().min(12),
@@ -91,6 +96,10 @@ export async function addTeamMember(_: { error?: string; ok?: boolean } | null, 
   const parsed = teamSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: "Check the fields. Passwords need at least 12 characters." };
   const v = parsed.data;
+  const mobile = v.mobile ? mobileSchema.safeParse(v.mobile).data : undefined;
+  if (v.mobile && !mobile) return { error: "Write a 10-digit mobile number." };
+  // A zone is only for a legal head, and only within the chosen state.
+  const scopeZone = v.role === "legal_head" && !v.scopeDistrict ? legalZones.find((z) => z.name === v.scopeZone && z.state === v.scopeState)?.name : undefined;
   const result = await tx((db): { error?: string; ok?: boolean } => {
     if (db.admins.some((a) => a.email === v.email)) return { error: "That email already has an account." };
     db.admins.push({
@@ -99,7 +108,9 @@ export async function addTeamMember(_: { error?: string; ok?: boolean } | null, 
       email: v.email,
       role: v.role as Role,
       scopeState: v.scopeState || undefined,
+      scopeZone,
       scopeDistrict: v.scopeDistrict || undefined,
+      mobile,
       passwordHash: hashPassword(v.password),
       active: true,
     });

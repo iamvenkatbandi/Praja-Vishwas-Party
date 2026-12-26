@@ -18,6 +18,7 @@ import { fillVolunteerApps, withoutApp } from "../volunteers";
 import { currentProfiles, profileOfMember } from "../skills";
 import { byCode, broughtInBy } from "../referrals";
 import { waitingFor } from "../activity";
+import { legalWaiting } from "../legal";
 import { reviewer } from "../verification";
 import { hasPhoto, photosOn } from "../photos";
 import { needsTelling } from "@/lib/verification";
@@ -29,7 +30,7 @@ import type { Me } from "@/lib/roles";
  * own area, masks contact details where the role says so, and returns only what the page shows.
  */
 
-const me = (u: AdminUser): Me => ({ id: u.id, name: u.name, email: u.email, role: u.role, scopeState: u.scopeState, scopeDistrict: u.scopeDistrict });
+const me = (u: AdminUser): Me => ({ id: u.id, name: u.name, email: u.email, role: u.role, scopeState: u.scopeState, scopeDistrict: u.scopeDistrict, scopeZone: u.scopeZone });
 const str = (q: URLSearchParams, k: string) => q.get(k) || "";
 
 /** Volunteer tasks, without the phone number for roles that may not see it. */
@@ -393,7 +394,8 @@ export const adminViews = {
       work: can.seeActivity(u) ? waitingFor(u, db).length : 0,
     }));
     const chatUnread = await unreadTotal(u).catch(() => 0);
-    return { me: me(u), roleLabel: roleLabels[u.role], counts, chatUnread };
+    const legal = await legalWaiting(u).catch(() => 0);
+    return { me: me(u), roleLabel: roleLabels[u.role], counts: { ...counts, legal }, chatUnread };
   },
 
   "admin.dashboard": async () => {

@@ -98,3 +98,22 @@ export const deleteScript = a("deleteScript");
 export const savePresentation = a("savePresentation");
 export const deletePresentation = a("deletePresentation");
 export const deleteSlide = a("deleteSlide");
+
+// Legal Wing
+export type { LegalResult } from "@server/actions/legal";
+export const addLegalCase = a("addLegalCase");
+export const editLegalCase = a("editLegalCase");
+export const giveLegalCase = a("giveLegalCase");
+export const answerLegalCase = a("answerLegalCase");
+export const markLegalClock = a("markLegalClock");
+export const setLegalDate = a("setLegalDate");
+export const addLegalLine = a("addLegalLine");
+export const addLegalProof = a("addLegalProof");
+export const removeLegalProof = a("removeLegalProof");
+export const addLegalHelper = a("addLegalHelper");
+export const removeLegalHelper = a("removeLegalHelper");
+export const writeLegalResult = a("writeLegalResult");
+export const setLegalStatus = a("setLegalStatus");
+export const saveLegalFiling = a("saveLegalFiling");
+export const tickLegalFiling = a("tickLegalFiling");
+export const deleteLegalFiling = a("deleteLegalFiling");

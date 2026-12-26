@@ -126,7 +126,13 @@ const router = createBrowserRouter(
           <Route path="organisation" lazy={admin("Organisation")} />
           <Route path="organisation/chart" lazy={admin("OrgChart")} />
           <Route path="social-media-wing" lazy={admin("SocialWing")} />
-          <Route path="legal-wing" lazy={admin("LegalWing")} />
+          <Route path="legal-wing" lazy={admin("LegalToday")} />
+          <Route path="legal-wing/calls" lazy={admin("LegalCalls")} />
+          <Route path="legal-wing/calls/new" lazy={admin("LegalNewCall")} />
+          <Route path="legal-wing/cases" lazy={admin("LegalCases")} />
+          <Route path="legal-wing/cases/:id" lazy={admin("LegalCasePage")} />
+          <Route path="legal-wing/filings" lazy={admin("LegalFilings")} />
+          <Route path="legal-wing/map" lazy={admin("LegalWing")} />
           <Route path="it-wing" lazy={admin("ItWing")} />
           <Route path="farmers-wing" lazy={admin("FarmersWing")} />
           <Route path="students-wing" lazy={admin("StudentsWing")} />

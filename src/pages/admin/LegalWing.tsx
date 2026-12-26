@@ -5,6 +5,7 @@ import { useView } from "@/lib/api";
 import { legalLevels, legalPanels, zoneSeat } from "@/lib/legal-map";
 import { LEGAL_WING, LEGAL_ZONES } from "@/lib/org-plan";
 import { Stem } from "./OrgChart";
+import { LegalTabs } from "./legalParts";
 import { PageHead, StatCard } from "./ui";
 import { Level, WingLevels, WingPanels, num, planPeople } from "./WingMap";
 
@@ -23,6 +24,7 @@ export default function LegalWing() {
         <span className="font-semibold text-ink">Legal Wing</span>
       </nav>
       <PageHead title="Legal Wing" sub="For party leaders and members, on party matters only. Open a team to appoint people, or add the team of a state, district, constituency or mandal." />
+      <LegalTabs />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <StatCard label="People in the full plan" value={num(plan.all)} hint="main wing to mandal, not counting reserve lawyers" icon={<Users className="size-4" />} tone="dark" />

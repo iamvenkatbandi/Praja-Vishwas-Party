@@ -16,6 +16,7 @@ import * as scripts from "./scripts";
 import * as presentations from "./presentations";
 import * as verification from "./verification";
 import * as photos from "./photos";
+import * as legal from "./legal";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
 export const actions = {
@@ -87,6 +88,7 @@ export const actions = {
   savePresentation: presentations.savePresentation,
   deletePresentation: presentations.deletePresentation,
   deleteSlide: presentations.deleteSlide,
+  ...legal,
 };
 
 export type Actions = typeof actions;
