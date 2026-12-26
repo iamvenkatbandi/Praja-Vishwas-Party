@@ -31,6 +31,7 @@ import LegalWing from "./LegalWing";
 import { LegalToday, LegalCalls, LegalCases, LegalFilings } from "./LegalDesk";
 import { LegalCosts, LegalLawyers, LegalPaperPage, LegalPapers, LegalReport } from "./LegalMore";
 import { LegalNewCall, LegalCasePage } from "./LegalCase";
+import { LegalCandidatePage, LegalElections } from "./LegalElections";
 import ItTeam from "./ItTeam";
 import NriWing from "./NriWing";
 import NriCountry from "./NriCountry";
@@ -90,6 +91,6 @@ export function AdminNotFound() {
 /** The pages, by name, for the router in src/main.tsx. This whole module loads only when someone opens /admin. */
 export const pages = {
   Dashboard, Members, Member, Activity, Referrals, Verification, Audit, Messages, Team,
-  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, VolunteerApplications, VolunteerApplication, SkillsDirectory, SkillsProfilePage, Organisation, OrgChart, SocialWing, LegalWing, LegalToday, LegalCalls, LegalNewCall, LegalCases, LegalCasePage, LegalFilings, LegalCosts, LegalPapers, LegalPaperPage, LegalLawyers, LegalReport, ItWing, FarmersWing, StudentsWing, YouthWing, ItTeam, NriWing, NriCountry, Committee, News, WebsiteContent, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio, FactChecks, FactCheckEdit, ResearchDesk, ResearchEdit, Scripts, ScriptEdit, PresentationMaker, BirthdayWishes,
+  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, VolunteerApplications, VolunteerApplication, SkillsDirectory, SkillsProfilePage, Organisation, OrgChart, SocialWing, LegalWing, LegalToday, LegalCalls, LegalNewCall, LegalCases, LegalCasePage, LegalElections, LegalCandidatePage, LegalFilings, LegalCosts, LegalPapers, LegalPaperPage, LegalLawyers, LegalReport, ItWing, FarmersWing, StudentsWing, YouthWing, ItTeam, NriWing, NriCountry, Committee, News, WebsiteContent, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio, FactChecks, FactCheckEdit, ResearchDesk, ResearchEdit, Scripts, ScriptEdit, PresentationMaker, BirthdayWishes,
   AdminNotFound,
 };

@@ -13,7 +13,7 @@ import { states } from "@/lib/places";
 import type { ViewData } from "@server/views";
 import { Field } from "./deskParts";
 import { fmtDay } from "./deskWords";
-import { ActForm, CallLink, ClockRow, DayPill, LEGAL, LegalTabs, Pill, useNow } from "./legalParts";
+import { ActForm, CallLink, ClockRow, DayPill, LEGAL, LegalTabs, Pill, StaffOptions, useNow } from "./legalParts";
 import { Badge, Card, PageHead, btn, cx, fmtDate, input, secondary } from "./ui";
 
 type Data = ViewData<"admin.legalcase">;
@@ -132,15 +132,6 @@ function Person({ label, p, remove }: { label: string; p?: { id: string; name: s
     </div>
   );
 }
-
-const StaffOptions = ({ staff }: { staff: Data["staff"] }) => (
-  <>
-    {([["Near this place", true], ["Others", false]] as const).map(([label, near]) => {
-      const list = staff.filter((a) => a.near === near);
-      return list.length > 0 && <optgroup key={label} label={label}>{list.map((a) => <option key={a.id} value={a.id}>{a.name}{a.area && ` (${a.area === "AP" || a.area === "TG" ? states[a.area].en : a.area})`}{a.covers && ", covers this police station"}{!a.checked && ", not checked yet"}</option>)}</optgroup>;
-    })}
-  </>
-);
 
 /** One case, from the call to the end. What is shown depends on the person: see legalAccess in src/lib/legal.ts. */
 export function LegalCasePage() {

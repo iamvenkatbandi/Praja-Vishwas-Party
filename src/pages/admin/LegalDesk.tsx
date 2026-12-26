@@ -102,7 +102,15 @@ export function LegalToday() {
                   ))}</ul> : <p className="text-sm text-muted">No dates in the next 7 days.</p>}
                 </Card>
                 <Card title="Needs action">
-                  {waiting.length + papers.length + d.costsWaiting ? <ul className="divide-y divide-line">
+                  {waiting.length + papers.length + d.costsWaiting + d.pollCalls + d.candidates ? <ul className="divide-y divide-line">
+                    {([[d.pollCalls, "polling day call", " not solved yet", "red"], [d.candidates, "candidate", " with papers waiting", "gold"]] as const).filter(([n]) => n > 0).map(([n, what, rest, tone]) => (
+                      <li key={what}>
+                        <Link href={`${LEGAL}/elections`} className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 hover:bg-teal-50/40">
+                          <span className="min-w-0 flex-1 font-semibold text-ink">{n} {what}{n === 1 ? "" : "s"}{rest}</span>
+                          <Pill tone={tone}>{tone === "red" ? "Urgent" : "Waiting"}</Pill>
+                        </Link>
+                      </li>
+                    ))}
                     {d.costsWaiting > 0 && (
                       <li>
                         <Link href={`${LEGAL}/costs`} className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 hover:bg-teal-50/40">
