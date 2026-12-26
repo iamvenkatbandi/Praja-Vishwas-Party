@@ -1,6 +1,7 @@
 import { farmersZoneSeats } from "./farmers-map";
 import { itZoneSeats } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
+import { studentsZoneSeats } from "./students-map";
 import type { CommitteeKind, CommitteeStatus, UnitType } from "./types";
 
 /*
@@ -50,6 +51,8 @@ const LEGAL_PURPOSE = "Lawyers for party leaders and members, on party matters o
 const IT_PURPOSE = "Volunteers who keep the party's tools, member data and accounts working and safe, and give phone help and training from state to village.";
 
 const FARMERS_PURPOSE = "Stands with land owners, tenant farmers and farm workers: seeds, water, crop prices, crop loss, farm loans and wages.";
+
+const STUDENTS_PURPOSE = "Helps students aged 18 and above with fees, hostels, exams, careers and safety, and trains the next leaders of the party.";
 
 export const partyCommittees: CommitteeTemplate[] = [
   // General Body: its office-bearers and the committees that run each session
@@ -160,7 +163,7 @@ export const partyCommittees: CommitteeTemplate[] = [
   { key: "wing-grievance", kind: "wing", group: "Functional", name: "Public Grievance Wing", status: "active", lead: "Vice-President", purpose: "Runs the grievance portal and follows up on citizen complaints in the field.", seats: wingSeats },
   // Frontal wings: community
   { key: "wing-youth", kind: "wing", group: "Community", name: "Youth Wing", status: "active", lead: "Youth and Students Lead", purpose: "Ages 18 to 35; jobs and skills campaign.", seats: wingSeats },
-  { key: "wing-students", kind: "wing", group: "Community", name: "Students Wing", status: "active", lead: "Youth and Students Lead", purpose: "College and university campuses.", seats: wingSeats },
+  { key: "wing-students", kind: "wing", group: "Community", name: "Students Wing", status: "active", lead: "Youth and Students Lead", purpose: STUDENTS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "College teams in-charge", "Women students in-charge", "Former students in-charge"] },
   { key: "wing-women", kind: "wing", group: "Community", name: "Women's Wing", status: "active", lead: "Women's Wing Lead", purpose: "Women members, self-help groups, safety and dignity.", seats: wingSeats },
   { key: "wing-farmers", kind: "wing", group: "Community", name: "Farmers' Wing (Rythu)", status: "active", lead: "Farmers and Policy Lead", purpose: FARMERS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Village teams in-charge", "Women farmers in-charge"] },
   { key: "wing-workers", kind: "wing", group: "Community", name: "Workers' Wing", status: "planned", phase: "Phase 2", purpose: "Daily wage, gig and unorganised workers.", seats: wingSeats },
@@ -189,6 +192,7 @@ export const teamOf = {
   "wing-legal": { kind: "wing", group: "Functional", under: "wing-legal", lead: "Legal Wing President" },
   "wing-it": { kind: "wing", group: "Functional", under: "wing-it", lead: "IT Wing President" },
   "wing-farmers": { kind: "wing", group: "Community", under: "wing-farmers", lead: "Farmers' Wing President" },
+  "wing-students": { kind: "wing", group: "Community", under: "wing-students", lead: "Students Wing President" },
   [IT_TEAM]: { kind: "department", group: undefined, under: IT_TEAM, lead: "Social Media and Technology Lead" },
   [SOCIAL_WING]: { kind: "wing", group: "Functional", under: SOCIAL_WING, lead: "Social Media Wing President" },
 } as const;
@@ -200,6 +204,8 @@ export const IT_WING = "wing-it";
 export const IT_ZONES = "it-zones";
 export const FARMERS_WING = "wing-farmers";
 export const FARMERS_ZONES = "farmers-zones";
+export const STUDENTS_WING = "wing-students";
+export const STUDENTS_ZONES = "students-zones";
 /** The page with the teams of the IT Team or of a wing that has its own map; undefined for every other committee. */
 export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
   c.under === NRI_WING || (!c.unitId && c.key === NRI_WING) ? { href: "/admin/nri-wing", name: "NRI Wing" }
@@ -207,6 +213,7 @@ export const socialPage = (c: { key?: string; under?: string; unitId?: string })
   : c.under === LEGAL_WING || c.key === LEGAL_WING ? { href: "/admin/legal-wing", name: "Legal Wing" }
   : c.under === IT_WING || c.key === IT_WING ? { href: "/admin/it-wing", name: "IT Wing" }
   : c.under === FARMERS_WING || c.key === FARMERS_WING ? { href: "/admin/farmers-wing", name: "Farmers' Wing" }
+  : c.under === STUDENTS_WING || c.key === STUDENTS_WING ? { href: "/admin/students-wing", name: "Students Wing" }
   : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing", name: "Social Media Wing" }
   : undefined;
 const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
@@ -289,6 +296,27 @@ export const farmersTeams: CommitteeTemplate[] = [
   farmersTeam(FARMERS_ZONES, "Zone Farmers Heads and Lead Crop Farmers", "Each head guides the districts of one zone. Three expert farmers in each zone share what works for its main crops.", farmersZoneSeats),
 ];
 partyCommittees.push(...farmersTeams);
+
+/*
+ * The Students Wing's teams (Founder's map, 26 Dec 2026), shown on the Students Wing page, not in the Party Chart.
+ * The jobs from state to college and village are in src/lib/students-map.ts.
+ */
+const studentsTeam = (key: string, name: string, purpose: string, seats: string[]): CommitteeTemplate => ({
+  key, ...teamOf["wing-students"], name, purpose, seats, status: "active", added: "2026-12-26",
+});
+export const studentsTeams: CommitteeTemplate[] = [
+  studentsTeam("students-advisers", "Students' Advisers' Panel", "A teacher, a lawyer and a counsellor who guide the President.", ["Adviser x3"]),
+  studentsTeam("students-fees", "Fees and Scholarships Team", "Late fee money and scholarship forms.", ["Head", "Fee dues in-charge", "Scholarships in-charge"]),
+  studentsTeam("students-hostels", "Hostels and Buses Team", "Food, water, rooms and bus passes.", ["Head", "Hostels in-charge", "Buses in-charge"]),
+  studentsTeam("students-exams", "Exams and Admissions Team", "Results, rechecks and seats.", ["Head", "Exams in-charge", "Admissions in-charge"]),
+  studentsTeam("students-careers", "Careers and Skills Team", "Internships, skills and exam coaching.", ["Head", "Internships in-charge", "Coaching in-charge"]),
+  studentsTeam("students-safety", "Safety and Care Team", "Help with ragging, harassment and exam stress, kept private.", ["Head", "Safety in-charge", "Trained counsellor"]),
+  studentsTeam("students-talent", "Sports, Arts and Debates Team", "Finds and shows student talent.", ["Head", "Sports in-charge", "Arts and debates in-charge"]),
+  studentsTeam("students-training", "Leadership Training Team", "Trains the next leaders of the party.", ["Head", "Trainer", "Campus elections in-charge"]),
+  studentsTeam("students-voters", "New Voters Team", "Helps every student aged 18 or above get on the voter list.", ["Head", "Voter forms in-charge", "Voter awareness in-charge"]),
+  studentsTeam(STUDENTS_ZONES, "Zone Students Heads, University Coordinators and Course Leads", "Each head guides the districts of one zone. The University Coordinator links its universities, and three Course Leads speak for each kind of course.", studentsZoneSeats),
+];
+partyCommittees.push(...studentsTeams);
 
 /*
  * The NRI Wing's teams and regions (Founder's plan, 25 Dec 2026). Shown on the NRI Wing page, not in the Party Chart.

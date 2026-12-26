@@ -4,10 +4,11 @@ import { redirect } from "../http";
 import { makeAppointmentLetter } from "./letters";
 import { teamSeatTitles } from "@/lib/social-map";
 import { farmersSeatTitles } from "@/lib/farmers-map";
+import { studentsSeatTitles } from "@/lib/students-map";
 import { itSeatTitles } from "@/lib/it-map";
 import { legalSeatTitles } from "@/lib/legal-map";
 import { childTypes, unitLabels } from "@/lib/org-labels";
-import { FARMERS_WING, IT_TEAM, IT_WING, LEGAL_WING, NRI_WING, ON_HOLD, SOCIAL_WING, areaCommitteeName, citySeats, countrySeats, nriCityKey, nriCountryKey, areaSeats, expandSeats, partyCommittees, socialPage, teamOf, type CommitteeTemplate } from "@/lib/org-plan";
+import { FARMERS_WING, IT_TEAM, IT_WING, LEGAL_WING, NRI_WING, ON_HOLD, SOCIAL_WING, STUDENTS_WING, areaCommitteeName, citySeats, countrySeats, nriCityKey, nriCountryKey, areaSeats, expandSeats, partyCommittees, socialPage, teamOf, type CommitteeTemplate } from "@/lib/org-plan";
 
 /*
  * Forming committees: the party-wide chart (Founder only) and each area unit's committee
@@ -33,10 +34,10 @@ export function mayEdit(u: AdminUser, c: Pick<Committee, "unitId" | "state" | "d
 
 const seatsFrom = (titles: string[]) => expandSeats(titles).map((title) => ({ id: newId(), title }));
 
-/** A local wing of an area. An area's Social Media, Legal, IT or Farmers' Wing gets the jobs of its level on that wing's organisation map. */
+/** A local wing of an area. An area's Social Media, Legal, IT, Farmers' or Students Wing gets the jobs of its level on that wing's organisation map. */
 function localWing(unit: OrgUnit, wing: CommitteeTemplate, order: number): Committee {
   const t = now();
-  const jobs = wing.key === SOCIAL_WING ? teamSeatTitles(unit.type) : wing.key === LEGAL_WING ? legalSeatTitles(unit.type) : wing.key === IT_WING ? itSeatTitles(unit.type) : wing.key === FARMERS_WING ? farmersSeatTitles(unit.type) : [];
+  const jobs = wing.key === SOCIAL_WING ? teamSeatTitles(unit.type) : wing.key === LEGAL_WING ? legalSeatTitles(unit.type) : wing.key === IT_WING ? itSeatTitles(unit.type) : wing.key === FARMERS_WING ? farmersSeatTitles(unit.type) : wing.key === STUDENTS_WING ? studentsSeatTitles(unit.type) : [];
   return {
     id: newId(), kind: "wing", key: wing.key, group: wing.group, name: `${unit.name} ${wing.name}`, purpose: wing.purpose,
     unitId: unit.id, state: unit.state, district: unit.district, status: "active",
@@ -80,14 +81,14 @@ export type AddTeamResult = { id?: string; error?: string };
 const placeLevels = ["constituency", "mandal", "village"] as const;
 
 /**
- * Add a team at one level of the Social Media, Legal, IT or Farmers' Wing's organisation map. A team of the IT Team ("main") or of the wing itself
+ * Add a team at one level of the Social Media, Legal, IT, Farmers' or Students Wing's organisation map. A team of the IT Team ("main") or of the wing itself
  * ("wing") gets the name and seats typed in (Founder only). An area gets one team, with the jobs of its level; a constituency, mandal or village that is not in
- * the party chart yet is added to it.
+ * the party chart yet is added to it. A college's team is kept under the constituency it is in; a constituency has many.
  */
 export async function addWingTeam(fd: FormData): Promise<AddTeamResult> {
   const u = await requireAdmin();
   const level = clean(fd.get("level"), 20);
-  const wingKey = ([LEGAL_WING, IT_WING, FARMERS_WING] as const).find((k) => k === clean(fd.get("wing"), 40)) ?? SOCIAL_WING;
+  const wingKey = ([LEGAL_WING, IT_WING, FARMERS_WING, STUDENTS_WING] as const).find((k) => k === clean(fd.get("wing"), 40)) ?? SOCIAL_WING;
   if (level === "main" || level === "wing") {
     if (!can.editChart(u)) return { error: "Only the Founder can add this team." };
     const body = teamOf[level === "main" ? IT_TEAM : wingKey];
@@ -110,13 +111,16 @@ export async function addWingTeam(fd: FormData): Promise<AddTeamResult> {
 
   if (!can.editOrg(u)) return { error: "Your role cannot add teams." };
   const wing = partyCommittees.find((t) => t.key === wingKey)!;
-  const depth = placeLevels.indexOf(level as (typeof placeLevels)[number]);
+  const inCollege = level === "college" && wingKey === STUDENTS_WING;
+  const depth = inCollege ? 0 : placeLevels.indexOf(level as (typeof placeLevels)[number]);
+  const college = clean(fd.get("college"), 120).replace(/\s+/g, " ");
   if ((depth < 0 && level !== "state" && level !== "district") || (wingKey === LEGAL_WING && level === "village")) return { error: "Choose a level." };
   const state = clean(fd.get("state"), 10);
   const district = level === "state" ? undefined : clean(fd.get("district"), 80);
   const names = placeLevels.slice(0, depth + 1).map((type) => ({ type: type as UnitType, name: clean(fd.get(type), 120).replace(/\s+/g, " ") }));
   const missing = names.find((n) => !n.name);
   if (missing) return { error: `Write the ${missing.type}'s name.` };
+  if (inCollege && !college) return { error: "Write the college's name." };
   return tx((db): AddTeamResult => {
     let unit = db.units.find((x) => x.state === state && (district ? x.type === "district" && x.district === district : x.type === "state"));
     if (!unit) return { error: `Choose a ${district === undefined ? "state" : "district"}.` };
@@ -134,6 +138,17 @@ export async function addWingTeam(fd: FormData): Promise<AddTeamResult> {
       unit = next;
     }
     const at = unit;
+    if (inCollege) {
+      const same = db.committees.find((c) => c.unitId === at.id && c.under === wingKey && c.name.toLowerCase() === college.toLowerCase());
+      if (same) return { id: same.id, error: `${same.name} already has a team. It is open below.` };
+      const id = newId();
+      db.committees.push({
+        id, ...teamOf[STUDENTS_WING], lead: undefined, name: college, unitId: at.id, state: at.state, district: at.district, status: "active",
+        seats: seatsFrom(studentsSeatTitles("college")), order: db.committees.length, createdAt: t, updatedAt: t,
+      });
+      audit(db, { actor: u.email, action: "committee.form", target: college, detail: `${wing.name}, ${at.name}` });
+      return { id };
+    }
     const have = db.committees.find((c) => c.unitId === at.id && c.key === wingKey);
     if (have) return { id: have.id, error: `${at.name} already has a team. It is open below.` };
     const team = localWing(at, wing, db.committees.length);

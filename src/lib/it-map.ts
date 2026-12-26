@@ -4,7 +4,7 @@ import type { UnitType } from "./types";
 
 /** The IT Wing's organisation map (Founder, 26 Dec 2026): tools, member data, cyber safety, phone help and training. Posts and videos belong to the Social Media Wing. */
 
-export type ItLevel = Omit<LegalLevel, "key"> & { key: LegalLevel["key"] | "village"; /** What the people at the village level are called. */ holders?: string };
+export type ItLevel = Omit<LegalLevel, "key"> & { key: LegalLevel["key"] | "village" | "college"; /** What the people at the village or college level are called. */ holders?: string };
 
 /** Mandals and villages are counted from the party's maps, as in social-map.ts. */
 export const itLevels: ItLevel[] = [

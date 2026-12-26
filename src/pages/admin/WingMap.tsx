@@ -8,11 +8,14 @@ import { Stem } from "./OrgChart";
 import SocialTeams, { type WingData } from "./SocialTeams";
 import { Card, cx } from "./ui";
 
-/* The organisation map of a wing with zones: the Legal Wing, the IT Wing and the Farmers' Wing. */
+/* The organisation map of a wing with zones: the Legal Wing, the IT Wing, the Farmers' Wing and the Students Wing. */
 
 export const num = (n: number) => n.toLocaleString("en-IN");
 const people = (n: number) => `${num(n)} ${n === 1 ? "person" : "people"}`;
 const levelPeople = (l: LegalLevel | ItLevel) => placeCount(l) * teamSize(l);
+
+/** Village and college people are helpers and team members outside the count of the full plan. */
+const uncounted = (l: LegalLevel | ItLevel) => l.key === "village" || l.key === "college";
 
 const planned = (match: (key: string, under?: string) => boolean) =>
   partyCommittees.filter((c) => match(c.key, c.under)).reduce((n, c) => n + expandSeats(c.seats).length, 0);
@@ -21,7 +24,7 @@ const planned = (match: (key: string, under?: string) => boolean) =>
 export function planPeople(wing: string, zones: string, levels: (LegalLevel | ItLevel)[]) {
   const main = planned((key, under) => key === wing || (under === wing && key !== zones));
   const zone = planned((key) => key === zones);
-  return { main, zone, all: main + zone + levels.filter((l) => l.key !== "village").reduce((n, l) => n + levelPeople(l), 0) };
+  return { main, zone, all: main + zone + levels.filter((l) => !uncounted(l)).reduce((n, l) => n + levelPeople(l), 0) };
 }
 
 /** One level of the map: its name on the left, what is there on the right. */
@@ -39,10 +42,10 @@ export function Level({ name, role, count, tone = "teal", children }: { name: st
   );
 }
 
-type MapProps = { data: WingData; main: ReactNode; mainPeople: number; zonePeople: number; levels: (LegalLevel | ItLevel)[]; zoneHead: string; zoneSeat: (zone: string) => string; zoneNote?: string; aboveVillage?: ReactNode };
+type MapProps = { data: WingData; main: ReactNode; mainPeople: number; zonePeople: number; levels: (LegalLevel | ItLevel)[]; zoneHead: string; zoneSeat: (zone: string) => string; zoneNote?: string; /** What is shown before a level. */ above?: Partial<Record<ItLevel["key"], ReactNode>> };
 
 /** The main wing, then every level with its jobs, zones and teams. */
-export function WingLevels({ data, main, mainPeople, zonePeople, levels, zoneHead, zoneSeat, zoneNote, aboveVillage }: MapProps) {
+export function WingLevels({ data, main, mainPeople, zonePeople, levels, zoneHead, zoneSeat, zoneNote, above }: MapProps) {
   const seats = data.teams.flatMap((t) => t.seats);
   return (
     <>
@@ -54,8 +57,8 @@ export function WingLevels({ data, main, mainPeople, zonePeople, levels, zoneHea
       {levels.map((l) => (
         <div key={l.key}>
           <Stem />
-          {l.key === "village" && aboveVillage && <>{aboveVillage}<Stem /></>}
-          <Level name={l.name} role={l.role} count={l.key === "village" ? `${num(placeCount(l))} ${l.holders}` : people(levelPeople(l))} tone={l.key === "mandal" || l.key === "village" ? "gold" : "teal"}>
+          {above?.[l.key] && <>{above[l.key]}<Stem /></>}
+          <Level name={l.name} role={l.role} count={"holders" in l ? `${num(placeCount(l))} ${l.holders}` : people(levelPeople(l))} tone={l.key === "mandal" || uncounted(l) ? "gold" : "teal"}>
             <div className="p-4">
               <h3 className="mb-2 text-xs font-semibold text-muted">{people(teamSize(l))} in each {l.one}: {num(l.places!.AP)} in Andhra Pradesh, {num(l.places!.TG)} in Telangana</h3>
               <ul className={cx("grid gap-x-5 gap-y-3", l.jobs.length > 1 && "sm:grid-cols-2", l.jobs.length > 2 && "xl:grid-cols-3")}>
