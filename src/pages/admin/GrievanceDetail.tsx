@@ -3,9 +3,10 @@ import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import en from "@/content/en";
-import { passToFarmers, passToStudents, updateGrievance } from "@/actions";
+import { passToFarmers, passToStudents, passToYouth, updateGrievance } from "@/actions";
 import { farmTypes } from "@/lib/farmers";
 import { studentTypes } from "@/lib/students";
+import { youthTypes } from "@/lib/youth";
 import { Field } from "./deskParts";
 import { ActForm } from "./legalParts";
 import { Badge, Card, PageHead, btn, fmtDate, grvBadge, input, MobileStatus } from "./ui";
@@ -71,12 +72,12 @@ export default function GrievanceDetail() {
           </form>
         </Card>
         {g.passedTo ? (
-          <Card title={g.passedTo.startsWith("ST") ? "Students Wing" : "Farmers' Wing"}><p className="text-sm">The wing has this as <b>{g.passedTo}</b>. When it closes the record, the answer comes to this ticket by itself.</p></Card>
+          <Card title={g.passedTo.startsWith("ST") ? "Students Wing" : g.passedTo.startsWith("YW") ? "Youth Wing" : "Farmers' Wing"}><p className="text-sm">The wing has this as <b>{g.passedTo}</b>. When it closes the record, the answer comes to this ticket by itself.</p></Card>
         ) : canPass && (
-          <Card title="Is it about farming or studies?">
+          <Card title="Is it about farming, studies or work?">
             <p className="mb-3 text-sm text-muted">Pass it to the right wing. The person keeps ticket {g.ticketNo}.</p>
-            {([["Farmers' Wing", passToFarmers, farmTypes], ["Students Wing", passToStudents, studentTypes]] as const).map(([wing, run, types]) => (
-              <ActForm key={wing} run={run} hidden={{ id: g.id }} button={`Pass to the ${wing}`} tone="secondary" className="space-y-3 border-line py-4 first-of-type:pt-0 last-of-type:border-t last-of-type:pb-0">
+            {([["Farmers' Wing", passToFarmers, farmTypes], ["Students Wing", passToStudents, studentTypes], ["Youth Wing", passToYouth, youthTypes]] as const).map(([wing, run, types]) => (
+              <ActForm key={wing} run={run} hidden={{ id: g.id }} button={`Pass to the ${wing}`} tone="secondary" className="space-y-3 border-t border-line py-4 first-of-type:border-t-0 first-of-type:pt-0 last-of-type:pb-0">
                 <Field label={`${wing}: what it is about`}><select name="type" required defaultValue="" className={`${input} w-full`}><option value="" disabled>Choose</option>{Object.entries(types).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
               </ActForm>
             ))}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { ExternalLink, Plus } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Link from "@/components/Link";
 import { addVoterHelp, checkStudentDate, collegeStandIn, deleteCollege, deleteStudentDate, deleteVoterHelp, saveCollege, saveStudentDate, spokeCollege } from "@/actions";
 import { useView } from "@/lib/api";
@@ -14,13 +14,11 @@ import { fmtDay } from "./deskWords";
 import { ActForm, CallLink, DayPill, Pill } from "./legalParts";
 import { CopyText, PrintButton } from "./reportParts";
 import { ExamTime, STUDENTS, StudentsHead, stateNames } from "./studentsParts";
-import { PlaceFields, WingNotOn, box, check, placeOf, textLink, wide } from "./wingParts";
-import { Card, StatCard, btn, cx, fmtDate, primary, secondary } from "./ui";
+import { Add, Cancel, PlaceFields, WingNotOn, box, check, placeOf, textLink, wide } from "./wingParts";
+import { Card, StatCard, btn, cx, fmtDate, secondary } from "./ui";
 
 /* Last dates, colleges, new voters and the month in numbers. */
 
-const Cancel = ({ go }: { go: () => void }) => <button type="button" onClick={go} className={cx(btn, secondary)}>Cancel</button>;
-const Add = ({ go, children }: { go: () => void; children: string }) => <button type="button" onClick={go} className={cx(btn, primary)}><Plus className="size-4" /> {children}</button>;
 const ExamNote = ({ d }: { d: { exams: ViewData<"admin.studentvoters">["exams"] } }) => d.exams.list.length > 0 && <p className="rounded-md bg-gold-50 px-4 py-3 text-sm">Exam time in {stateNames(d.exams.list)}: this work is not shown there now.</p>;
 
 /* ---------- last dates ---------- */

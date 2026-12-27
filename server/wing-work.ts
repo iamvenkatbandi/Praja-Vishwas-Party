@@ -4,6 +4,7 @@ import { newId, sqlClient } from "./db";
 import { proofType } from "./legal";
 import type { BuyingCentre, FarmCase, FarmTeam, VillageMeeting } from "@/lib/farmers";
 import type { College, StudentCase, StudentDate, VoterHelp } from "@/lib/students";
+import type { JobAgent, JobFair, YouthCase, YouthHelper, YouthJob, YouthTeam } from "@/lib/youth";
 import type { WingSetting } from "@/lib/wing-work";
 
 /*
@@ -14,6 +15,7 @@ import type { WingSetting } from "@/lib/wing-work";
 interface Kinds {
   farmers: { case: FarmCase; centre: BuyingCentre; meeting: VillageMeeting; team: FarmTeam; setting: WingSetting };
   students: { case: StudentCase; date: StudentDate; college: College; voters: VoterHelp; setting: WingSetting };
+  youth: { case: YouthCase; job: YouthJob; fair: JobFair; agent: JobAgent; helper: YouthHelper; team: YouthTeam; setting: WingSetting };
 }
 export type Wing = keyof Kinds;
 type Kind<W extends Wing> = keyof Kinds[W] & string;
