@@ -1,17 +1,18 @@
 import { can, inScope, requireAdmin } from "../auth";
 import { read, type AdminUser, type DB } from "../db";
 import { notFound, redirect } from "../http";
+import { passTargets, passedOn } from "../wing-pass";
 import { wingsOn } from "../wing-work";
 import { listYouthCases, youth, youthWaitsNow, type YouthHead } from "../youth";
 import { phoneOf } from "./legal";
 import { constituencies, noteOpening } from "./wing";
 import {
-  agentDanger, agentToCheck, bloodFrom, inYouthArea, inYouthState, isYouthPrivate, jobState, missedMonths, teamColour, youthAccess, youthCanHold, youthField, youthHead, youthManage, youthNumbers, youthOffice, youthStateHead, youthTeamKey,
+  agentDanger, agentToCheck, bloodFrom, inYouthArea, inYouthState, isYouthPrivate, jobState, youthAccess, youthCanHold, youthField, youthHead, youthManage, youthNumbers, youthOffice, youthStateHead, youthTeamKey,
   type YouthTeam,
 } from "@/lib/youth";
 import { dayIST, daysTo } from "@/lib/legal";
 import { YOUTH_WING } from "@/lib/org-plan";
-import { addMonths, electionKey, isMonth, wingOpen, type WingState } from "@/lib/wing-work";
+import { addMonths, electionKey, isMonth, missedMonths, teamColour, wingOpen, type WingState } from "@/lib/wing-work";
 
 /* Data for the Youth Wing's work pages. What a person may see of each problem is decided by youthAccess. */
 
@@ -63,9 +64,11 @@ export const youthViews = {
     const agentOf = new Map(agents.map((a) => [a.id, a]));
     const states = jobs.filter(mine).map((j) => jobState(j, agentOf.get(j.agentId ?? ""), today));
     const inState = office ? agents.filter((a) => inYouthState(u, a)) : [];
+    const passed = on && !numbersOnly ? await passedOn("youth", u) : [];
     return read((db) => ({
       on,
       numbersOnly,
+      passed,
       numbers: { private: isOpen.filter(isYouthPrivate).length, wages: n("wages"), agents: n("agent"), blood: n("blood"), jobs: states.filter((x) => x === "ready").length, red },
       privateOpen: closed,
       month,
@@ -94,12 +97,14 @@ export const youthViews = {
     if (!c || !access) notFound();
     await noteOpening(u, "youth.open", c.caseNo);
     const full = access === "full";
+    const passTo = await passTargets("youth");
     return read((db) => {
       const { files, holderId, ...rest } = c;
       const holder = db.admins.find((a) => a.id === holderId);
       const near = (a: AdminUser) => (a.scopeConstituency ? (inYouthArea(a, c) ? 0 : 1) : a.scopeDistrict === c.district ? 2 : a.scopeState ? 3 : 4);
       return {
         c: rest,
+        passTo,
         full,
         manage: youthManage(u, c),
         office: youthOffice(u),

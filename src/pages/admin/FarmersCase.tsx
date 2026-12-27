@@ -15,6 +15,7 @@ import { FARMERS, FarmersHead } from "./farmersParts";
 import { ActForm, Pill, useNow } from "./legalParts";
 import { Badge, Card, btn, cx, fmtDate, secondary } from "./ui";
 import { AgreeBox, AnswerCards, DiaryCard, FilesCard, ForgetCard, GiveCard, NEVER, NextDateCard, PeopleCard, PlaceFields, Steps, WingNotOn, placeOf, wide } from "./wingParts";
+import { OtherWingCard } from "./wingPassParts";
 
 type Data = ViewData<"admin.farmercase">;
 
@@ -197,6 +198,7 @@ export function FarmersCase() {
           <PeopleCard d={d} who={farmerKinds[c.farmer]} />
           <GiveCard d={d} run={giveFarmCase} today={today} hint="For example the mandal's crop loss in-charge" />
           <AnswerCards d={d} answer={answerFarmCase} close={closeFarmCase} reopen={reopenFarmCase} said="What the office, bank or company said" isPrivate={c.type === "family"} />
+          {c.type !== "family" && <OtherWingCard from="farmers" c={c} to={d.passTo} list={`${FARMERS}/calls`} />}
           <ForgetCard d={d} run={eraseFarmPerson} what="name, number, village, words, diary and files" />
         </div>
       </div>

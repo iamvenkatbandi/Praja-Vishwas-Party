@@ -5,7 +5,9 @@ import { proofType } from "./legal";
 import type { BuyingCentre, FarmCase, FarmTeam, VillageMeeting } from "@/lib/farmers";
 import type { College, StudentCase, StudentDate, VoterHelp } from "@/lib/students";
 import type { JobAgent, JobFair, YouthCase, YouthHelper, YouthJob, YouthTeam } from "@/lib/youth";
-import type { WingSetting } from "@/lib/wing-work";
+import type { CouncilHelp, ProCase, ProExpert, ProTeam, ServiceDay } from "@/lib/professionals";
+import type { PassWing, PassedCase } from "@/lib/wing-pass";
+import type { WingCase, WingSetting } from "@/lib/wing-work";
 
 /*
  * Storage for the working pages of the community wings: their own tables (or .data/wings on your own computer),
@@ -13,9 +15,10 @@ import type { WingSetting } from "@/lib/wing-work";
  */
 
 interface Kinds {
-  farmers: { case: FarmCase; centre: BuyingCentre; meeting: VillageMeeting; team: FarmTeam; setting: WingSetting };
-  students: { case: StudentCase; date: StudentDate; college: College; voters: VoterHelp; setting: WingSetting };
-  youth: { case: YouthCase; job: YouthJob; fair: JobFair; agent: JobAgent; helper: YouthHelper; team: YouthTeam; setting: WingSetting };
+  farmers: { case: FarmCase; centre: BuyingCentre; meeting: VillageMeeting; team: FarmTeam; setting: WingSetting; passed: PassedCase };
+  students: { case: StudentCase; date: StudentDate; college: College; voters: VoterHelp; setting: WingSetting; passed: PassedCase };
+  youth: { case: YouthCase; job: YouthJob; fair: JobFair; agent: JobAgent; helper: YouthHelper; team: YouthTeam; setting: WingSetting; passed: PassedCase };
+  professionals: { case: ProCase; day: ServiceDay; expert: ProExpert; voters: CouncilHelp; team: ProTeam; setting: WingSetting; passed: PassedCase };
 }
 export type Wing = keyof Kinds;
 type Kind<W extends Wing> = keyof Kinds[W] & string;
@@ -25,18 +28,66 @@ const dir = () => path.join(process.env.PVP_DATA_DIR || path.join(process.cwd(),
 const fileOf = (wing: string, kind: string, id: string) => path.join(dir(), wing, kind, `${id}.json`);
 const bytesOf = (id: string) => path.join(dir(), "files", id);
 
-let ready = false;
-/** Whether the wings' work can be kept: the tables exist (012_pvp_wings.sql has been run). */
-export async function wingsOn(): Promise<boolean> {
+const ready = new Set<string>();
+/**
+ * Whether a wing's work can be kept: the tables exist (012_pvp_wings.sql has been run), and for the Professionals' Wing they
+ * accept its records too (013_pvp_wings_more.sql).
+ */
+export async function wingsOn(wing: Wing = "farmers"): Promise<boolean> {
+  const need = wing === "professionals" ? wing : "tables";
   const client = sqlClient();
-  if (!client || ready) return true;
+  if (!client || ready.has(need)) return true;
   try {
     const s = await client;
-    const [r] = await s<{ ok: boolean }[]>`select to_regclass('pvp.wing_files') is not null as ok`;
-    return (ready = r.ok);
+    const [r] = need === "tables"
+      ? await s<{ ok: boolean }[]>`select to_regclass('pvp.wing_files') is not null as ok`
+      : await s<{ ok: boolean }[]>`select exists (select 1 from pg_constraint where conrelid = to_regclass('pvp.wing_records') and contype = 'c' and pg_get_constraintdef(oid) like ${`%'${need}'%`}) as ok`;
+    if (r.ok) ready.add(need);
+    return r.ok;
   } catch {
     return false;
   }
+}
+
+/**
+ * Moves a problem to another wing with its files, and leaves a line with its number in the first one. `change` makes the record of
+ * the new wing from the old one, or answers with an error, and then nothing moves.
+ */
+export async function moveCase(from: PassWing, to: PassWing, id: string, by: string, change: (c: WingCase) => string | WingCase): Promise<{ error: string } | { record: WingCase }> {
+  const gone = { error: "This record was not found." };
+  if (!isId(id)) return gone;
+  const lineOf = (c: WingCase): PassedCase => ({ id: c.id, caseNo: c.caseNo, to, state: c.state, district: c.district, constituency: c.constituency, at: c.updatedAt, by });
+  const client = sqlClient();
+  if (client) {
+    const s = await client;
+    return (await s.begin(async (t) => {
+      const json = (x: unknown) => t.json(x as Parameters<typeof t.json>[0]);
+      const [r] = await t<{ data: WingCase }[]>`select data from pvp.wing_records where wing = ${from} and kind = 'case' and id = ${id} for update`;
+      if (!r) return gone;
+      const record = change(r.data);
+      if (typeof record === "string") return { error: record };
+      await t`update pvp.wing_records set wing = ${to}, data = ${json(record)}, updated_at = now() where wing = ${from} and kind = 'case' and id = ${id}`;
+      await t`update pvp.wing_files set wing = ${to} where wing = ${from} and record_id = ${id}`;
+      // It may have been in the new wing before.
+      await t`delete from pvp.wing_records where wing = ${to} and kind = 'passed' and id = ${id}`;
+      await t`insert into pvp.wing_records (id, wing, kind, data) values (${id}, ${from}, 'passed', ${json(lineOf(record))}) on conflict (wing, kind, id) do update set data = excluded.data, updated_at = now()`;
+      return { record };
+    })) as { error: string } | { record: WingCase };
+  }
+  const old = await fs.readFile(fileOf(from, "case", id), "utf8").then((x) => JSON.parse(x) as WingCase, () => null);
+  if (!old) return gone;
+  const record = change(old);
+  if (typeof record === "string") return { error: record };
+  const save = async (wing: string, kind: string, data: object) => {
+    await fs.mkdir(path.join(dir(), wing, kind), { recursive: true });
+    await fs.writeFile(fileOf(wing, kind, id), JSON.stringify(data, null, 2), { mode: 0o600 });
+  };
+  // The files of every wing are in one folder here, so they stay where they are.
+  await save(to, "case", record);
+  await fs.rm(fileOf(to, "passed", id), { force: true });
+  await save(from, "passed", lineOf(record));
+  await fs.rm(fileOf(from, "case", id), { force: true });
+  return { record };
 }
 
 /** The records of one wing. */

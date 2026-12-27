@@ -26,6 +26,7 @@ import { legalWaiting } from "../legal";
 import { farmersWaiting } from "../farmers";
 import { studentsWaiting } from "../students";
 import { youthWaiting } from "../youth";
+import { professionalsWaiting } from "../professionals";
 import { wingsOn } from "../wing-work";
 import { placeKey, tidyName } from "@/lib/social";
 import { listPlaces, passedWaiting, socialOn, socialWaiting } from "../social";
@@ -443,9 +444,10 @@ export const adminViews = {
     const farmers = await farmersWaiting(u).catch(() => 0);
     const students = await studentsWaiting(u).catch(() => 0);
     const youth = await youthWaiting(u).catch(() => 0);
+    const professionals = await professionalsWaiting(u).catch(() => 0);
     // Comments that the Social Media Wing sent to these two desks.
     const [toFacts, toLegal] = await Promise.all((["facts", "legal"] as const).map((to) => passedWaiting(u, to).then((l) => l.length, () => 0)));
-    return { me: me(u), roleLabel: roleLabels[u.role], counts: { ...counts, facts: counts.facts + toFacts, legal: legal + toLegal, social, farmers, students, youth }, chatUnread };
+    return { me: me(u), roleLabel: roleLabels[u.role], counts: { ...counts, facts: counts.facts + toFacts, legal: legal + toLegal, social, farmers, students, youth, professionals }, chatUnread };
   },
 
   "admin.dashboard": async () => {
@@ -655,7 +657,7 @@ export const adminViews = {
     const g = await read((db) => db.grievances.find((x) => x.id === id));
     if (!g || !inScope(u, g)) notFound();
     await tx((db) => audit(db, { actor: u.email, action: "grievance.view", target: g.ticketNo }));
-    return { g: { ...g, mobile: mask(g.mobile, u) }, canPass: (g.state === "AP" || g.state === "TG") && !g.passedTo && (await wingsOn()) };
+    return { g: { ...g, mobile: mask(g.mobile, u) }, canPass: (g.state === "AP" || g.state === "TG") && !g.passedTo && (await wingsOn()), canPassPro: await wingsOn("professionals") };
   },
 
   "admin.events": async () => {

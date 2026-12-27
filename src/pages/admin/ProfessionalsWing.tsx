@@ -1,11 +1,11 @@
 import { Stethoscope, Users } from "lucide-react";
 import Link from "@/components/Link";
-import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { PROFESSIONALS_WING, PROFESSIONALS_ZONES } from "@/lib/org-plan";
 import { professionalsLevels, professionalsPanels, professionalsZoneSeat } from "@/lib/professionals-map";
 import { Stem } from "./OrgChart";
-import { PageHead, StatCard } from "./ui";
+import { ProHead } from "./professionalsParts";
+import { StatCard } from "./ui";
 import { Level, WingLevels, WingPanels, num, planPeople } from "./WingMap";
 
 const plan = planPeople(PROFESSIONALS_WING, PROFESSIONALS_ZONES, professionalsLevels);
@@ -16,13 +16,7 @@ export default function ProfessionalsWing() {
   const seats = data.teams.flatMap((t) => t.seats);
   return (
     <div className="pb-8">
-      <AdminTitle title="Professionals' Wing" />
-      <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap gap-1.5 text-sm text-muted">
-        <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
-        <span aria-hidden>/</span>
-        <span className="font-semibold text-ink">Professionals&rsquo; Wing</span>
-      </nav>
-      <PageHead title="Professionals' Wing" sub="Doctors, teachers, engineers, IT staff, lawyers, accountants and farm experts who give free help in every mandal and expert advice to the party. Open a team to appoint people, or add the team of a place or a town circle." />
+      <ProHead title="Team map" sub="Doctors, teachers, engineers, IT staff, lawyers, accountants and farm experts who give free help in every mandal and expert advice to the party. Open a team to appoint people, or add the team of a place or a town circle." />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <StatCard label="People in the full plan" value={num(plan.all)} hint="main wing to mandal, not counting village contacts, expert teams and town circles" icon={<Users className="size-4" />} tone="dark" />

@@ -75,6 +75,10 @@ import EditPost from "./EditPost";
 import MemberCards from "./MemberCards";
 import Letters from "./Letters";
 import VideoStudio from "./VideoStudio";
+import { ProfessionalsQuestions, ProfessionalsToday } from "./ProfessionalsDesk";
+import { ProfessionalsCase, ProfessionalsNew } from "./ProfessionalsCase";
+import { ProfessionalsDays, ProfessionalsExperts } from "./ProfessionalsField";
+import { ProfessionalsReport, ProfessionalsTeams, ProfessionalsVoters } from "./ProfessionalsTeams";
 import { PageHead } from "./ui";
 
 /** Frame for every control-room page. */
@@ -117,5 +121,6 @@ export const pages = {
   FarmersToday, FarmersCalls, FarmersDamage, FarmersFamily, FarmersNew, FarmersCase, FarmersCentres, FarmersMeetings, FarmersTeams, FarmersReport,
   StudentsToday, StudentsCalls, StudentsPrivate, StudentsNew, StudentsCase, StudentsDates, StudentsColleges, StudentsVoters, StudentsReport,
   YouthToday, YouthCalls, YouthNew, YouthCase, YouthJobs, YouthAgents, YouthHelpers, YouthTeams, YouthReport,
+  ProfessionalsToday, ProfessionalsQuestions, ProfessionalsNew, ProfessionalsCase, ProfessionalsDays, ProfessionalsExperts, ProfessionalsVoters, ProfessionalsTeams, ProfessionalsReport,
   AdminNotFound,
 };

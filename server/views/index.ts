@@ -13,9 +13,10 @@ import { socialLocalViews } from "./social-local";
 import { farmersViews } from "./farmers";
 import { studentsViews } from "./students";
 import { youthViews } from "./youth";
+import { professionalsViews } from "./professionals";
 
-export const views = { ...siteViews, ...adminViews, ...skillsViews, ...factViews, ...scriptViews, ...activityViews, ...presentationViews, ...legalViews, ...legalElectionViews, ...socialViews, ...socialMoreViews, ...socialLocalViews, ...farmersViews, ...studentsViews, ...youthViews } as Record<string, (q: URLSearchParams) => Promise<unknown>>;
+export const views = { ...siteViews, ...adminViews, ...skillsViews, ...factViews, ...scriptViews, ...activityViews, ...presentationViews, ...legalViews, ...legalElectionViews, ...socialViews, ...socialMoreViews, ...socialLocalViews, ...farmersViews, ...studentsViews, ...youthViews, ...professionalsViews } as Record<string, (q: URLSearchParams) => Promise<unknown>>;
 
-type All = typeof siteViews & typeof adminViews & typeof skillsViews & typeof factViews & typeof scriptViews & typeof activityViews & typeof presentationViews & typeof legalViews & typeof legalElectionViews & typeof socialViews & typeof socialMoreViews & typeof socialLocalViews & typeof farmersViews & typeof studentsViews & typeof youthViews;
+type All = typeof siteViews & typeof adminViews & typeof skillsViews & typeof factViews & typeof scriptViews & typeof activityViews & typeof presentationViews & typeof legalViews & typeof legalElectionViews & typeof socialViews & typeof socialMoreViews & typeof socialLocalViews & typeof farmersViews & typeof studentsViews & typeof youthViews & typeof professionalsViews;
 export type ViewName = keyof All;
 export type ViewData<N extends ViewName> = Awaited<ReturnType<All[N]>>;

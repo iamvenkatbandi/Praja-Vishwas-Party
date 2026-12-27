@@ -5,7 +5,7 @@ import type { AdminUser } from "./types";
 
 /*
  * What the working pages of the community wings share: the six steps of a problem, its dates, who sees what and the privacy checks.
- * The Farmers' Wing (src/lib/farmers.ts), the Students Wing (src/lib/students.ts) and the Youth Wing (src/lib/youth.ts) use it.
+ * The Farmers' Wing (src/lib/farmers.ts), the Students Wing (src/lib/students.ts), the Youth Wing (src/lib/youth.ts) and the Professionals' Wing (src/lib/professionals.ts) use it.
  */
 
 export type WingState = Exclude<StateCode, "OTHER">;
@@ -103,7 +103,7 @@ export const electionKey = (state: WingState) => `election-${state}`;
  * The rules on who sees what, the same in every wing. `closed` is the login for closed records (a family in trouble, a student's
  * private problem), and `isClosed` says which records those are.
  */
-export function wingAccess<C extends Area & { holderId?: string }>(roles: { president: Role; state: Role; helpline: Role; district: Role; place: Role; closed: Role }, isClosed: (c: C) => boolean) {
+export function wingAccess<C extends Area & { holderId?: string }>(roles: { president: Role; state: Role; helpline: Role; district: Role; place: Role; /** Left out when the wing has no closed records. */ closed?: Role }, isClosed: (c: C) => boolean) {
   const whole = (u: WingUser) => u.role === "founder" || u.role === roles.president;
   /** Whether a place is in the area of this login. A login without the area its role needs reaches nothing. */
   function inArea(u: WingUser, p: Area): boolean {
@@ -170,3 +170,27 @@ export const agreeLine = {
 export const isMonth = (m: string) => /^20\d\d-(0[1-9]|1[0-2])$/.test(m);
 export const addMonths = (m: string, n: number) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
 export const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/* ---------- the colour of a local team ---------- */
+
+/** Something useful a team did. */
+export interface TeamAct { day: string; what: string }
+export const teamColours = { green: "Green", yellow: "Yellow", red: "Red" } as const;
+export type TeamColour = keyof typeof teamColours;
+export const didIn = (t: { acts: TeamAct[] }, month: string) => t.acts.some((a) => a.day.startsWith(month));
+/** Full months without an activity, in a row, up to last month. The month a team starts in is not counted. */
+export function missedMonths(t: { acts: TeamAct[]; createdAt: string }, today = dayIST()): number {
+  const now = today.slice(0, 7);
+  if (didIn(t, now)) return 0;
+  const start = dayIST(t.createdAt).slice(0, 7);
+  let n = 0;
+  for (let m = addMonths(now, -1); m > start && !didIn(t, m); m = addMonths(m, -1)) n++;
+  return n;
+}
+/** As on the team map: one missed month is yellow, three in a row are red. */
+export const teamColour = (missed: number): TeamColour => (missed >= 3 ? "red" : missed ? "yellow" : "green");
+/** A year of activities is enough for the monthly reports. */
+export const keepActs = (acts: TeamAct[], today = dayIST()) => {
+  const from = `${addMonths(today.slice(0, 7), -13)}-01`;
+  return acts.filter((a) => a.day >= from).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 200);
+};

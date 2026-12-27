@@ -11,6 +11,7 @@ import { answerKinds, stepOf, steps, wingOpen, wingStatus } from "@/lib/wing-wor
 import { Field } from "./deskParts";
 import { ActForm, Pill, useNow } from "./legalParts";
 import { AgreeBox, AnswerCards, DiaryCard, FilesCard, ForgetCard, GiveCard, NEVER, NextDateCard, PeopleCard, PlaceFields, Steps, WingNotOn, placeOf, textLink, wide } from "./wingParts";
+import { OtherWingCard } from "./wingPassParts";
 import { YOUTH, YouthHead } from "./youthParts";
 import { Badge, Card, btn, cx, fmtDate, secondary } from "./ui";
 
@@ -151,6 +152,7 @@ export function YouthCase() {
           <PeopleCard d={d} who={c.who === "family" ? "Family member" : "Person"} />
           <GiveCard d={d} run={giveYouthCase} today={today} hint={closed ? "Only somebody the person agrees to. Their name is not sent" : "For example the constituency's jobs and loans in-charge"} />
           <AnswerCards d={d} answer={answerYouthCase} close={closeYouthCase} reopen={reopenYouthCase} said={closed ? "What was done, and what the centre or doctor said" : c.type === "job" ? "Solved means the person got a job. It counts in the monthly report" : "What the employer or the office said"} isPrivate={closed} />
+          {!closed && <OtherWingCard from="youth" c={c} to={d.passTo} list={`${YOUTH}/calls`} />}
           <ForgetCard d={d} run={eraseYouthPerson} what="name, number, words, diary and files" />
         </div>
       </div>

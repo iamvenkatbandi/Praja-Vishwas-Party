@@ -1,0 +1,76 @@
+import { can } from "./auth";
+import { newId, now, type AdminUser } from "./db";
+import { farm } from "./farmers";
+import { professionals } from "./professionals";
+import { students } from "./students";
+import { wingsOn } from "./wing-work";
+import { youth } from "./youth";
+import { farmAccess, inFarmArea, pausedTypes, type FarmCase } from "@/lib/farmers";
+import { inProArea, proAccess, proPaused, type ProCase } from "@/lib/professionals";
+import { inStudentArea, studentAccess, studentPaused, type StudentCase } from "@/lib/students";
+import { inYouthArea, youthAccess, youthPaused, type YouthCase } from "@/lib/youth";
+import { passWings, type PassWing } from "@/lib/wing-pass";
+import { electionKey, type WingCase, type WingState } from "@/lib/wing-work";
+
+/* What the server needs to pass a problem from one wing to another. The words and names are in src/lib/wing-pass.ts. */
+
+type Access = "full" | "desk" | null;
+type Area = Parameters<typeof inProArea>[1];
+/** Each wing: who works there, what they may do with a record, the paused kinds, and its own fields for a record that comes from another wing. */
+export const passRules: Record<PassWing, {
+  may: (u: AdminUser) => boolean;
+  access: (u: AdminUser, c: WingCase) => Access;
+  inArea: (u: AdminUser, p: Area) => boolean;
+  get: (id: string) => Promise<WingCase | null>;
+  passed: () => ReturnType<typeof farm.list<"passed">>;
+  addLine: (id: string, by: string, text: string) => Promise<boolean>;
+  electionOn: (state: WingState) => Promise<boolean>;
+  paused: string[];
+  own: (type: string) => object;
+}> = {
+  farmers: {
+    may: can.farmers, access: (u, c) => farmAccess(u, c as FarmCase), inArea: inFarmArea, get: (id) => farm.get("case", id), passed: () => farm.list("passed"),
+    addLine: async (id, by, text) => "record" in (await farm.update("case", id, (c) => void c.diary.unshift({ id: newId(), at: now(), by, text }))),
+    electionOn: async (state) => !!(await farm.get("setting", electionKey(state)))?.on, paused: pausedTypes,
+    own: (type) => ({ type, farmer: "owner", damage: type === "damage" ? { crop: "", cause: "", insured: "ask" } : undefined }),
+  },
+  students: {
+    may: can.students, access: (u, c) => studentAccess(u, c as StudentCase), inArea: inStudentArea, get: (id) => students.get("case", id), passed: () => students.list("passed"),
+    addLine: async (id, by, text) => "record" in (await students.update("case", id, (c) => void c.diary.unshift({ id: newId(), at: now(), by, text }))),
+    electionOn: async (state) => !!(await students.get("setting", electionKey(state)))?.on, paused: studentPaused,
+    own: (type) => ({ type, who: "ask", others: [] }),
+  },
+  youth: {
+    may: can.youth, access: (u, c) => youthAccess(u, c as YouthCase), inArea: inYouthArea, get: (id) => youth.get("case", id), passed: () => youth.list("passed"),
+    addLine: async (id, by, text) => "record" in (await youth.update("case", id, (c) => void c.diary.unshift({ id: newId(), at: now(), by, text }))),
+    electionOn: async (state) => !!(await youth.get("setting", electionKey(state)))?.on, paused: youthPaused,
+    own: (type) => ({ type, who: "ask" }),
+  },
+  professionals: {
+    may: can.professionals, access: (u, c) => proAccess(u, c as ProCase), inArea: inProArea, get: (id) => professionals.get("case", id), passed: () => professionals.list("passed"),
+    addLine: async (id, by, text) => "record" in (await professionals.update("case", id, (c) => void c.diary.unshift({ id: newId(), at: now(), by, text }))),
+    electionOn: async (state) => !!(await professionals.get("setting", electionKey(state)))?.on, paused: proPaused,
+    own: (type) => ({ type, who: "ask" }),
+  },
+};
+
+/** The wings a problem can go to from here: those whose records can be kept already. */
+export async function passTargets(from: PassWing): Promise<PassWing[]> {
+  const pro = await wingsOn("professionals");
+  return (Object.keys(passWings) as PassWing[]).filter((w) => w !== from && (w !== "professionals" || pro));
+}
+
+/** Problems of the person's area that went to another wing, newest first: only the number and where it is now. */
+export async function passedOn(from: PassWing, u: AdminUser) {
+  return (await passRules[from].passed()).filter((x) => passRules[from].inArea(u, x as Area)).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 200)
+    .map(({ id, caseNo, to, at }) => ({ id, caseNo, to, at }));
+}
+
+/** Writes the answer of an expert into the record of the wing that asked, also when that record moved to another wing since. */
+export async function tellAsker(asked: NonNullable<ProCase["asked"]>, by: string, text: string) {
+  let wing: PassWing | undefined = asked.wing;
+  for (let i = 0; wing && i < 4; i++) {
+    if (await passRules[wing].addLine(asked.id, by, text)) return;
+    wing = (await passRules[wing].passed()).find((x) => x.id === asked.id)?.to;
+  }
+}

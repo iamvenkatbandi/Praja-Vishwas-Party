@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
   Activity, BriefcaseBusiness, Cake, Globe, IdCard, FileText, Footprints, GraduationCap, BadgeCheck, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
-  HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, Share, Share2, ShieldCheck, SearchCheck, BookOpenText, PenLine, Presentation, Scale, Sparkles, Sprout, Users, X,
+  HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, Share, Share2, ShieldCheck, SearchCheck, BookOpenText, PenLine, Presentation, Scale, Sparkles, Sprout, Stethoscope, Users, X,
   type LucideIcon,
 } from "lucide-react";
 import Image from "@/components/Image";
@@ -38,14 +38,15 @@ export default function Panel() {
     { href: "/admin/volunteers", label: "Volunteers", icon: HandHeart, group: "People", show: can.manageVolunteers(u), badge: counts.vols },
     { href: "/admin/skills", label: "Skills directory", icon: Sparkles, group: "People", show: can.seeSkills(u), badge: counts.skills },
     { href: "/admin/organisation", label: "Party Chart", icon: Network, group: "Party work", show: can.seeOrg(u) },
-    { href: "/admin/legal-wing", label: "Legal Wing", icon: Scale, group: "Party work", show: can.legal(u) || can.legalNumbers(u) || can.legalCosts(u), badge: counts.legal },
-    { href: "/admin/social-media-wing", label: "Social Media Wing", icon: Share, group: "Party work", show: can.social(u), badge: counts.social },
-    { href: "/admin/farmers-wing", label: "Farmers Wing", icon: Sprout, group: "Party work", show: can.farmers(u) || can.farmersNumbers(u), badge: counts.farmers },
-    { href: "/admin/students-wing", label: "Students Wing", icon: GraduationCap, group: "Party work", show: can.students(u) || can.studentsNumbers(u), badge: counts.students },
-    { href: "/admin/youth-wing", label: "Youth Wing", icon: BriefcaseBusiness, group: "Party work", show: can.youth(u) || can.youthNumbers(u), badge: counts.youth },
     { href: "/admin/activity", label: "Activity", icon: Footprints, group: "Party work", show: can.seeActivity(u), badge: counts.work },
     { href: "/admin/events", label: "Events", icon: CalendarDays, group: "Party work", show: can.manageEvents(u) },
     { href: "/admin/grievances", label: "Grievance desk", icon: LifeBuoy, group: "Party work", show: can.grievances(u), badge: counts.grv },
+    { href: "/admin/legal-wing", label: "Legal Wing", icon: Scale, group: "Wings", show: can.legal(u) || can.legalNumbers(u) || can.legalCosts(u), badge: counts.legal },
+    { href: "/admin/social-media-wing", label: "Social Media Wing", icon: Share, group: "Wings", show: can.social(u), badge: counts.social },
+    { href: "/admin/farmers-wing", label: "Farmers Wing", icon: Sprout, group: "Wings", show: can.farmers(u) || can.farmersNumbers(u), badge: counts.farmers },
+    { href: "/admin/students-wing", label: "Students Wing", icon: GraduationCap, group: "Wings", show: can.students(u) || can.studentsNumbers(u), badge: counts.students },
+    { href: "/admin/youth-wing", label: "Youth Wing", icon: BriefcaseBusiness, group: "Wings", show: can.youth(u) || can.youthNumbers(u), badge: counts.youth },
+    { href: "/admin/professionals-wing", label: "Professionals Wing", icon: Stethoscope, group: "Wings", show: can.professionals(u) || can.professionalsNumbers(u), badge: counts.professionals },
     { href: "/admin/research", label: "Research", icon: BookOpenText, group: "Outreach", show: can.seeResearch(u), badge: counts.research },
     { href: "/admin/scripts", label: "Scripts", icon: PenLine, group: "Outreach", show: can.writeScripts(u), badge: counts.scripts },
     { href: "/admin/presentations", label: "Presentation Maker", icon: Presentation, group: "Outreach", show: true },

@@ -34,6 +34,14 @@ const youthHelp: Record<string, string> = {
   youth_care: "Opens only the private records (drugs, betting), in the area below. Also for a trained counsellor.",
 };
 
+const professionalsHelp: Record<string, string> = {
+  professionals_president: "Sees and does everything in the Professionals' Wing, in both states.",
+  professionals_state: "Sees the wing's work in the state below: gives work, closes questions, plans Service Days and sends the monthly report.",
+  professionals_helpline: "Writes down questions in the state below, finds an expert for each and gives them to a place. Cannot open photos and papers.",
+  professionals_district: "Sees the wing's work in the district below: experts, Service Days, council voters and local teams.",
+  professionals_place: "Works on the questions of one constituency: expert, diary, papers, answer, Service Days and local teams.",
+};
+
 const studentsHelp: Record<string, string> = {
   students_president: "Sees and does everything in the Students Wing, in both states, with the private records.",
   students_state: "Sees the wing's work in the state below: gives work, closes problems, keeps the last dates and sends the monthly report. Private records stay closed.",
@@ -49,10 +57,10 @@ export default function TeamForm({ constituencies }: { constituencies: { distric
   const [role, setRole] = useState("");
   const legal = ["legal_head", "lawyer", "legal_helpline", "legal_fund"].includes(role);
   const [district, setDistrict] = useState("");
-  const social = socialHelp[role] ?? farmersHelp[role] ?? studentsHelp[role] ?? youthHelp[role];
-  const noArea = role === "main_social_lead" || role === "main_social_team" || role === "farmers_president" || role === "students_president" || role === "youth_president";
-  const needDistrict = ["social_district", "social_place", "farmers_district", "farmers_place", "students_district", "students_place", "youth_district", "youth_place"].includes(role);
-  const needState = needDistrict || ["farmers_state", "farmers_helpline", "farmers_family", "students_state", "students_helpline", "students_care", "youth_state", "youth_helpline", "youth_care"].includes(role);
+  const social = socialHelp[role] ?? farmersHelp[role] ?? studentsHelp[role] ?? youthHelp[role] ?? professionalsHelp[role];
+  const noArea = role === "main_social_lead" || role === "main_social_team" || role === "farmers_president" || role === "students_president" || role === "youth_president" || role === "professionals_president";
+  const needDistrict = ["social_district", "social_place", "farmers_district", "farmers_place", "students_district", "students_place", "youth_district", "youth_place", "professionals_district", "professionals_place"].includes(role);
+  const needState = needDistrict || ["farmers_state", "farmers_helpline", "farmers_family", "students_state", "students_helpline", "students_care", "youth_state", "youth_helpline", "youth_care", "professionals_state", "professionals_helpline"].includes(role);
   return (
     <form action={action} className="space-y-3">
       {state?.error && <p className="rounded-md bg-red-50 text-red-800 px-3 py-2 text-sm">{state.error}</p>}
@@ -94,6 +102,11 @@ export default function TeamForm({ constituencies }: { constituencies: { distric
         <option value="youth_district">District Youth Head</option>
         <option value="youth_place">Youth Coordinator (constituency)</option>
         <option value="youth_care">Youth private help in-charge</option>
+        <option value="professionals_president">Professionals&rsquo; Wing President</option>
+        <option value="professionals_state">State Professionals Head</option>
+        <option value="professionals_helpline">Expert help desk in-charge (state)</option>
+        <option value="professionals_district">District Professionals Head</option>
+        <option value="professionals_place">Professionals Coordinator (constituency)</option>
         <option value="main_social_lead">IT Team lead (main posts)</option>
         <option value="main_social_team">IT Team member (main posts)</option>
       </select>
@@ -117,7 +130,7 @@ export default function TeamForm({ constituencies }: { constituencies: { distric
             <option value="">{needState ? "State" : "All states"}</option>
             {stateCodes.filter((c) => c !== "OTHER").map((c) => <option key={c} value={c}>{states[c].en}</option>)}
           </select>
-          {!["social_lead", "social_team", "farmers_state", "farmers_helpline", "students_state", "students_helpline", "youth_state", "youth_helpline"].includes(role) && <select name="scopeDistrict" className={cls} disabled={!st} value={district} onChange={(e) => setDistrict(e.target.value)} required={needDistrict} aria-label="District">
+          {!["social_lead", "social_team", "farmers_state", "farmers_helpline", "students_state", "students_helpline", "youth_state", "youth_helpline", "professionals_state", "professionals_helpline"].includes(role) && <select name="scopeDistrict" className={cls} disabled={!st} value={district} onChange={(e) => setDistrict(e.target.value)} required={needDistrict} aria-label="District">
             <option value="">{needDistrict ? "District" : "All districts"}</option>
             {st && states[st as "AP" | "TG"].districts.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>}
@@ -129,7 +142,7 @@ export default function TeamForm({ constituencies }: { constituencies: { distric
           {legalZones.filter((z) => z.state === st).map((z) => <option key={z.name} value={z.name}>Zone: {z.name}</option>)}
         </select>
       )}
-      {["social_place", "farmers_place", "students_place", "youth_place"].includes(role) && (
+      {["social_place", "farmers_place", "students_place", "youth_place", "professionals_place"].includes(role) && (
         <>
           <input name="scopeConstituency" required maxLength={60} list="constituency-names" placeholder="Constituency" className={cls} />
           <datalist id="constituency-names">{constituencies.filter((c) => c.district === district).map((c) => <option key={c.name} value={c.name} />)}</datalist>

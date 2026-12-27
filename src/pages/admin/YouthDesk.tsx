@@ -11,6 +11,7 @@ import type { ViewData } from "@server/views";
 import { StatusFilter } from "./deskParts";
 import { ActForm, DayPill, Pill, useNow } from "./legalParts";
 import { ClosedNote, WingNotOn, listLink, placeOf } from "./wingParts";
+import { PassedNote } from "./wingPassParts";
 import { NewYouthCall, YOUTH, YouthHead, YouthRowItem, type YouthRow } from "./youthParts";
 import { Card, StatCard, cx, input } from "./ui";
 
@@ -165,6 +166,7 @@ export function YouthCalls() {
           </div>
           {found.length ? <ul className="divide-y divide-line">{found.map((c) => <YouthRowItem key={c.id} c={c} today={dayIST(now)} />)}</ul> : <p className="text-sm text-muted">{d.cases.length ? "Nothing found. Try another word or status." : "No records yet."}</p>}
           <ClosedNote n={d.privateOpen} what="private record" who="the private help in-charges and the Wing President" />
+          <PassedNote list={d.passed} words={words} />
         </Card>
       )}
     </div>

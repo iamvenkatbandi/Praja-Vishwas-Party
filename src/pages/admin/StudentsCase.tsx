@@ -15,6 +15,7 @@ import { Field } from "./deskParts";
 import { ActForm, Pill, useNow } from "./legalParts";
 import { STUDENTS, StudentsHead, stateNames } from "./studentsParts";
 import { AgreeBox, AnswerCards, DiaryCard, FilesCard, ForgetCard, GiveCard, Line, NEVER, NextDateCard, PeopleCard, PlaceFields, Steps, WingNotOn, placeOf, textLink, wide } from "./wingParts";
+import { OtherWingCard } from "./wingPassParts";
 import { Badge, Card, btn, cx, fmtDate, secondary } from "./ui";
 
 type Data = ViewData<"admin.studentcase">;
@@ -205,6 +206,7 @@ export function StudentsCase() {
           <PeopleCard d={d} who={c.who === "parent" ? "Parent" : "Student"} />
           <GiveCard d={d} run={giveStudentCase} today={today} hint={closed ? "Only somebody the student agrees to. The name of the student is not sent" : "For example the constituency's fees and hostels in-charge"} />
           <AnswerCards d={d} answer={answerStudentCase} close={closeStudentCase} reopen={reopenStudentCase} said={closed ? "What was done, and what the college, police or doctor said" : "What the office or the college said"} isPrivate={closed} told={all > 1 ? `I told all ${all} of them` : "I told the person"} />
+          {!closed && <OtherWingCard from="students" c={c} to={d.passTo} list={`${STUDENTS}/calls`} />}
           <ForgetCard d={d} run={eraseStudentPerson} what={`${all > 1 ? "names and numbers of all " + all : "name, number"}, college, words, diary and files`} />
         </div>
       </div>

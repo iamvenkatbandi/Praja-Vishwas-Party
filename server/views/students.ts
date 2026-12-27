@@ -2,6 +2,7 @@ import { can, inScope, requireAdmin } from "../auth";
 import { read, type AdminUser, type DB } from "../db";
 import { notFound, redirect } from "../http";
 import { examsOn, listStudentCases, studentWaitsNow, students, toCallBack, type StudentHead } from "../students";
+import { passTargets, passedOn } from "../wing-pass";
 import { wingsOn } from "../wing-work";
 import { phoneOf } from "./legal";
 import { constituencies, noteOpening } from "./wing";
@@ -69,9 +70,11 @@ export const studentsViews = {
     const party = field ? areaColleges.filter((c) => !examOn(c.state)) : [];
     const comingDates = dates.filter((d) => dateIn(d, u.scopeState) && daysTo(d.lastDay, today) >= 0 && daysTo(d.lastDay, today) <= 7).sort((a, b) => a.lastDay.localeCompare(b.lastDay));
     const areaVoters = voters.filter(mine);
+    const passed = on && !numbersOnly ? await passedOn("students", u) : [];
     return read((db) => ({
       on,
       numbersOnly,
+      passed,
       numbers: {
         toCall: isOpen.filter(toCallBack).length,
         private: isOpen.filter(isPrivate).length,
@@ -109,12 +112,14 @@ export const studentsViews = {
     await noteOpening(u, "students.open", c.caseNo);
     const full = access === "full";
     const colleges = (await students.list("college")).filter((x) => inStudentArea(u, x));
+    const passTo = await passTargets("students");
     return read((db) => {
       const { files, holderId, ...rest } = c;
       const holder = db.admins.find((a) => a.id === holderId);
       const near = (a: AdminUser) => (a.scopeConstituency ? (inStudentArea(a, c) ? 0 : 1) : a.scopeDistrict === c.district ? 2 : a.scopeState ? 3 : 4);
       return {
         c: rest,
+        passTo,
         full,
         manage: studentManage(u, c),
         waits: studentWaitsNow(c),

@@ -4,6 +4,7 @@ import { farm, isUrgent, listFarmCases, waitsNow, type FarmHead } from "../farme
 import { notFound, redirect } from "../http";
 import { phoneOf } from "./legal";
 import { constituencies, noteOpening } from "./wing";
+import { passTargets, passedOn } from "../wing-pass";
 import { wingsOn } from "../wing-work";
 import { canHold, centreTrouble, farmAccess, farmElection, farmField, farmHead, farmManage, farmNumbers, inFarmArea, villageKey, type FarmTeam, type VillageMeeting } from "@/lib/farmers";
 import { dayIST, daysTo } from "@/lib/legal";
@@ -58,9 +59,11 @@ export const farmersViews = {
     const field = !numbersOnly && farmField(u);
     const quiet = areaTeams.filter((t) => isQuiet(lastSeen(t, areaMeetings), today)).length;
     const report = !numbersOnly && farmHead(u) && Number(today.slice(8)) <= 10;
+    const passed = on && !numbersOnly ? await passedOn("farmers", u) : [];
     return read((db) => ({
       on,
       numbersOnly,
+      passed,
       numbers: {
         damage: isOpen.filter((c) => c.type === "damage").length,
         waiting: isOpen.filter((c) => c.type !== "damage" && c.type !== "family" && !c.answer).length,
@@ -95,12 +98,14 @@ export const farmersViews = {
     if (!c || !access) notFound();
     await noteOpening(u, "farmers.open", c.caseNo);
     const full = access === "full";
+    const passTo = await passTargets("farmers");
     return read((db) => {
       const { files, holderId, ...rest } = c;
       const holder = db.admins.find((a) => a.id === holderId);
       const near = (a: AdminUser) => (a.scopeConstituency ? (inFarmArea(a, c) ? 0 : 1) : a.scopeDistrict === c.district ? 2 : a.scopeState ? 3 : 4);
       return {
         c: rest,
+        passTo,
         full,
         manage: farmManage(u, c),
         waits: waitsNow(c),

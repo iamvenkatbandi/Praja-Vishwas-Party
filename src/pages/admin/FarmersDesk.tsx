@@ -14,6 +14,7 @@ import { FARMERS, FarmRowItem, FarmersHead, NewCall, type FarmRow } from "./farm
 import { ActForm, DayPill, Pill, useNow } from "./legalParts";
 import { Card, StatCard, cx, input } from "./ui";
 import { ClosedNote, WingNotOn, listLink as link, placeOf } from "./wingParts";
+import { PassedNote } from "./wingPassParts";
 
 type Desk = ViewData<"admin.farmersdesk">;
 const share = (n: number, of: number) => (of ? `${n} of ${of}` : "None yet");
@@ -160,6 +161,7 @@ function CaseList({ title, sub, types, add }: { title: string; sub: string; type
             )}
           </div>
           {found.length ? <ul className="divide-y divide-line">{found.map((c) => fields ? <DamageRow key={c.id} c={c} now={now} /> : <FarmRowItem key={c.id} c={c} today={dayIST(now)} />)}</ul> : <p className="text-sm text-muted">{all.length ? "Nothing found. Try another word or status." : "No records yet."}</p>}
+          {types.length > 1 && <PassedNote list={d.passed} words={words} />}
         </Card>
       )}
     </div>
