@@ -4,6 +4,7 @@ import { legalZones, zoneSeat } from "./legal-map";
 import { professionalsZoneSeats } from "./professionals-map";
 import { studentsZoneSeats } from "./students-map";
 import { womenZoneSeats } from "./women-map";
+import { workersZoneSeats } from "./workers-map";
 import { youthZoneSeats } from "./youth-map";
 import type { CommitteeKind, CommitteeStatus, UnitType } from "./types";
 
@@ -62,6 +63,8 @@ const YOUTH_PURPOSE = "For ages 18 to 35, not studying: jobs, skills, own busine
 const PROFESSIONALS_PURPOSE = "Doctors, teachers, engineers, IT staff, lawyers, accountants and farm experts: free help in every mandal, and expert advice for the party's policy.";
 
 const WOMENS_PURPOSE = "Safety, rights, self-help groups, work, health and pensions for women, women ready to lead, and a women's team in every village and ward.";
+
+const WORKERS_PURPOSE = "Stands with building, transport, gig, market, factory, shop, home and cleaning workers: pay, government cards, safety at work and help after an accident. It is not a trade union.";
 
 export const partyCommittees: CommitteeTemplate[] = [
   // General Body: its office-bearers and the committees that run each session
@@ -175,7 +178,7 @@ export const partyCommittees: CommitteeTemplate[] = [
   { key: "wing-students", kind: "wing", group: "Community", name: "Students Wing", status: "active", lead: "Youth and Students Lead", purpose: STUDENTS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "College teams in-charge", "Women students in-charge", "Former students in-charge"] },
   { key: "wing-women", kind: "wing", group: "Community", name: "Women's Wing", status: "active", lead: "Women's Wing Lead", purpose: WOMENS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Women in other wings in-charge", "Village teams in-charge", "Town teams in-charge", "Booth women in-charge", "All communities in-charge", "Leader training in-charge", "Elected women in-charge"] },
   { key: "wing-farmers", kind: "wing", group: "Community", name: "Farmers' Wing (Rythu)", status: "active", lead: "Farmers and Policy Lead", purpose: FARMERS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Village teams in-charge", "Women farmers in-charge"] },
-  { key: "wing-workers", kind: "wing", group: "Community", name: "Workers' Wing", status: "planned", phase: "Phase 2", purpose: "Daily wage, gig and unorganised workers.", seats: wingSeats },
+  { key: "wing-workers", kind: "wing", group: "Community", name: "Workers' Wing", status: "active", purpose: WORKERS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Women workers in-charge", "Young workers in-charge", "Leader training in-charge", "Village teams in-charge", "Town teams in-charge", "Work groups in-charge", "All communities in-charge", "Unions link", "Voters and booths in-charge"] },
   { key: "wing-social-justice", kind: "wing", group: "Community", name: "Social Justice Wing", status: "planned", phase: "Phase 2", purpose: "SC, ST, BC and minority communities.", seats: wingSeats },
   { key: "wing-professionals", kind: "wing", group: "Community", name: "Professionals' Wing", status: "active", purpose: PROFESSIONALS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Members in-charge", "Village service in-charge", "Town circles in-charge", "Women professionals in-charge", "Retired experts in-charge", "Young professionals in-charge"] },
   // Founder, 25 Dec 2026: the Professionals and NRI Wing becomes two wings.
@@ -205,6 +208,7 @@ export const teamOf = {
   "wing-youth": { kind: "wing", group: "Community", under: "wing-youth", lead: "Youth Wing President" },
   "wing-professionals": { kind: "wing", group: "Community", under: "wing-professionals", lead: "Professionals' Wing President" },
   "wing-women": { kind: "wing", group: "Community", under: "wing-women", lead: "Women's Wing President" },
+  "wing-workers": { kind: "wing", group: "Community", under: "wing-workers", lead: "Workers' Wing President" },
   [IT_TEAM]: { kind: "department", group: undefined, under: IT_TEAM, lead: "Social Media and Technology Lead" },
   [SOCIAL_WING]: { kind: "wing", group: "Functional", under: SOCIAL_WING, lead: "Social Media Wing President" },
 } as const;
@@ -224,6 +228,8 @@ export const PROFESSIONALS_WING = "wing-professionals";
 export const PROFESSIONALS_ZONES = "professionals-zones";
 export const WOMENS_WING = "wing-women";
 export const WOMENS_ZONES = "women-zones";
+export const WORKERS_WING = "wing-workers";
+export const WORKERS_ZONES = "workers-zones";
 /** The page with the teams of the IT Team or of a wing that has its own map; undefined for every other committee. */
 export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
   c.under === NRI_WING || (!c.unitId && c.key === NRI_WING) ? { href: "/admin/nri-wing", name: "NRI Wing" }
@@ -235,6 +241,7 @@ export const socialPage = (c: { key?: string; under?: string; unitId?: string })
   : c.under === YOUTH_WING || c.key === YOUTH_WING ? { href: "/admin/youth-wing/map", name: "Youth Wing" }
   : c.under === PROFESSIONALS_WING || c.key === PROFESSIONALS_WING ? { href: "/admin/professionals-wing", name: "Professionals' Wing" }
   : c.under === WOMENS_WING || c.key === WOMENS_WING ? { href: "/admin/womens-wing", name: "Women's Wing" }
+  : c.under === WORKERS_WING || c.key === WORKERS_WING ? { href: "/admin/workers-wing", name: "Workers' Wing" }
   : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing/map", name: "Social Media Wing" }
   : undefined;
 const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
@@ -411,6 +418,33 @@ export const womensTeams: CommitteeTemplate[] = [
 partyCommittees.push(...womensTeams);
 
 /*
+ * The Workers' Wing's teams (Founder's map, 27 Dec 2026), shown on the Workers' Wing page, not in the Party Chart:
+ * eight for kinds of work, then six that help every worker. The jobs from state to village and work group are in src/lib/workers-map.ts.
+ */
+const workersTeam = (key: string, name: string, purpose: string, seats: string[]): CommitteeTemplate => ({
+  key, ...teamOf["wing-workers"], name, purpose, seats, status: "active", added: "2026-12-27",
+});
+export const workersTeams: CommitteeTemplate[] = [
+  workersTeam("workers-advisers", "Workers' Advisers' Panel", "Three people who guide the President: a labour lawyer, a safety expert and a retired labour officer.", ["Adviser x3"]),
+  workersTeam("workers-building", "Building Workers Team", "Masons, painters, electricians and helpers.", ["Head", "Worker cards in-charge", "Labour addas in-charge"]),
+  workersTeam("workers-drivers", "Drivers Team", "Auto, taxi, lorry and private bus drivers.", ["Head", "Autos and taxis in-charge", "Lorries and buses in-charge"]),
+  workersTeam("workers-gig", "Gig and Delivery Team", "Riders and drivers who work through apps: their pay, cards and accidents. The Youth Wing helps with jobs and skills.", ["Head", "Delivery riders in-charge", "App drivers in-charge"]),
+  workersTeam("workers-loaders", "Loaders and Markets Team", "Hamalis, market yard and warehouse workers.", ["Head", "Market yards in-charge", "Warehouses in-charge"]),
+  workersTeam("workers-factories", "Factories and Mines Team", "Private factory, contract, mine and quarry workers.", ["Head", "Factories in-charge", "Mines and quarries in-charge"]),
+  workersTeam("workers-shops", "Homes, Shops and Hotels Team", "Home helpers, shop, hotel and security staff.", ["Head", "Home helpers in-charge", "Shops and hotels in-charge"]),
+  workersTeam("workers-cleaning", "Cleaning Workers Team", "Sweepers, waste pickers and drain cleaners.", ["Head", "Safety kit in-charge", "Waste pickers in-charge"]),
+  workersTeam("workers-village", "Village and Home Work Team", "Village job scheme, beedi and tailoring workers. Farm workers stay with the Farmers' Wing.", ["Head", "Village jobs in-charge", "Beedi and home work in-charge"]),
+  workersTeam("workers-pay", "Pay and Rights Team", "Unpaid wages, low pay and sudden removal.", ["Head", "Unpaid wages in-charge", "Labour office link"]),
+  workersTeam("workers-cards", "Cards and Benefits Team", "Government cards, pension, PF and ESI papers. The help is free, and the worker keeps every card.", ["Head", "Card camps in-charge", "PF and ESI guide"]),
+  workersTeam("workers-safety", "Safety and Accidents Team", "Safe work, and help to the family after an accident.", ["Head", "Safe work in-charge", "Accident claims in-charge"]),
+  workersTeam("workers-migrants", "Migrant Workers Team", "Workers who go to other places or come here.", ["Head", "Going away in-charge", "Coming here in-charge"]),
+  workersTeam("workers-health", "Workers' Health and Family Team", "Health checks, and school help for workers' children.", ["Head", "Health checks in-charge", "Children's school link"]),
+  workersTeam("workers-laws", "Laws and Demands Team", "Explains the new labour laws, and turns workers' problems into party demands.", ["Head", "Labour laws guide", "Demands in-charge"]),
+  workersTeam(WORKERS_ZONES, "Zone Workers' Heads, Trainers, Labour Lawyers, Safety Guides and Women Leaders", "Each head guides the districts of one zone. The trainer trains the district and mandal leaders, the lawyer explains rights in hard cases, the safety guide teaches safe work, and the woman leader guides women workers.", workersZoneSeats),
+];
+partyCommittees.push(...workersTeams);
+
+/*
  * The NRI Wing's teams and regions (Founder's plan, 25 Dec 2026). Shown on the NRI Wing page, not in the Party Chart.
  * Region Head → Country Committees → City Committees. A small country has a Country Contact seat on its region, and a small city a City Coordinator seat on its country.
  */
@@ -498,7 +532,7 @@ export const areaCommitteeName: Record<UnitType, string> = {
 };
 
 /** Wings that can also be formed under a state, district or constituency. */
-export const localWingKeys = ["wing-youth", "wing-students", "wing-women", "wing-farmers", "wing-social", "wing-professionals", "wing-legal", "wing-it", "wing-grievance", "wing-media", "wing-fact-check"];
+export const localWingKeys = ["wing-youth", "wing-students", "wing-women", "wing-farmers", "wing-workers", "wing-social", "wing-professionals", "wing-legal", "wing-it", "wing-grievance", "wing-media", "wing-fact-check"];
 
 /** "Member x3" → ["Member", "Member", "Member"]. */
 export function expandSeats(seats: string[]): string[] {
@@ -524,7 +558,7 @@ export const mediaSeats: Record<string, string[]> = {
   "wing-students": ["Spokesperson", "On-screen presenter"],
   "wing-women": ["Spokesperson", "On-screen presenter"],
   "wing-farmers": ["Spokesperson", "On-screen presenter"],
-  "wing-workers": ["Spokesperson"],
+  "wing-workers": ["Spokesperson", "On-screen presenter"],
   "wing-social-justice": ["Spokesperson"],
   "wing-professionals": ["Spokesperson", "On-screen presenter"],
   "wing-nri": ["Spokesperson"],

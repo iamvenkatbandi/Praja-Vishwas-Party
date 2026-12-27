@@ -154,6 +154,7 @@ const router = createBrowserRouter(
           <Route path="it-wing" lazy={admin("ItWing")} />
           <Route path="professionals-wing" lazy={admin("ProfessionalsWing")} />
           <Route path="womens-wing" lazy={admin("WomensWing")} />
+          <Route path="workers-wing" lazy={admin("WorkersWing")} />
           <Route path="farmers-wing" lazy={admin("FarmersToday")} />
           <Route path="farmers-wing/new" lazy={admin("FarmersNew")} />
           <Route path="farmers-wing/calls" lazy={admin("FarmersCalls")} />
