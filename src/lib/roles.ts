@@ -26,16 +26,24 @@ export const roleLabels: Record<Role, string> = {
   social_team: "Social media team member",
   social_district: "Social media district coordinator",
   social_place: "Social media constituency lead",
+  farmers_president: "Farmers' Wing President",
+  farmers_state: "State Farmers Head",
+  farmers_helpline: "Farmer helpline in-charge",
+  farmers_district: "District Farmers Head",
+  farmers_place: "Farmers Coordinator (constituency)",
+  farmers_family: "Family support in-charge",
 };
 
 /** The Legal Wing's own logins. */
 const legalRoles: Role[] = ["legal_head", "lawyer", "legal_helpline"];
 /** The logins of the Social Media Wing, and of the IT Team for the main party's posts. */
 export const socialRoles: Role[] = ["main_social_lead", "main_social_team", "social_lead", "social_team", "social_district", "social_place"];
+/** The logins of the Farmers' Wing. Mandal and village leaders have none. */
+export const farmersRoles: Role[] = ["farmers_president", "farmers_state", "farmers_helpline", "farmers_district", "farmers_place", "farmers_family"];
 /** The page that opens after signing in. */
-export const homeOf = (role: Role) => (socialRoles.includes(role) ? "/admin/social-media-wing" : "/admin");
+export const homeOf = (role: Role) => (socialRoles.includes(role) ? "/admin/social-media-wing" : farmersRoles.includes(role) ? "/admin/farmers-wing" : "/admin");
 /** Roles for one kind of desk work. They never see members, the party chart or complaints. */
-const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles, "legal_fund", ...socialRoles];
+const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles, "legal_fund", ...socialRoles, ...farmersRoles];
 const leaders: Role[] = ["founder", "state_coordinator"];
 
 export const can = {
@@ -91,6 +99,12 @@ export const can = {
   legalNumbers: (u: U) => ["state_coordinator", "district_coordinator"].includes(u.role),
   /** Open the Social Media Wing's work page. Which posts and places a person sees there is decided in src/lib/social.ts. */
   social: (u: U) => u.role === "founder" || socialRoles.includes(u.role),
+  /** Open the Farmers' Wing's work page. Which records a person sees there is decided one by one, in src/lib/farmers.ts. */
+  farmers: (u: U) => u.role === "founder" || farmersRoles.includes(u.role),
+  /** Write down a new call to the Farmers' Wing. */
+  addFarmers: (u: U) => u.role === "founder" || farmersRoles.includes(u.role),
+  /** See only how much work there is in their area: no names and no details. */
+  farmersNumbers: (u: U) => ["state_coordinator", "district_coordinator"].includes(u.role),
   teamRoom: () => true,
   /** Membership card preview and download: anyone who can see members. */
   memberCards: (u: U) => !deskOnly.includes(u.role),

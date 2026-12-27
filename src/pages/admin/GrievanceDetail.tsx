@@ -3,7 +3,10 @@ import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import en from "@/content/en";
-import { updateGrievance } from "@/actions";
+import { passToFarmers, updateGrievance } from "@/actions";
+import { farmTypes } from "@/lib/farmers";
+import { Field } from "./deskParts";
+import { ActForm } from "./legalParts";
 import { Badge, Card, PageHead, btn, fmtDate, grvBadge, input, MobileStatus } from "./ui";
 
 const statusLabel = en.grievance.statusNames;
@@ -11,7 +14,7 @@ const catLabel = en.grievance.categories as Record<string, string>;
 
 export default function GrievanceDetail() {
   const { id } = useParams();
-  const { g } = useView("admin.grievance", { id });
+  const { g, canPass } = useView("admin.grievance", { id });
   return (
     <div className="pb-8">
       <AdminTitle title={g.ticketNo} />
@@ -44,6 +47,7 @@ export default function GrievanceDetail() {
             ) : <p className="text-muted">No activity yet.</p>}
           </Card>
         </div>
+        <div className="space-y-6">
         <Card title="Update">
           <div className="mb-4"><Badge value={grvBadge[g.status]} label={statusLabel[g.status]} /></div>
           <form key={g.updatedAt} action={updateGrievance} className="space-y-3">
@@ -65,6 +69,17 @@ export default function GrievanceDetail() {
             <button className={`${btn} bg-teal-800 text-white hover:bg-teal-900`}>Save</button>
           </form>
         </Card>
+        {g.passedTo ? (
+          <Card title="Farmers' Wing"><p className="text-sm">The Farmers&rsquo; Wing has this as <b>{g.passedTo}</b>. When it closes the record, the answer comes to this ticket by itself.</p></Card>
+        ) : canPass && (
+          <Card title="Is it about farming?">
+            <p className="mb-3 text-sm text-muted">Pass it to the Farmers&rsquo; Wing. The person keeps ticket {g.ticketNo}.</p>
+            <ActForm run={passToFarmers} hidden={{ id: g.id }} button="Pass to the Farmers' Wing" tone="secondary">
+              <Field label="What it is about"><select name="type" required defaultValue="" className={`${input} w-full`}><option value="" disabled>Choose</option>{Object.entries(farmTypes).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+            </ActForm>
+          </Card>
+        )}
+        </div>
       </div>
     </div>
   );

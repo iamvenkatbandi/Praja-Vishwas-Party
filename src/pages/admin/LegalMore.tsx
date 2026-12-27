@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import { Check, Copy, IndianRupee, Plus, Printer } from "lucide-react";
+import { IndianRupee, Plus } from "lucide-react";
 import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { addLegalStarters, approveLegalPaper, decideLegalCost, deleteLegalPaper, saveLawyerCard, saveLegalPaper } from "@/actions";
@@ -11,6 +11,7 @@ import type { ViewData } from "@server/views";
 import { Field, StatusFilter, type TextLang } from "./deskParts";
 import { fmtDay } from "./deskWords";
 import { ActForm, CallLink, LEGAL, LegalTabs, Pill } from "./legalParts";
+import { CopyText, PrintButton } from "./reportParts";
 import { Badge, Card, PageHead, StatCard, btn, cx, fmtDate, input, primary, secondary } from "./ui";
 
 /* The Legal Wing's second set of tabs: Costs, Ready papers, Lawyers and Weekly report. */
@@ -30,16 +31,6 @@ function Head({ title, sub, actions }: { title: string; sub: string; actions?: R
 const NotOn = ({ file }: { file: string }) => (
   <Card title="Not switched on yet"><p className="text-sm">Run <code>supabase/migrations/{file}</code> once in the Supabase SQL editor, then open this page again.</p></Card>
 );
-
-function CopyText({ text }: { text: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button type="button" className={cx(btn, secondary)} onClick={() => navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); })}>
-      {done ? <Check className="size-4" /> : <Copy className="size-4" />} {done ? "Copied" : "Copy"}
-    </button>
-  );
-}
-const PrintButton = () => <button type="button" onClick={() => window.print()} className={cx(btn, secondary)}><Printer className="size-4" /> Print</button>;
 
 /* ---------- lawyers ---------- */
 

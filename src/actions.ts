@@ -166,3 +166,28 @@ export const deleteSocialLocal = a("deleteSocialLocal");
 export const saveSocialElection = a("saveSocialElection");
 export const endSocialElection = a("endSocialElection");
 export const markLocalDown = a("markLocalDown");
+
+// Farmers' Wing
+export type { FarmResult } from "@server/actions/farmers";
+export const addFarmCase = a("addFarmCase");
+export const editFarmCase = a("editFarmCase");
+export const giveFarmCase = a("giveFarmCase");
+export const addFarmLine = a("addFarmLine");
+export const markFarmDamage = a("markFarmDamage");
+export const answerFarmCase = a("answerFarmCase");
+export const closeFarmCase = a("closeFarmCase");
+export const reopenFarmCase = a("reopenFarmCase");
+export const eraseFarmPerson = a("eraseFarmPerson");
+export const addFarmFile = a("addFarmFile");
+export const removeFarmFile = a("removeFarmFile");
+export const passToFarmers = a("passToFarmers");
+export const saveFarmCentre = a("saveFarmCentre");
+export const addCentreVisit = a("addCentreVisit");
+export const endFarmCentre = a("endFarmCentre");
+export const saveFarmMeeting = a("saveFarmMeeting");
+export const endFarmMeeting = a("endFarmMeeting");
+export const deleteFarmMeeting = a("deleteFarmMeeting");
+export const deleteFarmTeam = a("deleteFarmTeam");
+export const saveFarmTeam = a("saveFarmTeam");
+export const spokeFarmTeam = a("spokeFarmTeam");
+export const setFarmElection = a("setFarmElection");
