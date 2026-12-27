@@ -343,6 +343,44 @@ export const deleteCardCamp = a("deleteCardCamp");
 export const deleteWorkersTeam = a("deleteWorkersTeam");
 export const setWorkersElection = a("setWorkersElection");
 
+// Traders' Wing
+export const giveTraderCase = a("giveTraderCase");
+export const addTraderLine = a("addTraderLine");
+export const answerTraderCase = a("answerTraderCase");
+export const closeTraderCase = a("closeTraderCase");
+export const reopenTraderCase = a("reopenTraderCase");
+export const eraseTrader = a("eraseTrader");
+export const addTraderFile = a("addTraderFile");
+export const removeTraderFile = a("removeTraderFile");
+export const addTraderCase = a("addTraderCase");
+export const editTraderCase = a("editTraderCase");
+export const joinTraderCase = a("joinTraderCase");
+export const leaveTraderCase = a("leaveTraderCase");
+export const passToTraders = a("passToTraders");
+export const setLoss = a("setLoss");
+export const markLossStep = a("markLossStep");
+export const unmarkLossStep = a("unmarkLossStep");
+export const setLossPapers = a("setLossPapers");
+export const addMoneyComplaint = a("addMoneyComplaint");
+export const noteMoneyComplaint = a("noteMoneyComplaint");
+export const deleteMoneyComplaint = a("deleteMoneyComplaint");
+export const saveReminder = a("saveReminder");
+export const tellShops = a("tellShops");
+export const saveHelpDay = a("saveHelpDay");
+export const endHelpDay = a("endHelpDay");
+export const saveTradersTeam = a("saveTradersTeam");
+export const didTradersTeam = a("didTradersTeam");
+export const undoTradersTeam = a("undoTradersTeam");
+export const saveJointOrder = a("saveJointOrder");
+export const addOrderPrice = a("addOrderPrice");
+export const removeOrderPrice = a("removeOrderPrice");
+export const endJointOrder = a("endJointOrder");
+export const deleteHelpDay = a("deleteHelpDay");
+export const deleteReminder = a("deleteReminder");
+export const deleteTradersTeam = a("deleteTradersTeam");
+export const deleteJointOrder = a("deleteJointOrder");
+export const setTradersElection = a("setTradersElection");
+
 // Between the wings
 export const passToWing = a("passToWing");
 export const askExpert = a("askExpert");

@@ -1,6 +1,7 @@
 import { farmTypes } from "./farmers";
 import { proTypes } from "./professionals";
 import { privateTypes, studentTypes } from "./students";
+import { traderTypes } from "./traders";
 import { womenPrivateTypes, womenTypes } from "./women";
 import { workerTypes } from "./workers";
 import { youthNewTypes, youthPrivateTypes } from "./youth";
@@ -18,6 +19,7 @@ export const passWings = {
   professionals: { name: "Professionals' Wing", types: proTypes as Record<string, string>, closed: [] as string[] },
   women: { name: "Women's Wing", types: womenTypes as Record<string, string>, closed: womenPrivateTypes as string[] },
   workers: { name: "Workers' Wing", types: workerTypes as Record<string, string>, closed: [] as string[] },
+  traders: { name: "Traders' Wing", types: traderTypes as Record<string, string>, closed: [] as string[] },
 };
 export type PassWing = keyof typeof passWings;
 

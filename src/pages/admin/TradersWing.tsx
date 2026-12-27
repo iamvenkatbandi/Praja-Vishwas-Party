@@ -1,11 +1,11 @@
 import { Store, Users } from "lucide-react";
 import Link from "@/components/Link";
-import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { TRADERS_WING, TRADERS_ZONES } from "@/lib/org-plan";
 import { tradersLevels, tradersPanels, tradersZoneSeat } from "@/lib/traders-map";
 import { Stem } from "./OrgChart";
-import { PageHead, StatCard } from "./ui";
+import { StatCard } from "./ui";
+import { TradersHead } from "./tradersParts";
 import { Level, WingLevels, WingPanels, num, planPeople } from "./WingMap";
 
 const plan = planPeople(TRADERS_WING, TRADERS_ZONES, tradersLevels);
@@ -17,13 +17,7 @@ export default function TradersWing() {
   const seats = data.teams.flatMap((t) => t.seats);
   return (
     <div className="pb-8">
-      <AdminTitle title="Traders and Small Business Wing" />
-      <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap gap-1.5 text-sm text-muted">
-        <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
-        <span aria-hidden>/</span>
-        <span className="font-semibold text-ink">Traders and Small Business Wing</span>
-      </nav>
-      <PageHead title="Traders and Small Business Wing" sub="Licences, tax, loans, safety and fair rules for every shop, street vendor and small factory. It never collects money from shops. Open a team to appoint people, or add the team of a place or a market group." />
+      <TradersHead title="Team map" sub="Licences, tax, loans, safety and fair rules for every shop, street vendor and small factory. It never collects money from shops. Open a team to appoint people, or add the team of a place or a market group." />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <StatCard label="People in the full plan" value={num(plan.all)} hint="main wing to mandal, not counting village teams, ward leaders, market groups and booths" icon={<Users className="size-4" />} tone="dark" />
@@ -55,7 +49,7 @@ export default function TradersWing() {
       <p className="mt-4 text-sm text-muted">
         Starting a first business under 35 stays with the <Link href="/admin/youth-wing/map" className={link}>Youth Wing</Link>, home business and self-help groups with the <Link href="/admin/womens-wing/map" className={link}>Women&rsquo;s Wing</Link>, farmers who sell their crop with the <Link href="/admin/farmers-wing/map" className={link}>Farmers&rsquo; Wing</Link>, and the pay and safety of shop staff, loaders and drivers with the <Link href="/admin/workers-wing/map" className={link}>Workers&rsquo; Wing</Link>. One person holds one post.
       </p>
-      <WingPanels panels={tradersPanels} note="The people numbers are the plan. The number of wards and market groups is not fixed, so the page does not show a target for them. Do not write a trader's private problem, tax details or bank details on this page." />
+      <WingPanels panels={tradersPanels} note="The people numbers are the plan. The number of wards and market groups is not fixed, so the page does not show a target for them. Do not write a trader's private problem, tax details or bank details on this page: a problem belongs in Help calls." />
     </div>
   );
 }

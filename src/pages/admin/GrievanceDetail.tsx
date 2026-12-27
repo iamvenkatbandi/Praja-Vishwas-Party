@@ -3,10 +3,11 @@ import Link from "@/components/Link";
 import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import en from "@/content/en";
-import { passToFarmers, passToProfessionals, passToStudents, passToWomen, passToWorkers, passToYouth, updateGrievance } from "@/actions";
+import { passToFarmers, passToProfessionals, passToStudents, passToTraders, passToWomen, passToWorkers, passToYouth, updateGrievance } from "@/actions";
 import { farmTypes } from "@/lib/farmers";
 import { proTypes } from "@/lib/professionals";
 import { womenTypes } from "@/lib/women";
+import { traderTypes } from "@/lib/traders";
 import { workerTypes } from "@/lib/workers";
 import { studentTypes } from "@/lib/students";
 import { youthNewTypes, youthTypes } from "@/lib/youth";
@@ -19,7 +20,7 @@ const catLabel = en.grievance.categories as Record<string, string>;
 
 export default function GrievanceDetail() {
   const { id } = useParams();
-  const { g, canPass, canPassPro, canPassWomen, canPassWorkers } = useView("admin.grievance", { id });
+  const { g, canPass, canPassPro, canPassWomen, canPassWorkers, canPassTraders } = useView("admin.grievance", { id });
   return (
     <div className="pb-8">
       <AdminTitle title={g.ticketNo} />
@@ -79,7 +80,7 @@ export default function GrievanceDetail() {
         ) : canPass && (
           <Card title="Is it for one of the wings?">
             <p className="mb-3 text-sm text-muted">Pass it to the right wing. The person keeps ticket {g.ticketNo}.</p>
-            {([["Farmers' Wing", passToFarmers, farmTypes], ["Students Wing", passToStudents, studentTypes], ["Youth Wing", passToYouth, canPassWorkers ? youthNewTypes : youthTypes], ...(canPassPro ? [["Professionals' Wing", passToProfessionals, proTypes] as const] : []), ...(canPassWomen ? [["Women's Wing", passToWomen, womenTypes] as const] : []), ...(canPassWorkers ? [["Workers' Wing", passToWorkers, workerTypes] as const] : [])] as const).map(([wing, run, types]) => (
+            {([["Farmers' Wing", passToFarmers, farmTypes], ["Students Wing", passToStudents, studentTypes], ["Youth Wing", passToYouth, canPassWorkers ? youthNewTypes : youthTypes], ...(canPassPro ? [["Professionals' Wing", passToProfessionals, proTypes] as const] : []), ...(canPassWomen ? [["Women's Wing", passToWomen, womenTypes] as const] : []), ...(canPassWorkers ? [["Workers' Wing", passToWorkers, workerTypes] as const] : []), ...(canPassTraders ? [["Traders' Wing", passToTraders, traderTypes] as const] : [])] as const).map(([wing, run, types]) => (
               <ActForm key={wing} run={run} hidden={{ id: g.id }} button={`Pass to the ${wing}`} tone="secondary" className="space-y-3 border-t border-line py-4 first-of-type:border-t-0 first-of-type:pt-0 last-of-type:pb-0">
                 <Field label={`${wing}: what it is about`}><select name="type" required defaultValue="" className={`${input} w-full`}><option value="" disabled>Choose</option>{Object.entries(types).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
               </ActForm>

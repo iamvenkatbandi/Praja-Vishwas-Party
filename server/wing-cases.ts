@@ -19,7 +19,7 @@ export function wingCases<C extends WingCase>(wing: {
   key: string; // in the audit log: "farmers.give"
   name: string; // "Farmers' Wing"
   prefix: string; // FW, for FW-00001
-  counter: "farmers" | "students" | "youth" | "professionals" | "women" | "workers";
+  counter: "farmers" | "students" | "youth" | "professionals" | "women" | "workers" | "traders";
   store: {
     get(id: string): Promise<C | null>;
     put(c: C): Promise<void>;

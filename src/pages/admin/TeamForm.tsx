@@ -59,6 +59,14 @@ const workersHelp: Record<string, string> = {
   workers_place: "Works on the help calls and accidents of one constituency: diary, papers, answer, card camps, work groups and local teams.",
 };
 
+const tradersHelp: Record<string, string> = {
+  traders_president: "Sees and does everything in the Traders' Wing, in both states. Only the Founder opens complaints about money taken in the party's name.",
+  traders_state: "Sees the wing's work in the state below: gives work, closes problems and sends the monthly report.",
+  traders_helpline: "Writes down calls, losses and online fraud in the state below and gives them to a place. Cannot open photos and papers.",
+  traders_district: "Sees the wing's work in the district below: help calls, losses, papers and loans, market groups and local teams.",
+  traders_place: "Works on the problems of one constituency: diary, papers, answer, help days, market groups and local teams.",
+};
+
 const studentsHelp: Record<string, string> = {
   students_president: "Sees and does everything in the Students Wing, in both states, with the private records.",
   students_state: "Sees the wing's work in the state below: gives work, closes problems, keeps the last dates and sends the monthly report. Private records stay closed.",
@@ -74,10 +82,10 @@ export default function TeamForm({ constituencies }: { constituencies: { distric
   const [role, setRole] = useState("");
   const legal = ["legal_head", "lawyer", "legal_helpline", "legal_fund"].includes(role);
   const [district, setDistrict] = useState("");
-  const social = socialHelp[role] ?? farmersHelp[role] ?? studentsHelp[role] ?? youthHelp[role] ?? professionalsHelp[role] ?? womenHelp[role] ?? workersHelp[role];
-  const noArea = role === "main_social_lead" || role === "main_social_team" || role === "farmers_president" || role === "students_president" || role === "youth_president" || role === "professionals_president" || role === "women_president" || role === "workers_president";
-  const needDistrict = ["social_district", "social_place", "farmers_district", "farmers_place", "students_district", "students_place", "youth_district", "youth_place", "professionals_district", "professionals_place", "women_district", "women_place", "workers_district", "workers_place"].includes(role);
-  const needState = needDistrict || ["farmers_state", "farmers_helpline", "farmers_family", "students_state", "students_helpline", "students_care", "youth_state", "youth_helpline", "youth_care", "professionals_state", "professionals_helpline", "women_state", "women_helpline", "women_safety", "workers_state", "workers_helpline"].includes(role);
+  const social = socialHelp[role] ?? farmersHelp[role] ?? studentsHelp[role] ?? youthHelp[role] ?? professionalsHelp[role] ?? womenHelp[role] ?? workersHelp[role] ?? tradersHelp[role];
+  const noArea = role === "main_social_lead" || role === "main_social_team" || role === "farmers_president" || role === "students_president" || role === "youth_president" || role === "professionals_president" || role === "women_president" || role === "workers_president" || role === "traders_president";
+  const needDistrict = ["social_district", "social_place", "farmers_district", "farmers_place", "students_district", "students_place", "youth_district", "youth_place", "professionals_district", "professionals_place", "women_district", "women_place", "workers_district", "workers_place", "traders_district", "traders_place"].includes(role);
+  const needState = needDistrict || ["farmers_state", "farmers_helpline", "farmers_family", "students_state", "students_helpline", "students_care", "youth_state", "youth_helpline", "youth_care", "professionals_state", "professionals_helpline", "women_state", "women_helpline", "women_safety", "workers_state", "workers_helpline", "traders_state", "traders_helpline"].includes(role);
   return (
     <form action={action} className="space-y-3">
       {state?.error && <p className="rounded-md bg-red-50 text-red-800 px-3 py-2 text-sm">{state.error}</p>}
@@ -135,6 +143,11 @@ export default function TeamForm({ constituencies }: { constituencies: { distric
         <option value="workers_helpline">Workers&rsquo; help desk in-charge (state)</option>
         <option value="workers_district">District Workers&rsquo; Head</option>
         <option value="workers_place">Workers&rsquo; Coordinator (constituency)</option>
+        <option value="traders_president">Traders&rsquo; Wing President</option>
+        <option value="traders_state">State Traders&rsquo; Head</option>
+        <option value="traders_helpline">Traders&rsquo; help desk in-charge (state)</option>
+        <option value="traders_district">District Traders&rsquo; Head</option>
+        <option value="traders_place">Traders&rsquo; Coordinator (constituency)</option>
         <option value="main_social_lead">IT Team lead (main posts)</option>
         <option value="main_social_team">IT Team member (main posts)</option>
       </select>
@@ -158,7 +171,7 @@ export default function TeamForm({ constituencies }: { constituencies: { distric
             <option value="">{needState ? "State" : "All states"}</option>
             {stateCodes.filter((c) => c !== "OTHER").map((c) => <option key={c} value={c}>{states[c].en}</option>)}
           </select>
-          {!["social_lead", "social_team", "farmers_state", "farmers_helpline", "students_state", "students_helpline", "youth_state", "youth_helpline", "professionals_state", "professionals_helpline", "women_state", "women_helpline", "workers_state", "workers_helpline"].includes(role) && <select name="scopeDistrict" className={cls} disabled={!st} value={district} onChange={(e) => setDistrict(e.target.value)} required={needDistrict} aria-label="District">
+          {!["social_lead", "social_team", "farmers_state", "farmers_helpline", "students_state", "students_helpline", "youth_state", "youth_helpline", "professionals_state", "professionals_helpline", "women_state", "women_helpline", "workers_state", "workers_helpline", "traders_state", "traders_helpline"].includes(role) && <select name="scopeDistrict" className={cls} disabled={!st} value={district} onChange={(e) => setDistrict(e.target.value)} required={needDistrict} aria-label="District">
             <option value="">{needDistrict ? "District" : "All districts"}</option>
             {st && states[st as "AP" | "TG"].districts.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>}
@@ -170,7 +183,7 @@ export default function TeamForm({ constituencies }: { constituencies: { distric
           {legalZones.filter((z) => z.state === st).map((z) => <option key={z.name} value={z.name}>Zone: {z.name}</option>)}
         </select>
       )}
-      {["social_place", "farmers_place", "students_place", "youth_place", "professionals_place", "women_place", "workers_place"].includes(role) && (
+      {["social_place", "farmers_place", "students_place", "youth_place", "professionals_place", "women_place", "workers_place", "traders_place"].includes(role) && (
         <>
           <input name="scopeConstituency" required maxLength={60} list="constituency-names" placeholder="Constituency" className={cls} />
           <datalist id="constituency-names">{constituencies.filter((c) => c.district === district).map((c) => <option key={c.name} value={c.name} />)}</datalist>

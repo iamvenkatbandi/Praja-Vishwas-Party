@@ -60,6 +60,11 @@ export const roleLabels: Record<Role, string> = {
   workers_helpline: "Workers' help desk in-charge",
   workers_district: "District Workers' Head",
   workers_place: "Workers' Coordinator (constituency)",
+  traders_president: "Traders' Wing President",
+  traders_state: "State Traders' Head",
+  traders_helpline: "Traders' help desk in-charge",
+  traders_district: "District Traders' Head",
+  traders_place: "Traders' Coordinator (constituency)",
 };
 
 /** The Legal Wing's own logins. */
@@ -78,10 +83,12 @@ export const professionalsRoles: Role[] = ["professionals_president", "professio
 export const womenRoles: Role[] = ["women_president", "women_state", "women_helpline", "women_district", "women_place", "women_safety"];
 /** The logins of the Workers' Wing. Mandal, village, ward and work group leaders have none. */
 export const workersRoles: Role[] = ["workers_president", "workers_state", "workers_helpline", "workers_district", "workers_place"];
+/** The logins of the Traders' Wing. Mandal, village, ward and market group leaders have none. */
+export const tradersRoles: Role[] = ["traders_president", "traders_state", "traders_helpline", "traders_district", "traders_place"];
 /** The page that opens after signing in. */
-export const homeOf = (role: Role) => (socialRoles.includes(role) ? "/admin/social-media-wing" : farmersRoles.includes(role) ? "/admin/farmers-wing" : studentsRoles.includes(role) ? "/admin/students-wing" : youthRoles.includes(role) ? "/admin/youth-wing" : professionalsRoles.includes(role) ? "/admin/professionals-wing" : womenRoles.includes(role) ? "/admin/womens-wing" : workersRoles.includes(role) ? "/admin/workers-wing" : "/admin");
+export const homeOf = (role: Role) => (socialRoles.includes(role) ? "/admin/social-media-wing" : farmersRoles.includes(role) ? "/admin/farmers-wing" : studentsRoles.includes(role) ? "/admin/students-wing" : youthRoles.includes(role) ? "/admin/youth-wing" : professionalsRoles.includes(role) ? "/admin/professionals-wing" : womenRoles.includes(role) ? "/admin/womens-wing" : workersRoles.includes(role) ? "/admin/workers-wing" : tradersRoles.includes(role) ? "/admin/traders-wing" : "/admin");
 /** Roles for one kind of desk work. They never see members, the party chart or complaints. */
-const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles, "legal_fund", ...socialRoles, ...farmersRoles, ...studentsRoles, ...youthRoles, ...professionalsRoles, ...womenRoles, ...workersRoles];
+const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles, "legal_fund", ...socialRoles, ...farmersRoles, ...studentsRoles, ...youthRoles, ...professionalsRoles, ...womenRoles, ...workersRoles, ...tradersRoles];
 const leaders: Role[] = ["founder", "state_coordinator"];
 
 export const can = {
@@ -163,6 +170,10 @@ export const can = {
   workers: (u: U) => u.role === "founder" || workersRoles.includes(u.role),
   /** See only how many problems there are in their area: no names and no details. */
   workersNumbers: (u: U) => ["state_coordinator", "district_coordinator"].includes(u.role),
+  /** Open the Traders' Wing's work page. Which records a person sees there is decided one by one, in src/lib/traders.ts. */
+  traders: (u: U) => u.role === "founder" || tradersRoles.includes(u.role),
+  /** See only how many problems there are in their area: no names and no details. */
+  tradersNumbers: (u: U) => ["state_coordinator", "district_coordinator"].includes(u.role),
   teamRoom: () => true,
   /** Membership card preview and download: anyone who can see members. */
   memberCards: (u: U) => !deskOnly.includes(u.role),

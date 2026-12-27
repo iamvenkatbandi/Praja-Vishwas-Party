@@ -86,6 +86,11 @@ import { WorkersAccidents, WorkersCalls, WorkersToday } from "./WorkersDesk";
 import { WorkerCase, WorkerNew } from "./WorkersCase";
 import { WorkersCamps } from "./WorkersField";
 import { WorkersGroups, WorkersReport, WorkersTeams } from "./WorkersTeams";
+import { TradersCalls, TradersLosses, TradersToday } from "./TradersDesk";
+import { TraderCase, TraderNew } from "./TradersCase";
+import { TradersMoney } from "./TradersMoney";
+import { TradersPapers } from "./TradersPapers";
+import { TradersGroups, TradersReport, TradersTeams } from "./TradersTeams";
 import { ProfessionalsReport, ProfessionalsTeams, ProfessionalsVoters } from "./ProfessionalsTeams";
 import { PageHead } from "./ui";
 
@@ -131,6 +136,7 @@ export const pages = {
   YouthToday, YouthCalls, YouthNew, YouthCase, YouthJobs, YouthAgents, YouthHelpers, YouthTeams, YouthReport,
   WomenToday, WomenCalls, WomenPrivate, WomenNew, WomenCase, WomenMeetings, WomenLeaders, WomenTeams, WomenReport,
   WorkersToday, WorkersCalls, WorkersAccidents, WorkerNew, WorkerCase, WorkersCamps, WorkersGroups, WorkersTeams, WorkersReport,
+  TradersToday, TradersCalls, TradersLosses, TradersPapers, TraderNew, TraderCase, TradersGroups, TradersTeams, TradersReport, TradersMoney,
   ProfessionalsToday, ProfessionalsQuestions, ProfessionalsNew, ProfessionalsCase, ProfessionalsDays, ProfessionalsExperts, ProfessionalsVoters, ProfessionalsTeams, ProfessionalsReport,
   AdminNotFound,
 };
