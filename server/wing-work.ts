@@ -2,7 +2,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { newId, sqlClient } from "./db";
 import { proofType } from "./legal";
-import type { BuyingCentre, FarmCase, FarmSetting, FarmTeam, VillageMeeting } from "@/lib/farmers";
+import type { BuyingCentre, FarmCase, FarmTeam, VillageMeeting } from "@/lib/farmers";
+import type { College, StudentCase, StudentDate, VoterHelp } from "@/lib/students";
+import type { WingSetting } from "@/lib/wing-work";
 
 /*
  * Storage for the working pages of the community wings: their own tables (or .data/wings on your own computer),
@@ -10,7 +12,8 @@ import type { BuyingCentre, FarmCase, FarmSetting, FarmTeam, VillageMeeting } fr
  */
 
 interface Kinds {
-  farmers: { case: FarmCase; centre: BuyingCentre; meeting: VillageMeeting; team: FarmTeam; setting: FarmSetting };
+  farmers: { case: FarmCase; centre: BuyingCentre; meeting: VillageMeeting; team: FarmTeam; setting: WingSetting };
+  students: { case: StudentCase; date: StudentDate; college: College; voters: VoterHelp; setting: WingSetting };
 }
 export type Wing = keyof Kinds;
 type Kind<W extends Wing> = keyof Kinds[W] & string;

@@ -1,15 +1,14 @@
 import { can, requireAdmin, inScope } from "../auth";
-import { audit, read, tx, type AdminUser, type DB } from "../db";
+import { read, type AdminUser, type DB } from "../db";
 import { farm, isUrgent, listFarmCases, waitsNow, type FarmHead } from "../farmers";
 import { notFound, redirect } from "../http";
 import { phoneOf } from "./legal";
+import { constituencies, noteOpening } from "./wing";
 import { wingsOn } from "../wing-work";
-import { canHold, centreTrouble, electionKey, farmAccess, farmElection, farmField, farmHead, farmManage, farmNumbers, inFarmArea, isQuiet, villageKey, type FarmTeam, type VillageMeeting } from "@/lib/farmers";
+import { canHold, centreTrouble, farmAccess, farmElection, farmField, farmHead, farmManage, farmNumbers, inFarmArea, villageKey, type FarmTeam, type VillageMeeting } from "@/lib/farmers";
 import { dayIST, daysTo } from "@/lib/legal";
 import { FARMERS_WING } from "@/lib/org-plan";
-import { placeKey, tidyName } from "@/lib/social";
-import type { WingState } from "@/lib/wing-work";
-import { addMonths, isMonth, wingOpen } from "@/lib/wing-work";
+import { addMonths, electionKey, isMonth, isQuiet, wingOpen, type WingState } from "@/lib/wing-work";
 
 /* Data for the Farmers' Wing's work pages. What a person may see of each problem is decided by farmAccess. */
 
@@ -25,29 +24,9 @@ function row(c: FarmHead, db: DB) {
   };
 }
 
-/** Constituencies the party already knows, so that the same one is not written in two ways. */
-function constituencies(db: DB, cases: { state: string; district: string; constituency?: string }[]) {
-  const names = new Map<string, { district: string; name: string }>();
-  const add = (state: string, district?: string, name?: string) => {
-    const key = district && name ? placeKey(state, district, name) : "";
-    if (key && !names.has(key)) names.set(key, { district: district!, name: tidyName(name!) });
-  };
-  db.units.forEach((x) => x.type === "constituency" && add(x.state, x.district, x.name));
-  db.admins.forEach((a) => add(a.scopeState ?? "", a.scopeDistrict, a.scopeConstituency));
-  cases.forEach((c) => add(c.state, c.district, c.constituency));
-  return [...names.values()].sort((a, b) => a.name.localeCompare(b.name));
-}
-
 /** The day somebody last spoke to a leader, or the last meeting of the place, whichever is later. */
 const lastSeen = (t: FarmTeam, meetings: VillageMeeting[]) =>
   [...t.days, ...meetings.filter((m) => m.status === "held" && (t.village ? villageKey(m) === villageKey(t) : villageKey({ ...m, village: "" }) === villageKey(t))).map((m) => m.day)].sort().at(-1) ?? t.createdAt.slice(0, 10);
-
-/** Opening a record is written in the audit log, once in ten minutes for each person. */
-async function noteOpening(u: AdminUser, caseNo: string) {
-  const since = new Date(Date.now() - 10 * 60e3).toISOString();
-  const seen = await read((db) => db.audit.slice(0, 200).some((a) => a.at > since && a.actor === u.email && a.action === "farmers.open" && a.target === caseNo));
-  if (!seen) await tx((db) => audit(db, { actor: u.email, action: "farmers.open", target: caseNo }));
-}
 
 /** Everybody who may open the wing's tabs with records in them. */
 async function worker(may: (u: AdminUser) => boolean = can.farmers) {
@@ -114,7 +93,7 @@ export const farmersViews = {
     const c = await farm.get("case", q.get("id") ?? "");
     const access = c && farmAccess(u, c);
     if (!c || !access) notFound();
-    await noteOpening(u, c.caseNo);
+    await noteOpening(u, "farmers.open", c.caseNo);
     const full = access === "full";
     return read((db) => {
       const { files, holderId, ...rest } = c;

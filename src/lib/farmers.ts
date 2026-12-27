@@ -1,7 +1,5 @@
-import { dayIST, daysTo } from "./legal";
-import { placeKey } from "./social";
-import type { AdminUser } from "./types";
-import { ANSWER_DAYS, wingOpen, wingWaits, type WingCase, type WingPlace, type WingState } from "./wing-work";
+import { dayIST } from "./legal";
+import { ANSWER_DAYS, wingAccess, wingOpen, wingWaits, type WingCase, type WingPlace } from "./wing-work";
 
 /*
  * The Farmers' Wing's daily work: help calls, crop damage, buying centres, village meetings and local leaders.
@@ -103,59 +101,21 @@ export interface FarmTeam extends WingPlace {
   updatedAt: string;
 }
 
-export interface FarmSetting {
-  id: string; // "election-AP"
-  on: boolean;
-  at: string;
-  by: string;
-}
-export const electionKey = (state: WingState) => `election-${state}`;
+/* ---------- who sees what: the rules are in wingAccess ---------- */
 
-/* ---------- who sees what ---------- */
-
-type U = Pick<AdminUser, "id" | "role" | "scopeState" | "scopeDistrict" | "scopeConstituency">;
-type Place = Pick<WingPlace, "state" | "district" | "constituency">;
-
-/** Whether a place is in the area of this login. A login without the area its role needs reaches nothing. */
-export function inFarmArea(u: U, p: Place): boolean {
-  if (u.role === "founder" || u.role === "farmers_president") return true;
-  if (!u.scopeState || u.scopeState !== p.state) return false;
-  if (u.role === "farmers_state" || u.role === "farmers_helpline") return true;
-  if (u.role === "farmers_family") return !u.scopeDistrict || u.scopeDistrict === p.district;
-  if (u.scopeDistrict !== p.district) return false;
-  if (u.role === "farmers_district") return true;
-  return u.role === "farmers_place" && !!u.scopeConstituency && !!p.constituency && placeKey(p.state, p.district, p.constituency) === placeKey(u.scopeState, u.scopeDistrict, u.scopeConstituency);
-}
-
-const wholeWing = (u: U) => u.role === "founder" || u.role === "farmers_president";
-/** The heads: they give work, correct records and open closed ones again. */
-export const farmHead = (u: U) => wholeWing(u) || u.role === "farmers_state" || u.role === "farmers_district";
-/** Watches buying centres, writes meetings and keeps the list of local leaders. */
-export const farmField = (u: U) => farmHead(u) || u.role === "farmers_place";
-/** Opens the closed records of families in trouble. */
-export const farmFamily = (u: U) => wholeWing(u) || u.role === "farmers_family";
-/** Switches election time on or off for a state. */
-export const farmElection = (u: U, state: WingState) => wholeWing(u) || (u.role === "farmers_state" && u.scopeState === state);
-
-type Team = Place & Pick<FarmCase, "type" | "holderId">;
-/** May give the problem to somebody, correct it, open it again and remove a person's details. */
-export const farmManage = (u: U, c: Team) => (c.type === "family" ? farmFamily(u) : farmHead(u)) && inFarmArea(u, c);
-
-/**
- * What a person may do with a problem. full = everything. desk = read it, give it to a place, write a line and set the date
- * (the helpline). Null = nothing at all: a family's record is closed even to the helpline that wrote it down.
- */
-export function farmAccess(u: U, c: Team): "full" | "desk" | null {
-  if (farmManage(u, c)) return "full";
-  if (c.type === "family") return null;
-  if (farmField(u) && (c.holderId === u.id || inFarmArea(u, c))) return "full";
-  return u.role === "farmers_helpline" && inFarmArea(u, c) ? "desk" : null;
-}
-
-/** Whether the problem can be given to this login. A coordinator of another constituency in the same district can take it too. */
-export const canHold = (a: U, c: Team) =>
-  a.role !== "founder" &&
-  (c.type === "family" ? farmFamily(a) && inFarmArea(a, c) : farmField(a) && (inFarmArea(a, c) || (a.role === "farmers_place" && a.scopeState === c.state && a.scopeDistrict === c.district)));
+const rules = wingAccess<Pick<FarmCase, "state" | "district" | "constituency" | "type" | "holderId">>(
+  { president: "farmers_president", state: "farmers_state", helpline: "farmers_helpline", district: "farmers_district", place: "farmers_place", closed: "farmers_family" },
+  (c) => c.type === "family",
+);
+export const {
+  inArea: inFarmArea, head: farmHead, manage: farmManage, access: farmAccess, canHold,
+  /** Watches buying centres, writes meetings and keeps the list of local leaders. */
+  field: farmField,
+  /** Opens the closed records of families in trouble. */
+  closed: farmFamily,
+  /** Switches election time on or off for a state. */
+  stateHead: farmElection,
+} = rules;
 
 /* ---------- crop damage ---------- */
 
@@ -194,9 +154,6 @@ export const damageSteps = (c: Pick<FarmCase, "createdAt" | "damage"> & { answer
 
 /* ---------- local leaders ---------- */
 
-/** A leader nobody spoke to and who held no meeting for this long is quiet. */
-export const QUIET_DAYS = 30;
-export const isQuiet = (last: string, today = dayIST()) => -daysTo(last, today) > QUIET_DAYS;
 /** The same village, however it was typed. */
 export const villageKey = (p: WingPlace) => [p.state, p.district, p.mandal, p.village ?? ""].map((x) => x.trim().toLowerCase().replace(/\s+/g, " ")).join("/");
 

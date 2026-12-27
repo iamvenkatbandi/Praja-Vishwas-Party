@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
-  Activity, Cake, Globe, IdCard, FileText, Footprints, BadgeCheck, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
+  Activity, Cake, Globe, IdCard, FileText, Footprints, GraduationCap, BadgeCheck, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
   HandHeart, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, Share, Share2, ShieldCheck, SearchCheck, BookOpenText, PenLine, Presentation, Scale, Sparkles, Sprout, Users, X,
   type LucideIcon,
 } from "lucide-react";
@@ -41,6 +41,7 @@ export default function Panel() {
     { href: "/admin/legal-wing", label: "Legal Wing", icon: Scale, group: "Party work", show: can.legal(u) || can.legalNumbers(u) || can.legalCosts(u), badge: counts.legal },
     { href: "/admin/social-media-wing", label: "Social Media Wing", icon: Share, group: "Party work", show: can.social(u), badge: counts.social },
     { href: "/admin/farmers-wing", label: "Farmers Wing", icon: Sprout, group: "Party work", show: can.farmers(u) || can.farmersNumbers(u), badge: counts.farmers },
+    { href: "/admin/students-wing", label: "Students Wing", icon: GraduationCap, group: "Party work", show: can.students(u) || can.studentsNumbers(u), badge: counts.students },
     { href: "/admin/activity", label: "Activity", icon: Footprints, group: "Party work", show: can.seeActivity(u), badge: counts.work },
     { href: "/admin/events", label: "Events", icon: CalendarDays, group: "Party work", show: can.manageEvents(u) },
     { href: "/admin/grievances", label: "Grievance desk", icon: LifeBuoy, group: "Party work", show: can.grievances(u), badge: counts.grv },

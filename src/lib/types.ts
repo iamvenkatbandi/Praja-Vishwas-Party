@@ -143,12 +143,13 @@ export interface AdminUser {
   email: string;
   role: "founder" | "state_coordinator" | "district_coordinator" | "verification_officer" | "recruitment_panel" | "fact_checker" | "researcher" | "script_writer" | "legal_head" | "lawyer" | "legal_helpline" | "legal_fund"
     | "main_social_lead" | "main_social_team" | "social_lead" | "social_team" | "social_district" | "social_place"
-    | "farmers_president" | "farmers_state" | "farmers_helpline" | "farmers_district" | "farmers_place" | "farmers_family";
+    | "farmers_president" | "farmers_state" | "farmers_helpline" | "farmers_district" | "farmers_place" | "farmers_family"
+    | "students_president" | "students_state" | "students_helpline" | "students_district" | "students_place" | "students_care";
   scopeState?: string;
   /** Legal heads only: a zone of the Legal Wing (its name in src/lib/legal-map.ts). */
   scopeZone?: string;
   scopeDistrict?: string;
-  /** Social media constituency leads and Farmers' Wing constituency coordinators only: the constituency they work in. */
+  /** Social media constituency leads, and the constituency coordinators of the Farmers' and Students Wings only: the constituency they work in. */
   scopeConstituency?: string;
   /** The number to call this person on, shown to their own wing. */
   mobile?: string;
@@ -268,7 +269,7 @@ export interface Grievance {
   status: GrievanceStatus;
   publicUpdate?: string;
   assignedTo?: string;
-  passedTo?: string; // the number a wing gave it (FW-00001), when the Grievance desk passed it on
+  passedTo?: string; // the number a wing gave it (FW-00001, ST-00001), when the Grievance desk passed it on
   notes: { at: string; by: string; text: string }[];
   createdAt: string;
   updatedAt: string;

@@ -87,7 +87,7 @@ export async function setMessageStatus(fd: FormData) {
 const teamSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().toLowerCase().email(),
-  role: z.enum(["state_coordinator", "district_coordinator", "verification_officer", "recruitment_panel", "fact_checker", "researcher", "script_writer", "legal_head", "lawyer", "legal_helpline", "legal_fund", "main_social_lead", "main_social_team", "social_lead", "social_team", "social_district", "social_place", "farmers_president", "farmers_state", "farmers_helpline", "farmers_district", "farmers_place", "farmers_family"]),
+  role: z.enum(["state_coordinator", "district_coordinator", "verification_officer", "recruitment_panel", "fact_checker", "researcher", "script_writer", "legal_head", "lawyer", "legal_helpline", "legal_fund", "main_social_lead", "main_social_team", "social_lead", "social_team", "social_district", "social_place", "farmers_president", "farmers_state", "farmers_helpline", "farmers_district", "farmers_place", "farmers_family", "students_president", "students_state", "students_helpline", "students_district", "students_place", "students_care"]),
   mobile: z.string().trim().max(20).default(""),
   scopeZone: z.string().max(80).optional(),
   scopeState: z.string().max(10).optional(),
@@ -106,12 +106,12 @@ export async function addTeamMember(_: { error?: string; ok?: boolean } | null, 
   // A zone is only for a legal head, and only within the chosen state.
   const scopeZone = v.role === "legal_head" && !v.scopeDistrict ? legalZones.find((z) => z.name === v.scopeZone && z.state === v.scopeState)?.name : undefined;
   // Costs are kept for the whole wing, and main posts are for both states.
-  const noArea = ["legal_fund", "main_social_lead", "main_social_team", "farmers_president"].includes(v.role);
+  const noArea = ["legal_fund", "main_social_lead", "main_social_team", "farmers_president", "students_president"].includes(v.role);
   const districtOk = !!v.scopeState && v.scopeState !== "OTHER" && !!v.scopeDistrict && isValidDistrict(v.scopeState as StateCode, v.scopeDistrict);
-  if (["social_district", "social_place", "farmers_district", "farmers_place"].includes(v.role) && !districtOk) return { error: "Choose the state and the district." };
-  // Without a state such a login would reach nothing: see inFarmArea.
-  if (["farmers_state", "farmers_helpline", "farmers_family"].includes(v.role) && !["AP", "TG"].includes(v.scopeState ?? "")) return { error: "Choose the state." };
-  const scopeConstituency = v.role === "social_place" || v.role === "farmers_place" ? tidyName(v.scopeConstituency ?? "") : undefined;
+  if (["social_district", "social_place", "farmers_district", "farmers_place", "students_district", "students_place"].includes(v.role) && !districtOk) return { error: "Choose the state and the district." };
+  // Without a state such a login would reach nothing: see wingAccess.
+  if (["farmers_state", "farmers_helpline", "farmers_family", "students_state", "students_helpline", "students_care"].includes(v.role) && !["AP", "TG"].includes(v.scopeState ?? "")) return { error: "Choose the state." };
+  const scopeConstituency = ["social_place", "farmers_place", "students_place"].includes(v.role) ? tidyName(v.scopeConstituency ?? "") : undefined;
   if (scopeConstituency === "") return { error: "Write the constituency." };
   if (v.role === "social_place" && scopeConstituency && (await socialOn())) await addRecord("place", { id: placeKey(v.scopeState!, v.scopeDistrict, scopeConstituency), state: v.scopeState as StateKey, district: v.scopeDistrict, constituency: scopeConstituency, accounts: {}, updatedAt: now() });
   const result = await tx((db): { error?: string; ok?: boolean } => {
@@ -123,7 +123,7 @@ export async function addTeamMember(_: { error?: string; ok?: boolean } | null, 
       role: v.role as Role,
       scopeState: (!noArea && v.scopeState) || undefined,
       scopeZone,
-      scopeDistrict: (!noArea && !["social_lead", "social_team", "farmers_state", "farmers_helpline"].includes(v.role) && v.scopeDistrict) || undefined,
+      scopeDistrict: (!noArea && !["social_lead", "social_team", "farmers_state", "farmers_helpline", "students_state", "students_helpline"].includes(v.role) && v.scopeDistrict) || undefined,
       scopeConstituency,
       mobile,
       passwordHash: hashPassword(v.password),
