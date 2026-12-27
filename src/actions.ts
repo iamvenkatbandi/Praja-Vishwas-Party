@@ -252,3 +252,38 @@ export const deleteJobFair = a("deleteJobFair");
 export const deleteYouthTeam = a("deleteYouthTeam");
 export const deleteYouthHelper = a("deleteYouthHelper");
 export const setYouthElection = a("setYouthElection");
+
+// Professionals' Wing
+export const giveProCase = a("giveProCase");
+export const addProLine = a("addProLine");
+export const answerProCase = a("answerProCase");
+export const closeProCase = a("closeProCase");
+export const reopenProCase = a("reopenProCase");
+export const eraseProPerson = a("eraseProPerson");
+export const addProFile = a("addProFile");
+export const removeProFile = a("removeProFile");
+export const addProCase = a("addProCase");
+export const editProCase = a("editProCase");
+export const passToProfessionals = a("passToProfessionals");
+export const setProExpert = a("setProExpert");
+export const dropProExpert = a("dropProExpert");
+export const backProCase = a("backProCase");
+export const saveProExpert = a("saveProExpert");
+export const checkProExpert = a("checkProExpert");
+export const readyProExpert = a("readyProExpert");
+export const deleteProExpert = a("deleteProExpert");
+export const saveServiceDay = a("saveServiceDay");
+export const setDayExperts = a("setDayExperts");
+export const endServiceDay = a("endServiceDay");
+export const deleteServiceDay = a("deleteServiceDay");
+export const addCouncilHelp = a("addCouncilHelp");
+export const deleteCouncilHelp = a("deleteCouncilHelp");
+export const saveProTeam = a("saveProTeam");
+export const didProTeam = a("didProTeam");
+export const undoProTeam = a("undoProTeam");
+export const deleteProTeam = a("deleteProTeam");
+export const setProElection = a("setProElection");
+
+// Between the wings
+export const passToWing = a("passToWing");
+export const askExpert = a("askExpert");

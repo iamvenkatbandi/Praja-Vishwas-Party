@@ -12,6 +12,7 @@ import { StatusFilter } from "./deskParts";
 import { ActForm, DayPill, Pill, useNow } from "./legalParts";
 import { NewStudentCall, STUDENTS, StudentRowItem, StudentsHead, stateNames, type StudentRow } from "./studentsParts";
 import { ClosedNote, WingNotOn, listLink, placeOf } from "./wingParts";
+import { PassedNote } from "./wingPassParts";
 import { Card, StatCard, cx, input } from "./ui";
 
 type Desk = ViewData<"admin.studentsdesk">;
@@ -169,6 +170,7 @@ function CaseList({ title, sub, closed }: { title: string; sub: string; closed: 
             )}
           </div>
           {found.length ? <ul className="divide-y divide-line">{found.map((c) => <StudentRowItem key={c.id} c={c} today={dayIST(now)} />)}</ul> : <p className="text-sm text-muted">{all.length ? "Nothing found. Try another word or status." : "No records yet."}</p>}
+          {!closed && <PassedNote list={d.passed} words={words} />}
         </Card>
       )}
     </div>

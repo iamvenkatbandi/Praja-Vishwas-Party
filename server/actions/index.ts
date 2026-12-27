@@ -24,6 +24,8 @@ import * as socialLocal from "./social-local";
 import * as farmers from "./farmers";
 import * as students from "./students";
 import * as youth from "./youth";
+import * as professionals from "./professionals";
+import * as wingPass from "./wing-pass";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
 export const actions = {
@@ -103,6 +105,8 @@ export const actions = {
   ...farmers,
   ...students,
   ...youth,
+  ...professionals,
+  ...wingPass,
 };
 
 export type Actions = typeof actions;

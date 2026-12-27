@@ -152,7 +152,16 @@ const router = createBrowserRouter(
           <Route path="legal-wing/report" lazy={admin("LegalReport")} />
           <Route path="legal-wing/map" lazy={admin("LegalWing")} />
           <Route path="it-wing" lazy={admin("ItWing")} />
-          <Route path="professionals-wing" lazy={admin("ProfessionalsWing")} />
+          <Route path="professionals-wing" lazy={admin("ProfessionalsToday")} />
+          <Route path="professionals-wing/new" lazy={admin("ProfessionalsNew")} />
+          <Route path="professionals-wing/questions" lazy={admin("ProfessionalsQuestions")} />
+          <Route path="professionals-wing/questions/:id" lazy={admin("ProfessionalsCase")} />
+          <Route path="professionals-wing/service-days" lazy={admin("ProfessionalsDays")} />
+          <Route path="professionals-wing/experts" lazy={admin("ProfessionalsExperts")} />
+          <Route path="professionals-wing/council-voters" lazy={admin("ProfessionalsVoters")} />
+          <Route path="professionals-wing/teams" lazy={admin("ProfessionalsTeams")} />
+          <Route path="professionals-wing/report" lazy={admin("ProfessionalsReport")} />
+          <Route path="professionals-wing/map" lazy={admin("ProfessionalsWing")} />
           <Route path="womens-wing" lazy={admin("WomensWing")} />
           <Route path="workers-wing" lazy={admin("WorkersWing")} />
           <Route path="traders-wing" lazy={admin("TradersWing")} />

@@ -44,6 +44,11 @@ export const roleLabels: Record<Role, string> = {
   youth_district: "District Youth Head",
   youth_place: "Youth Coordinator (constituency)",
   youth_care: "Youth private help in-charge",
+  professionals_president: "Professionals' Wing President",
+  professionals_state: "State Professionals Head",
+  professionals_helpline: "Expert help desk in-charge",
+  professionals_district: "District Professionals Head",
+  professionals_place: "Professionals Coordinator (constituency)",
 };
 
 /** The Legal Wing's own logins. */
@@ -56,10 +61,12 @@ export const farmersRoles: Role[] = ["farmers_president", "farmers_state", "farm
 export const studentsRoles: Role[] = ["students_president", "students_state", "students_helpline", "students_district", "students_place", "students_care"];
 /** The logins of the Youth Wing. Mandal, village, ward and booth leaders have none. */
 export const youthRoles: Role[] = ["youth_president", "youth_state", "youth_helpline", "youth_district", "youth_place", "youth_care"];
+/** The logins of the Professionals' Wing. Mandal leaders, circles, experts and village contacts have none. */
+export const professionalsRoles: Role[] = ["professionals_president", "professionals_state", "professionals_helpline", "professionals_district", "professionals_place"];
 /** The page that opens after signing in. */
-export const homeOf = (role: Role) => (socialRoles.includes(role) ? "/admin/social-media-wing" : farmersRoles.includes(role) ? "/admin/farmers-wing" : studentsRoles.includes(role) ? "/admin/students-wing" : youthRoles.includes(role) ? "/admin/youth-wing" : "/admin");
+export const homeOf = (role: Role) => (socialRoles.includes(role) ? "/admin/social-media-wing" : farmersRoles.includes(role) ? "/admin/farmers-wing" : studentsRoles.includes(role) ? "/admin/students-wing" : youthRoles.includes(role) ? "/admin/youth-wing" : professionalsRoles.includes(role) ? "/admin/professionals-wing" : "/admin");
 /** Roles for one kind of desk work. They never see members, the party chart or complaints. */
-const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles, "legal_fund", ...socialRoles, ...farmersRoles, ...studentsRoles, ...youthRoles];
+const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles, "legal_fund", ...socialRoles, ...farmersRoles, ...studentsRoles, ...youthRoles, ...professionalsRoles];
 const leaders: Role[] = ["founder", "state_coordinator"];
 
 export const can = {
@@ -129,6 +136,10 @@ export const can = {
   youth: (u: U) => u.role === "founder" || youthRoles.includes(u.role),
   /** See only how much work there is in their area: no names and no details. */
   youthNumbers: (u: U) => ["state_coordinator", "district_coordinator"].includes(u.role),
+  /** Open the Professionals' Wing's work page. Which records a person sees there is decided one by one, in src/lib/professionals.ts. */
+  professionals: (u: U) => u.role === "founder" || professionalsRoles.includes(u.role),
+  /** See only how much work there is in their area: no names and no details. */
+  professionalsNumbers: (u: U) => ["state_coordinator", "district_coordinator"].includes(u.role),
   teamRoom: () => true,
   /** Membership card preview and download: anyone who can see members. */
   memberCards: (u: U) => !deskOnly.includes(u.role),

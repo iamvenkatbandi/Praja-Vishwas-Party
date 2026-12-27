@@ -49,7 +49,7 @@ export default function WomensWing() {
       </Level>
 
       <p className="mt-4 text-sm text-muted">
-        Women who hold a post in the <Link href="/admin/farmers-wing/map" className={link}>Farmers&rsquo; Wing</Link>, <Link href="/admin/students-wing/map" className={link}>Students Wing</Link>, <Link href="/admin/youth-wing/map" className={link}>Youth Wing</Link> or <Link href="/admin/professionals-wing" className={link}>Professionals&rsquo; Wing</Link> stay there. One woman holds one post, and all of them meet together once a month.
+        Women who hold a post in the <Link href="/admin/farmers-wing/map" className={link}>Farmers&rsquo; Wing</Link>, <Link href="/admin/students-wing/map" className={link}>Students Wing</Link>, <Link href="/admin/youth-wing/map" className={link}>Youth Wing</Link> or <Link href="/admin/professionals-wing/map" className={link}>Professionals&rsquo; Wing</Link> stay there. One woman holds one post, and all of them meet together once a month.
       </p>
       <WingPanels panels={womenPanels} note="The people numbers are the plan. The number of town and city wards is not added yet, so the page does not show a target for ward teams. Do not write a woman's private problem on this page." />
     </div>

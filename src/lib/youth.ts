@@ -1,5 +1,5 @@
 import { dayIST, daysTo } from "./legal";
-import { ANSWER_DAYS, addMonths, wingAccess, wingOpen, wingWaits, type WingCase, type WingPlace, type WingState } from "./wing-work";
+import { ANSWER_DAYS, didIn, wingAccess, wingOpen, wingWaits, type WingCase, type WingPlace, type WingState } from "./wing-work";
 
 /*
  * The Youth Wing's daily work: help calls, checked job news, job agents, blood donors and the relief team, and the colour of each local team.
@@ -198,25 +198,6 @@ export const youthTeamKey = (t: Pick<YouthTeam, "kind" | "name" | "state" | "dis
   [t.kind, t.state, t.district, ...(t.kind === "village" ? [t.mandal, t.village] : [t.kind === "booth" ? t.constituency : "", t.name])].map((x) => (x ?? "").trim().toLowerCase().replace(/\s+/g, " ")).join("/");
 export const youthTeamName = (t: Pick<YouthTeam, "kind" | "name" | "village">) => (t.kind === "village" ? t.village : t.name) ?? "";
 
-export const teamColours = { green: "Green", yellow: "Yellow", red: "Red" } as const;
-export type TeamColour = keyof typeof teamColours;
-const didIn = (t: Pick<YouthTeam, "acts">, month: string) => t.acts.some((a) => a.day.startsWith(month));
-/** Full months without an activity, in a row, up to last month. The month a team starts in is not counted. */
-export function missedMonths(t: Pick<YouthTeam, "acts" | "createdAt">, today = dayIST()): number {
-  const now = today.slice(0, 7);
-  if (didIn(t, now)) return 0;
-  const start = dayIST(t.createdAt).slice(0, 7);
-  let n = 0;
-  for (let m = addMonths(now, -1); m > start && !didIn(t, m); m = addMonths(m, -1)) n++;
-  return n;
-}
-/** As on the team map: one missed month is yellow, three in a row are red. */
-export const teamColour = (missed: number): TeamColour => (missed >= 3 ? "red" : missed ? "yellow" : "green");
-/** A year of activities is enough for the monthly reports. */
-export const keepActs = (acts: YouthTeam["acts"], today = dayIST()) => {
-  const from = `${addMonths(today.slice(0, 7), -13)}-01`;
-  return acts.filter((a) => a.day >= from).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 200);
-};
 /** A booth is ready when it has its two youth volunteers. */
 export const boothReady = (t: Pick<YouthTeam, "kind" | "people">) => t.kind === "booth" && t.people >= 2;
 

@@ -19,7 +19,7 @@ export function wingCases<C extends WingCase>(wing: {
   key: string; // in the audit log: "farmers.give"
   name: string; // "Farmers' Wing"
   prefix: string; // FW, for FW-00001
-  counter: "farmers" | "students" | "youth";
+  counter: "farmers" | "students" | "youth" | "professionals";
   store: {
     get(id: string): Promise<C | null>;
     put(c: C): Promise<void>;
@@ -33,6 +33,9 @@ export function wingCases<C extends WingCase>(wing: {
   isClosed: (c: C) => boolean;
   /** The title that stays after a person's details are removed, and the fields of this wing that go too. */
   forget: (c: C) => Partial<C> & { title: string };
+  /** What else this wing notes when a record is closed or opened again. */
+  onClose?: (c: C) => void;
+  onReopen?: (c: C) => void;
 }) {
   const { store, me, rules } = wing;
   const log = (u: AdminUser, action: string, target: string) => tx((db) => audit(db, { actor: u.email, action: `${wing.key}.${action}`, target }));
@@ -127,6 +130,7 @@ export function wingCases<C extends WingCase>(wing: {
       c.closedAt = now();
       c.nextDate = c.nextWhat = undefined;
       line(c, u, "The person was told the answer. Closed.");
+      wing.onClose?.(c);
       done = c;
     });
     if ("ok" in r && done?.ticketNo) {
@@ -154,6 +158,7 @@ export function wingCases<C extends WingCase>(wing: {
       c.nextDate = dayIST();
       c.nextWhat = undefined;
       line(c, u, "Opened again.");
+      wing.onReopen?.(c);
     }, true);
 
   /** Removes everything about the person when they ask for it. The number stays, for the monthly count. */
@@ -220,6 +225,7 @@ export function wingCases<C extends WingCase>(wing: {
       const x = find(db);
       if (!x || x.passedTo) return true;
       x.passedTo = caseNo;
+      x.passedWing = wing.name;
       x.status = "forwarded";
       x.assignedTo = wing.name;
       x.publicUpdate ||= x.language === "te" ? `మీ సమస్యను మా ${teName} విభాగానికి పంపాం. వారు మీకు ఫోన్ చేస్తారు.` : `We have passed your problem to our ${wing.name}. They will call you.`;
@@ -239,7 +245,7 @@ export function wingCases<C extends WingCase>(wing: {
     } catch (e) {
       await tx((db) => {
         const x = find(db);
-        if (x) x.passedTo = undefined;
+        if (x) x.passedTo = x.passedWing = undefined;
       });
       throw e;
     }

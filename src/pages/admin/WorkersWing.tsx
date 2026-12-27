@@ -53,7 +53,7 @@ export default function WorkersWing() {
         how="To record one, open the booth's committee from the Party Chart and appoint the worker as one of its booth volunteers." />
 
       <p className="mt-4 text-sm text-muted">
-        Farm workers and their pay stay with the <Link href="/admin/farmers-wing/map" className={link}>Farmers&rsquo; Wing</Link>, jobs and skills for workers under 35 with the <Link href="/admin/youth-wing/map" className={link}>Youth Wing</Link>, safety of women at work with the <Link href="/admin/womens-wing" className={link}>Women&rsquo;s Wing</Link>, and office and IT staff with the <Link href="/admin/professionals-wing" className={link}>Professionals&rsquo; Wing</Link>. One worker holds one post.
+        Farm workers and their pay stay with the <Link href="/admin/farmers-wing/map" className={link}>Farmers&rsquo; Wing</Link>, jobs and skills for workers under 35 with the <Link href="/admin/youth-wing/map" className={link}>Youth Wing</Link>, safety of women at work with the <Link href="/admin/womens-wing" className={link}>Women&rsquo;s Wing</Link>, and office and IT staff with the <Link href="/admin/professionals-wing/map" className={link}>Professionals&rsquo; Wing</Link>. One worker holds one post.
       </p>
       <WingPanels panels={workersPanels} note="The people numbers are the plan. The number of wards and work groups is not fixed, so the page does not show a target for them. Do not write a worker's private problem on this page." />
     </div>
