@@ -8,14 +8,14 @@ import { Stem } from "./OrgChart";
 import SocialTeams, { type WingData } from "./SocialTeams";
 import { Card, cx } from "./ui";
 
-/* The organisation map of a wing with zones: the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing and the Youth Wing. */
+/* The organisation map of a wing with zones: the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing, the Youth Wing and the Professionals' Wing. */
 
 export const num = (n: number) => n.toLocaleString("en-IN");
 const people = (n: number) => `${num(n)} ${n === 1 ? "person" : "people"}`;
 const levelPeople = (l: LegalLevel | ItLevel) => placeCount(l) * teamSize(l);
 
-/** Village, college and ward people are helpers and team members outside the count of the full plan. */
-const uncounted = (l: LegalLevel | ItLevel) => l.key === "village" || l.key === "college" || l.key === "ward";
+/** Village, college, ward and circle people are helpers and team members outside the count of the full plan. */
+const uncounted = (l: LegalLevel | ItLevel) => l.key === "village" || l.key === "college" || l.key === "ward" || l.key === "circle";
 
 const planned = (match: (key: string, under?: string) => boolean) =>
   partyCommittees.filter((c) => match(c.key, c.under)).reduce((n, c) => n + expandSeats(c.seats).length, 0);
