@@ -6,7 +6,7 @@ import { addYouthCase, addYouthFile, addYouthLine, answerYouthCase, closeYouthCa
 import { useView } from "@/lib/api";
 import { dayIST } from "@/lib/legal";
 import { states } from "@/lib/places";
-import { isYouthPrivate, youthCallTypes, youthCallers, youthPaused, youthPrivateTypes, youthTypes, type YouthCaller, type YouthCase as Problem, type YouthType } from "@/lib/youth";
+import { goesToWorkers, isYouthPrivate, youthCallTypes, youthCallers, youthPaused, youthPrivateTypes, youthTypes, type YouthCaller, type YouthCase as Problem, type YouthType } from "@/lib/youth";
 import { answerKinds, stepOf, steps, wingOpen, wingStatus } from "@/lib/wing-work";
 import { Field } from "./deskParts";
 import { ActForm, Pill, useNow } from "./legalParts";
@@ -70,20 +70,21 @@ export function YouthNew() {
   const navigate = useNavigate();
   const careOnly = u.role === "youth_care";
   const [type, setType] = useState<YouthType | "">("");
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<{ no?: string } | null>(null);
   const stop = d.states.filter((x) => x.election).map((x) => states[x.state].en);
   return (
     <div className="pb-8">
       <YouthHead title="New help call" sub="Write it down while the person is on the phone." actions={<Link href={YOUTH} className={cx(btn, secondary)}>Back to Today</Link>} />
       {!d.on ? <WingNotOn /> : !d.canAdd ? <Card><p className="text-sm">Only the wing writes down new calls.</p></Card> : saved ? (
-        <Card className="max-w-3xl"><p className="text-sm font-semibold">Saved. The private help in-charge will call back today.</p><p className="mt-1 text-sm text-muted">The record is closed now, also for you. Phone the private help in-charge too: the control room cannot ring anyone.</p><button type="button" onClick={() => { setSaved(false); setType(""); }} className={cx(btn, secondary, "mt-4")}>Write down another call</button></Card>
+        <Card className="max-w-3xl">{saved.no ? <><p className="text-sm font-semibold">Saved in the Workers&rsquo; Wing as {saved.no}.</p><p className="mt-1 text-sm text-muted">Tell the person this number. The Workers&rsquo; Wing calls back, so phone its help desk too: the control room cannot ring anyone.</p></> : <><p className="text-sm font-semibold">Saved. The private help in-charge will call back today.</p><p className="mt-1 text-sm text-muted">The record is closed now, also for you. Phone the private help in-charge too: the control room cannot ring anyone.</p></>}<button type="button" onClick={() => { setSaved(null); setType(""); }} className={cx(btn, secondary, "mt-4")}>Write down another call</button></Card>
       ) : (
         <Card className="max-w-4xl">
-          <ActForm run={addYouthCase} button="Save the call" keep onDone={(r) => (r.id ? navigate(`${YOUTH}/problems/${r.id}`) : setSaved(true))} className="space-y-5">
+          <ActForm run={addYouthCase} button="Save the call" keep onDone={(r) => (r.id ? navigate(`${YOUTH}/problems/${r.id}`) : setSaved(r))} className="space-y-5">
             <Field label="What is it about?" hint={careOnly ? "The record will be closed: only the private help in-charges and the Wing President can open it." : "Students go to the Students Wing. Other public problems go to the Grievance desk: ask the person to use Report a problem on the website."}>
               <select name="type" required value={type} onChange={(e) => setType(e.target.value as YouthType)} className={cx(wide, "md:w-1/2")}>
                 <option value="" disabled>Choose</option>
-                {!careOnly && <optgroup label="Help calls">{youthCallTypes.map((k) => <option key={k} value={k}>{youthTypes[k]}</option>)}</optgroup>}
+                {!careOnly && <optgroup label="Help calls">{youthCallTypes.filter((k) => !d.toWorkers || !goesToWorkers(k)).map((k) => <option key={k} value={k}>{youthTypes[k]}</option>)}</optgroup>}
+                {!careOnly && d.toWorkers && <optgroup label="Goes to the Workers' Wing">{youthCallTypes.filter(goesToWorkers).map((k) => <option key={k} value={k}>{youthTypes[k]}</option>)}</optgroup>}
                 <optgroup label="Private help (closed record)">{youthPrivateTypes.map((k) => <option key={k} value={k}>{youthTypes[k]}</option>)}</optgroup>
               </select>
             </Field>

@@ -82,6 +82,10 @@ import { WomenCalls, WomenPrivate, WomenToday } from "./WomenDesk";
 import { WomenCase, WomenNew } from "./WomenCase";
 import { WomenLeaders, WomenMeetings } from "./WomenField";
 import { WomenReport, WomenTeams } from "./WomenTeams";
+import { WorkersAccidents, WorkersCalls, WorkersToday } from "./WorkersDesk";
+import { WorkerCase, WorkerNew } from "./WorkersCase";
+import { WorkersCamps } from "./WorkersField";
+import { WorkersGroups, WorkersReport, WorkersTeams } from "./WorkersTeams";
 import { ProfessionalsReport, ProfessionalsTeams, ProfessionalsVoters } from "./ProfessionalsTeams";
 import { PageHead } from "./ui";
 
@@ -126,6 +130,7 @@ export const pages = {
   StudentsToday, StudentsCalls, StudentsPrivate, StudentsNew, StudentsCase, StudentsDates, StudentsColleges, StudentsVoters, StudentsReport,
   YouthToday, YouthCalls, YouthNew, YouthCase, YouthJobs, YouthAgents, YouthHelpers, YouthTeams, YouthReport,
   WomenToday, WomenCalls, WomenPrivate, WomenNew, WomenCase, WomenMeetings, WomenLeaders, WomenTeams, WomenReport,
+  WorkersToday, WorkersCalls, WorkersAccidents, WorkerNew, WorkerCase, WorkersCamps, WorkersGroups, WorkersTeams, WorkersReport,
   ProfessionalsToday, ProfessionalsQuestions, ProfessionalsNew, ProfessionalsCase, ProfessionalsDays, ProfessionalsExperts, ProfessionalsVoters, ProfessionalsTeams, ProfessionalsReport,
   AdminNotFound,
 };

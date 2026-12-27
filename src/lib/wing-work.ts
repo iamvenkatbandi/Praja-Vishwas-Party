@@ -5,7 +5,7 @@ import type { AdminUser } from "./types";
 
 /*
  * What the working pages of the community wings share: the six steps of a problem, its dates, who sees what and the privacy checks.
- * The Farmers' Wing (src/lib/farmers.ts), the Students Wing (src/lib/students.ts), the Youth Wing (src/lib/youth.ts), the Professionals' Wing (src/lib/professionals.ts) and the Women's Wing (src/lib/women.ts) use it.
+ * The Farmers' Wing (src/lib/farmers.ts), the Students Wing (src/lib/students.ts), the Youth Wing (src/lib/youth.ts), the Professionals' Wing (src/lib/professionals.ts), the Women's Wing (src/lib/women.ts) and the Workers' Wing (src/lib/workers.ts) use it.
  */
 
 export type WingState = Exclude<StateCode, "OTHER">;
@@ -190,7 +190,7 @@ export function missedMonths(t: { acts: TeamAct[]; createdAt: string }, today = 
 /** As on the team map: one missed month is yellow, three in a row are red. */
 export const teamColour = (missed: number): TeamColour => (missed >= 3 ? "red" : missed ? "yellow" : "green");
 /** A year of activities is enough for the monthly reports. */
-export const keepActs = (acts: TeamAct[], today = dayIST()) => {
+export const keepActs = <T extends TeamAct>(acts: T[], today = dayIST()) => {
   const from = `${addMonths(today.slice(0, 7), -13)}-01`;
   return acts.filter((a) => a.day >= from).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 200);
 };

@@ -1,11 +1,11 @@
 import { HardHat, Users } from "lucide-react";
 import Link from "@/components/Link";
-import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { WORKERS_WING, WORKERS_ZONES } from "@/lib/org-plan";
 import { workersLevels, workersPanels, workersZoneSeat } from "@/lib/workers-map";
 import { Stem } from "./OrgChart";
-import { PageHead, StatCard } from "./ui";
+import { StatCard } from "./ui";
+import { WorkersHead } from "./workersParts";
 import { Level, WingLevels, WingPanels, num, planPeople } from "./WingMap";
 
 const plan = planPeople(WORKERS_WING, WORKERS_ZONES, workersLevels);
@@ -17,13 +17,7 @@ export default function WorkersWing() {
   const seats = data.teams.flatMap((t) => t.seats);
   return (
     <div className="pb-8">
-      <AdminTitle title="Workers' Wing" />
-      <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap gap-1.5 text-sm text-muted">
-        <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
-        <span aria-hidden>/</span>
-        <span className="font-semibold text-ink">Workers&rsquo; Wing</span>
-      </nav>
-      <PageHead title="Workers' Wing" sub="Pay, government cards, safety at work and help after an accident, for every kind of worker. It is not a trade union. Open a team to appoint people, or add the team of a place or a work group." />
+      <WorkersHead title="Team map" sub="Pay, government cards, safety at work and help after an accident, for every kind of worker. It is not a trade union. Open a team to appoint people, or add the team of a place or a work group." />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <StatCard label="People in the full plan" value={num(plan.all)} hint="main wing to mandal, not counting village teams, ward leaders, work groups and booths" icon={<Users className="size-4" />} tone="dark" />
@@ -55,7 +49,7 @@ export default function WorkersWing() {
       <p className="mt-4 text-sm text-muted">
         Farm workers and their pay stay with the <Link href="/admin/farmers-wing/map" className={link}>Farmers&rsquo; Wing</Link>, jobs and skills for workers under 35 with the <Link href="/admin/youth-wing/map" className={link}>Youth Wing</Link>, safety of women at work with the <Link href="/admin/womens-wing/map" className={link}>Women&rsquo;s Wing</Link>, and office and IT staff with the <Link href="/admin/professionals-wing/map" className={link}>Professionals&rsquo; Wing</Link>. One worker holds one post.
       </p>
-      <WingPanels panels={workersPanels} note="The people numbers are the plan. The number of wards and work groups is not fixed, so the page does not show a target for them. Do not write a worker's private problem on this page." />
+      <WingPanels panels={workersPanels} note="The people numbers are the plan. The number of wards and work groups is not fixed, so the page does not show a target for them. Do not write a worker's private problem on this page: it belongs in Help calls." />
     </div>
   );
 }

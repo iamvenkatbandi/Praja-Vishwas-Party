@@ -5,13 +5,15 @@ import { youth } from "../youth";
 import { wingCases } from "../wing-cases";
 import { NO, OUTSIDE, holdsPrivate, isDay, keys, placeIn, s, type WingResult } from "../wing-forms";
 import { wingsOn } from "../wing-work";
+import { newWorkerCase, workers, workersOn } from "../workers";
 import {
-  agentDanger, agentKey, agentToCheck, bloodGroups, inYouthArea, inYouthState, isYouthPrivate, jobChecks, jobKinds, reliefSkills, teamKinds, youthAccess, youthCallers, youthCanHold, youthField, youthHead, youthManage, youthOffice, youthPaused,
+  agentDanger, agentKey, agentToCheck, bloodGroups, goesToWorkers, inYouthArea, inYouthState, isYouthPrivate, jobChecks, jobKinds, reliefSkills, teamKinds, youthAccess, youthCallers, youthCanHold, youthField, youthHead, youthManage, youthOffice, youthPaused,
   youthStateHead, youthTeamKey, youthTypes,
   type JobAgent, type ReliefSkill, type YouthCase, type YouthHelper, type YouthJob, type YouthTeam, type YouthType,
 } from "@/lib/youth";
 import { dayIST, daysTo } from "@/lib/legal";
 import { isValidDistrict, states } from "@/lib/places";
+import { fromYouth } from "@/lib/workers";
 import { mobileSchema } from "@/lib/validation";
 import { PRIVATE_NUMBER, electionKey, keepActs, type WingState } from "@/lib/wing-work";
 
@@ -93,6 +95,11 @@ export async function addYouthCase(fd: FormData): Promise<WingResult> {
   if (await paused(place.state, type.data)) return { error: PAUSED };
   const words = wordsIn(fd, type.data);
   if ("error" in words) return { error: words.error! };
+  if (goesToWorkers(type.data) && (await workersOn())) {
+    const w = await newWorkerCase(u, fromYouth[type.data], { ...place, ...words, who: who.data, name, mobile: mobile.data }, "Call written down by the Youth Wing. The person agreed that we keep their name and number.");
+    await workers.put("case", w);
+    return { ok: true, no: w.caseNo };
+  }
   const t = now();
   // A constituency coordinator who writes down a help call has the work at once.
   const own = u.role === "youth_place" && !closed;
@@ -127,6 +134,7 @@ export async function passToYouth(fd: FormData): Promise<WingResult> {
   if (!can.grievances(u) || !(await wingsOn())) return { error: NO };
   const type = z.enum(keys(youthTypes)).safeParse(s(fd, "type", 20));
   if (!type.success) return { error: "Choose what the problem is about." };
+  if (goesToWorkers(type.data) && (await workersOn())) return { error: "Pass this to the Workers' Wing." };
   return cases.takeComplaint(fd, u, "యువజన", async (state) => (await paused(state, type.data)) && PAUSED, {
     title: isYouthPrivate({ type: type.data }) ? youthTypes[type.data] : `${youthTypes[type.data]}, from the Grievance desk`, type: type.data, who: "ask",
   });

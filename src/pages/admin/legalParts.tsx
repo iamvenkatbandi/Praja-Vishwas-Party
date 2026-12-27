@@ -67,7 +67,7 @@ export function ActForm({ run, hidden = {}, children, button, tone = "primary", 
   tone?: "primary" | "secondary" | "danger" | "link";
   ask?: string;
   keep?: boolean;
-  onDone?: (r: { id?: string }) => void;
+  onDone?: (r: { id?: string; no?: string }) => void;
   className?: string;
   extra?: ReactNode;
 }) {

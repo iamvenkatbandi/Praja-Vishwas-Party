@@ -14,6 +14,7 @@ import * as students from "./students";
 import * as youth from "./youth";
 import * as professionals from "./professionals";
 import * as women from "./women";
+import * as workers from "./workers";
 import * as social from "./social";
 
 /*
@@ -28,6 +29,7 @@ import * as social from "./social";
  *   GET  /api/admin/students-files/:record/:file  photos and papers of a student's problem (the people working on it)
  *   GET  /api/admin/youth-files/:record/:file  photos and papers of a youth problem (the people working on it)
  *   GET  /api/admin/women-files/:record/:file  papers of a problem of the Women's Wing (the people working on it)
+ *   GET  /api/admin/workers-files/:record/:file  papers of a problem of the Workers' Wing (the people working on it)
  *   GET  /api/admin/professionals-files/:record/:file  papers of a question for an expert (the people working on it)
  *   /api/admin/social-pictures/:post  pictures of a social media post (the people who may see that post)
  *   GET  /api/local-pictures/:post/:picture  pictures for the phone page of a mandal or village (its secret code)
@@ -53,6 +55,7 @@ const routes: [string, RegExp, Handler][] = [
   ["GET", /^\/api\/admin\/youth-files\/([\w-]+)\/([\w-]+)$/, (req, p) => youth.GET(req, p[1], p[2])],
   ["GET", /^\/api\/admin\/professionals-files\/([\w-]+)\/([\w-]+)$/, (req, p) => professionals.GET(req, p[1], p[2])],
   ["GET", /^\/api\/admin\/women-files\/([\w-]+)\/([\w-]+)$/, (req, p) => women.GET(req, p[1], p[2])],
+  ["GET", /^\/api\/admin\/workers-files\/([\w-]+)\/([\w-]+)$/, (req, p) => workers.GET(req, p[1], p[2])],
   ["POST", /^\/api\/admin\/social-pictures\/([\w-]+)$/, (req, p) => social.POST(req, p[1])],
   ["GET", /^\/api\/admin\/social-pictures\/([\w-]+)\/([\w-]+)$/, (req, p) => social.GET(req, p[1], p[2])],
   ["GET", /^\/api\/local-pictures\/([\w-]+)\/([\w-]+)$/, (req, p) => social.localGET(req, p[1], p[2])],

@@ -5,12 +5,14 @@ import { professionals } from "./professionals";
 import { students } from "./students";
 import { wingsOn } from "./wing-work";
 import { noSafety, women } from "./women";
+import { workers } from "./workers";
 import { youth } from "./youth";
 import { farmAccess, inFarmArea, pausedTypes, type FarmCase } from "@/lib/farmers";
 import { inProArea, proAccess, proPaused, type ProCase } from "@/lib/professionals";
 import { inStudentArea, studentAccess, studentPaused, type StudentCase } from "@/lib/students";
 import { inYouthArea, youthAccess, youthPaused, type YouthCase } from "@/lib/youth";
 import { inWomenArea, isWomenPrivate, newCare, womenAccess, womenPaused, type WomenCase, type WomenType } from "@/lib/women";
+import { inWorkersArea, isAccident, newAccident, workersAccess, workersPaused, type WorkerCase, type WorkerType } from "@/lib/workers";
 import { passWings, type PassWing } from "@/lib/wing-pass";
 import { electionKey, type WingCase, type WingPlace, type WingState } from "@/lib/wing-work";
 
@@ -62,6 +64,12 @@ export const passRules: Record<PassWing, {
     electionOn: async (state) => !!(await women.get("setting", electionKey(state)))?.on, paused: womenPaused,
     own: (type) => ({ type, who: "ask", others: [], care: isWomenPrivate({ type: type as WomenType }) ? newCare(now()) : undefined }),
     stop: async (type, place) => (isWomenPrivate({ type: type as WomenType }) ? noSafety(place) : undefined),
+  },
+  workers: {
+    may: can.workers, access: (u, c) => workersAccess(u, c as WorkerCase), inArea: inWorkersArea, get: (id) => workers.get("case", id), passed: () => workers.list("passed"),
+    addLine: async (id, by, text) => "record" in (await workers.update("case", id, (c) => void c.diary.unshift({ id: newId(), at: now(), by, text }))),
+    electionOn: async (state) => !!(await workers.get("setting", electionKey(state)))?.on, paused: workersPaused,
+    own: (type) => ({ type, who: "ask", others: [], accident: isAccident({ type: type as WorkerType }) ? newAccident(now()) : undefined }),
   },
 };
 

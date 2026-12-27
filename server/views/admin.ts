@@ -28,6 +28,7 @@ import { studentsWaiting } from "../students";
 import { youthWaiting } from "../youth";
 import { professionalsWaiting } from "../professionals";
 import { womenWaiting } from "../women";
+import { workersWaiting } from "../workers";
 import { wingsOn } from "../wing-work";
 import { placeKey, tidyName } from "@/lib/social";
 import { listPlaces, passedWaiting, socialOn, socialWaiting } from "../social";
@@ -447,9 +448,10 @@ export const adminViews = {
     const youth = await youthWaiting(u).catch(() => 0);
     const professionals = await professionalsWaiting(u).catch(() => 0);
     const women = await womenWaiting(u).catch(() => 0);
+    const workers = await workersWaiting(u).catch(() => 0);
     // Comments that the Social Media Wing sent to these two desks.
     const [toFacts, toLegal] = await Promise.all((["facts", "legal"] as const).map((to) => passedWaiting(u, to).then((l) => l.length, () => 0)));
-    return { me: me(u), roleLabel: roleLabels[u.role], counts: { ...counts, facts: counts.facts + toFacts, legal: legal + toLegal, social, farmers, students, youth, professionals, women }, chatUnread };
+    return { me: me(u), roleLabel: roleLabels[u.role], counts: { ...counts, facts: counts.facts + toFacts, legal: legal + toLegal, social, farmers, students, youth, professionals, women, workers }, chatUnread };
   },
 
   "admin.dashboard": async () => {
@@ -659,7 +661,7 @@ export const adminViews = {
     const g = await read((db) => db.grievances.find((x) => x.id === id));
     if (!g || !inScope(u, g)) notFound();
     await tx((db) => audit(db, { actor: u.email, action: "grievance.view", target: g.ticketNo }));
-    return { g: { ...g, mobile: mask(g.mobile, u) }, canPass: (g.state === "AP" || g.state === "TG") && !g.passedTo && (await wingsOn()), canPassPro: await wingsOn("professionals"), canPassWomen: await wingsOn("women") };
+    return { g: { ...g, mobile: mask(g.mobile, u) }, canPass: (g.state === "AP" || g.state === "TG") && !g.passedTo && (await wingsOn()), canPassPro: await wingsOn("professionals"), canPassWomen: await wingsOn("women"), canPassWorkers: await wingsOn("workers") };
   },
 
   "admin.events": async () => {

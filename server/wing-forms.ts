@@ -7,7 +7,8 @@ import { PRIVATE_NUMBER, hasPrivateNumber, type WingPlace } from "@/lib/wing-wor
 
 /* Reading the forms of the community wings: words, places and dates. */
 
-export type WingResult = { ok: true; id?: string } | { error: string };
+/** no = the number of a record that was saved in another wing. */
+export type WingResult = { ok: true; id?: string; no?: string } | { error: string };
 export const NO = "You cannot do this here.";
 export const OUTSIDE = "This place is outside your area.";
 

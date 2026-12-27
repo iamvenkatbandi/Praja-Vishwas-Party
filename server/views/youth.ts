@@ -3,6 +3,7 @@ import { read, type AdminUser, type DB } from "../db";
 import { notFound, redirect } from "../http";
 import { passTargets, passedOn } from "../wing-pass";
 import { wingsOn } from "../wing-work";
+import { workersOn } from "../workers";
 import { listYouthCases, youth, youthWaitsNow, type YouthHead } from "../youth";
 import { phoneOf } from "./legal";
 import { constituencies, noteOpening } from "./wing";
@@ -65,11 +66,13 @@ export const youthViews = {
     const states = jobs.filter(mine).map((j) => jobState(j, agentOf.get(j.agentId ?? ""), today));
     const inState = office ? agents.filter((a) => inYouthState(u, a)) : [];
     const passed = on && !numbersOnly ? await passedOn("youth", u) : [];
+    const toWorkers = await workersOn();
     return read((db) => ({
       on,
       numbersOnly,
       passed,
-      numbers: { private: isOpen.filter(isYouthPrivate).length, wages: n("wages"), agents: n("agent"), blood: n("blood"), jobs: states.filter((x) => x === "ready").length, red },
+      numbers: { private: isOpen.filter(isYouthPrivate).length, agents: n("agent"), blood: n("blood"), jobs: states.filter((x) => x === "ready").length, red },
+      toWorkers,
       privateOpen: closed,
       month,
       five: u.role === "youth_care" ? null : youthNumbers(month, open.filter(mine), jobs.filter(mine), fairs.filter(mine), areaTeams),

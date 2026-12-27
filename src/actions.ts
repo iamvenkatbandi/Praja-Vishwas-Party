@@ -314,6 +314,35 @@ export const undoWomenTeam = a("undoWomenTeam");
 export const deleteWomenTeam = a("deleteWomenTeam");
 export const setWomenElection = a("setWomenElection");
 
+// Workers' Wing
+export const giveWorkerCase = a("giveWorkerCase");
+export const addWorkerLine = a("addWorkerLine");
+export const answerWorkerCase = a("answerWorkerCase");
+export const closeWorkerCase = a("closeWorkerCase");
+export const reopenWorkerCase = a("reopenWorkerCase");
+export const eraseWorker = a("eraseWorker");
+export const addWorkerFile = a("addWorkerFile");
+export const removeWorkerFile = a("removeWorkerFile");
+export const addWorkerCase = a("addWorkerCase");
+export const editWorkerCase = a("editWorkerCase");
+export const joinWorkerCase = a("joinWorkerCase");
+export const leaveWorkerCase = a("leaveWorkerCase");
+export const passToWorkers = a("passToWorkers");
+export const setAccident = a("setAccident");
+export const markAccidentStep = a("markAccidentStep");
+export const unmarkAccidentStep = a("unmarkAccidentStep");
+export const setAccidentPapers = a("setAccidentPapers");
+export const saveCardCamp = a("saveCardCamp");
+export const endCardCamp = a("endCardCamp");
+export const setCampCards = a("setCampCards");
+export const tellCampWorkers = a("tellCampWorkers");
+export const saveWorkersTeam = a("saveWorkersTeam");
+export const didWorkersTeam = a("didWorkersTeam");
+export const undoWorkersTeam = a("undoWorkersTeam");
+export const deleteCardCamp = a("deleteCardCamp");
+export const deleteWorkersTeam = a("deleteWorkersTeam");
+export const setWorkersElection = a("setWorkersElection");
+
 // Between the wings
 export const passToWing = a("passToWing");
 export const askExpert = a("askExpert");

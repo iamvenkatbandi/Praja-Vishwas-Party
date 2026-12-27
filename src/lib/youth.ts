@@ -1,4 +1,5 @@
 import { dayIST, daysTo } from "./legal";
+import { fromYouth } from "./workers";
 import { ANSWER_DAYS, didIn, wingAccess, wingOpen, wingWaits, type WingCase, type WingPlace, type WingState } from "./wing-work";
 
 /*
@@ -23,6 +24,9 @@ export type YouthType = keyof typeof youthTypes;
 export const youthPrivateTypes: YouthType[] = ["drugs", "betting"];
 export const isYouthPrivate = (c: { type: YouthType }) => youthPrivateTypes.includes(c.type);
 export const youthCallTypes = (Object.keys(youthTypes) as YouthType[]).filter((type) => !isYouthPrivate({ type }));
+/** Unpaid wages and gig work go to the Workers' Wing since it has its own page. Only older records of them are kept here. */
+export const goesToWorkers = (type: YouthType): type is keyof typeof fromYouth => Object.hasOwn(fromYouth, type);
+export const youthNewTypes = Object.fromEntries(Object.entries(youthTypes).filter(([type]) => !goesToWorkers(type as YouthType)));
 /** During an election no names are taken for these: the state head switches that on. */
 export const youthPaused: YouthType[] = ["job", "loan", "course"];
 

@@ -26,6 +26,7 @@ import * as students from "./students";
 import * as youth from "./youth";
 import * as professionals from "./professionals";
 import * as women from "./women";
+import * as workers from "./workers";
 import * as wingPass from "./wing-pass";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
@@ -108,6 +109,7 @@ export const actions = {
   ...youth,
   ...professionals,
   ...women,
+  ...workers,
   ...wingPass,
 };
 

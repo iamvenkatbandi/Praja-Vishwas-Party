@@ -147,12 +147,13 @@ export interface AdminUser {
     | "students_president" | "students_state" | "students_helpline" | "students_district" | "students_place" | "students_care"
     | "youth_president" | "youth_state" | "youth_helpline" | "youth_district" | "youth_place" | "youth_care"
     | "professionals_president" | "professionals_state" | "professionals_helpline" | "professionals_district" | "professionals_place"
-    | "women_president" | "women_state" | "women_helpline" | "women_district" | "women_place" | "women_safety";
+    | "women_president" | "women_state" | "women_helpline" | "women_district" | "women_place" | "women_safety"
+    | "workers_president" | "workers_state" | "workers_helpline" | "workers_district" | "workers_place";
   scopeState?: string;
   /** Legal heads only: a zone of the Legal Wing (its name in src/lib/legal-map.ts). */
   scopeZone?: string;
   scopeDistrict?: string;
-  /** Social media constituency leads, and the constituency coordinators of the Farmers', Students, Youth, Professionals' and Women's Wings only: the constituency they work in. */
+  /** Social media constituency leads, and the constituency coordinators of the Farmers', Students, Youth, Professionals', Women's and Workers' Wings only: the constituency they work in. */
   scopeConstituency?: string;
   /** The number to call this person on, shown to their own wing. */
   mobile?: string;
