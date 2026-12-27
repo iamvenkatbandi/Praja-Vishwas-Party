@@ -7,14 +7,14 @@ import { useView } from "@/lib/api";
 import { damageCauses, damageClocks, damageSteps, farmTypes, farmerKinds, helpTypes, insuredKinds, pausedTypes, type CropDamage, type FarmCase, type FarmType, type Insured } from "@/lib/farmers";
 import { dayIST, localIST } from "@/lib/legal";
 import { states } from "@/lib/places";
-import { agreeLine, answerKinds, stepOf, steps, wingOpen, wingStatus } from "@/lib/wing-work";
+import { answerKinds, stepOf, steps, wingOpen, wingStatus } from "@/lib/wing-work";
 import type { ViewData } from "@server/views";
 import { Field } from "./deskParts";
 import { HoursLeft } from "./FarmersDesk";
 import { FARMERS, FarmersHead } from "./farmersParts";
 import { ActForm, Pill, useNow } from "./legalParts";
 import { Badge, Card, btn, cx, fmtDate, secondary } from "./ui";
-import { AnswerCards, DiaryCard, FilesCard, ForgetCard, GiveCard, NEVER, NextDateCard, PeopleCard, PlaceFields, Steps, WingNotOn, box, check, placeOf, wide } from "./wingParts";
+import { AgreeBox, AnswerCards, DiaryCard, FilesCard, ForgetCard, GiveCard, NEVER, NextDateCard, PeopleCard, PlaceFields, Steps, WingNotOn, placeOf, wide } from "./wingParts";
 
 type Data = ViewData<"admin.farmercase">;
 
@@ -86,13 +86,7 @@ export function FarmersNew() {
             {type !== "" && (
               <>
                 {type === "damage" && <DamageFields />}
-                <div className="space-y-3 rounded-lg border border-gold-500 bg-gold-50 p-4">
-                  <p className="text-sm font-semibold">Read this aloud before you write the name</p>
-                  <p lang="te" className="text-[15px]">{agreeLine.te}</p>
-                  <p className="text-sm text-muted">{agreeLine.en}</p>
-                  <label className={check}><input type="checkbox" name="agreed" required className={box} />The person agreed.</label>
-                  <label className={check}><input type="checkbox" name="adult" required className={box} />The person is 18 or older. For anyone younger, write down a parent instead.</label>
-                </div>
+                <AgreeBox adult="The person is 18 or older. For anyone younger, write down a parent instead." />
                 <div className="grid gap-3 md:grid-cols-2">
                   <Field label="Name"><input name="name" required maxLength={100} autoComplete="off" className={wide} /></Field>
                   <Field label="Mobile"><input name="mobile" type="tel" required maxLength={20} autoComplete="off" className={wide} /></Field>

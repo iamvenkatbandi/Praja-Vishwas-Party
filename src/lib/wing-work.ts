@@ -5,7 +5,7 @@ import type { AdminUser } from "./types";
 
 /*
  * What the working pages of the community wings share: the six steps of a problem, its dates, who sees what and the privacy checks.
- * The Farmers' Wing (src/lib/farmers.ts) and the Students Wing (src/lib/students.ts) use it; the Youth Wing will use the same rules.
+ * The Farmers' Wing (src/lib/farmers.ts), the Students Wing (src/lib/students.ts) and the Youth Wing (src/lib/youth.ts) use it.
  */
 
 export type WingState = Exclude<StateCode, "OTHER">;

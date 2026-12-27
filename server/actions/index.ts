@@ -23,6 +23,7 @@ import * as socialMore from "./social-more";
 import * as socialLocal from "./social-local";
 import * as farmers from "./farmers";
 import * as students from "./students";
+import * as youth from "./youth";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
 export const actions = {
@@ -101,6 +102,7 @@ export const actions = {
   ...socialLocal,
   ...farmers,
   ...students,
+  ...youth,
 };
 
 export type Actions = typeof actions;

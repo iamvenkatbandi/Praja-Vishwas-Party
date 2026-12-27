@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { FileText, Lock } from "lucide-react";
+import { FileText, Lock, Plus } from "lucide-react";
 import Link from "@/components/Link";
 import type { FarmResult } from "@/actions";
 import { useView } from "@/lib/api";
@@ -7,11 +7,11 @@ import { dayIST } from "@/lib/legal";
 import { loadMandals, type Mandal } from "@/lib/mandals";
 import { usePathname } from "@/lib/nav";
 import { states } from "@/lib/places";
-import { answerKinds, wingOpen, type WingCase, type WingFile, type WingPlace } from "@/lib/wing-work";
+import { agreeLine, answerKinds, wingOpen, type WingCase, type WingFile, type WingPlace } from "@/lib/wing-work";
 import { Field } from "./deskParts";
 import { fmtDay } from "./deskWords";
 import { ActForm, CallLink, DayPill } from "./legalParts";
-import { Card, cx, fmtDate, input } from "./ui";
+import { Card, btn, cx, fmtDate, input, primary, secondary } from "./ui";
 
 /* Pieces shared by the working pages of the community wings: the tabs, the place, and the cards of one problem. */
 
@@ -21,6 +21,21 @@ export const check = "flex items-start gap-2 text-sm";
 export const box = "mt-0.5 size-4 shrink-0 accent-teal-700";
 export const textLink = "text-[13px] font-semibold text-teal-700 underline";
 export const listLink = "-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 hover:bg-teal-50/40";
+
+/** The buttons and choices of every small form. */
+export const Cancel = ({ go }: { go: () => void }) => <button type="button" onClick={go} className={cx(btn, secondary)}>Cancel</button>;
+export const Add = ({ go, children }: { go: () => void; children: string }) => <button type="button" onClick={go} className={cx(btn, primary)}><Plus className="size-4" /> {children}</button>;
+export const Options = ({ list }: { list: Record<string, string> }) => <><option value="" disabled>Choose</option>{Object.entries(list).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</>;
+/** The line that is read to the person, and the two ticks without which no name is kept. */
+export const AgreeBox = ({ adult }: { adult: string }) => (
+  <div className="space-y-3 rounded-lg border border-gold-500 bg-gold-50 p-4">
+    <p className="text-sm font-semibold">Read this aloud before you write the name</p>
+    <p lang="te" className="text-[15px]">{agreeLine.te}</p>
+    <p className="text-sm text-muted">{agreeLine.en}</p>
+    <label className={check}><input type="checkbox" name="agreed" required className={box} />The person agreed.</label>
+    <label className={check}><input type="checkbox" name="adult" required className={box} />{adult}</label>
+  </div>
+);
 
 export function WingTabs({ label, home, tabs: all }: { label: string; home: string; tabs: { href: string; label: string; show: boolean }[] }) {
   const path = usePathname();

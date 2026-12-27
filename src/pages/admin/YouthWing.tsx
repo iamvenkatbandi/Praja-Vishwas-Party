@@ -1,11 +1,11 @@
 import { HeartHandshake, Users } from "lucide-react";
 import Link from "@/components/Link";
-import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { YOUTH_WING, YOUTH_ZONES } from "@/lib/org-plan";
 import { youthLevels, youthPanels, youthZoneSeat } from "@/lib/youth-map";
 import { Stem } from "./OrgChart";
-import { PageHead, StatCard } from "./ui";
+import { StatCard } from "./ui";
+import { YouthHead } from "./youthParts";
 import { Level, WingLevels, WingPanels, num, planPeople } from "./WingMap";
 
 const plan = planPeople(YOUTH_WING, YOUTH_ZONES, youthLevels);
@@ -16,13 +16,7 @@ export default function YouthWing() {
   const seats = data.teams.flatMap((t) => t.seats);
   return (
     <div className="pb-8">
-      <AdminTitle title="Youth Wing" />
-      <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap gap-1.5 text-sm text-muted">
-        <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
-        <span aria-hidden>/</span>
-        <span className="font-semibold text-ink">Youth Wing</span>
-      </nav>
-      <PageHead title="Youth Wing" sub="For ages 18 to 35, not studying: jobs, skills, own business, safe work, sports and service. Open a team to appoint people, or add the team of a place or a ward." />
+      <YouthHead title="Team map" sub="For ages 18 to 35, not studying: jobs, skills, own business, safe work, sports and service. Open a team to appoint people, or add the team of a place or a ward." />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <StatCard label="People in the full plan" value={num(plan.all)} hint="main wing to mandal, not counting village teams, ward teams and booth volunteers" icon={<Users className="size-4" />} tone="dark" />

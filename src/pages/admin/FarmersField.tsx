@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { Plus } from "lucide-react";
 import Link from "@/components/Link";
 import { addCentreVisit, deleteFarmMeeting, deleteFarmTeam, endFarmCentre, endFarmMeeting, saveFarmCentre, saveFarmMeeting, saveFarmTeam, spokeFarmTeam } from "@/actions";
 import { useView } from "@/lib/api";
@@ -14,14 +13,11 @@ import { fmtDay } from "./deskWords";
 import { FARMERS, FarmersHead } from "./farmersParts";
 import { ActForm, CallLink, DayPill, Pill } from "./legalParts";
 import { CopyText, PrintButton } from "./reportParts";
-import { Card, StatCard, btn, cx, primary, secondary } from "./ui";
-import { PlaceFields, WingNotOn, placeOf, textLink, wide } from "./wingParts";
+import { Card, StatCard, btn, cx, secondary } from "./ui";
+import { Add, Cancel, Options, PlaceFields, WingNotOn, placeOf, textLink, wide } from "./wingParts";
 
 /* The Farmers' Wing in the field: buying centres, village meetings and local leaders, and the month in numbers. */
 
-const Cancel = ({ go }: { go: () => void }) => <button type="button" onClick={go} className={cx(btn, secondary)}>Cancel</button>;
-const Add = ({ go, children }: { go: () => void; children: string }) => <button type="button" onClick={go} className={cx(btn, primary)}><Plus className="size-4" /> {children}</button>;
-const Options = ({ list }: { list: Record<string, string> }) => <><option value="" disabled>Choose</option>{Object.entries(list).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</>;
 
 /* ---------- buying centres ---------- */
 

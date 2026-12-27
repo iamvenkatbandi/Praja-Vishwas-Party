@@ -11,6 +11,7 @@ import * as presentations from "./presentations";
 import * as legal from "./legal";
 import * as farmers from "./farmers";
 import * as students from "./students";
+import * as youth from "./youth";
 import * as social from "./social";
 
 /*
@@ -23,6 +24,7 @@ import * as social from "./social";
  *   GET  /api/admin/legal-files/:case/:proof  proof in a legal case (the people working on it)
  *   GET  /api/admin/farmers-files/:record/:file  photos and papers of a farmer's problem (the people working on it)
  *   GET  /api/admin/students-files/:record/:file  photos and papers of a student's problem (the people working on it)
+ *   GET  /api/admin/youth-files/:record/:file  photos and papers of a youth problem (the people working on it)
  *   /api/admin/social-pictures/:post  pictures of a social media post (the people who may see that post)
  *   GET  /api/local-pictures/:post/:picture  pictures for the phone page of a mandal or village (its secret code)
  *   /api/admin/room/...        team room chat, files and call tokens
@@ -44,6 +46,7 @@ const routes: [string, RegExp, Handler][] = [
   ["GET", /^\/api\/admin\/legal-files\/([\w-]+)\/([\w-]+)$/, (req, p) => legal.GET(req, p[1], p[2])],
   ["GET", /^\/api\/admin\/farmers-files\/([\w-]+)\/([\w-]+)$/, (req, p) => farmers.GET(req, p[1], p[2])],
   ["GET", /^\/api\/admin\/students-files\/([\w-]+)\/([\w-]+)$/, (req, p) => students.GET(req, p[1], p[2])],
+  ["GET", /^\/api\/admin\/youth-files\/([\w-]+)\/([\w-]+)$/, (req, p) => youth.GET(req, p[1], p[2])],
   ["POST", /^\/api\/admin\/social-pictures\/([\w-]+)$/, (req, p) => social.POST(req, p[1])],
   ["GET", /^\/api\/admin\/social-pictures\/([\w-]+)\/([\w-]+)$/, (req, p) => social.GET(req, p[1], p[2])],
   ["GET", /^\/api\/local-pictures\/([\w-]+)\/([\w-]+)$/, (req, p) => social.localGET(req, p[1], p[2])],

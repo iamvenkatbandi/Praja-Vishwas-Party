@@ -173,7 +173,16 @@ const router = createBrowserRouter(
           <Route path="students-wing/voters" lazy={admin("StudentsVoters")} />
           <Route path="students-wing/report" lazy={admin("StudentsReport")} />
           <Route path="students-wing/map" lazy={admin("StudentsWing")} />
-          <Route path="youth-wing" lazy={admin("YouthWing")} />
+          <Route path="youth-wing" lazy={admin("YouthToday")} />
+          <Route path="youth-wing/new" lazy={admin("YouthNew")} />
+          <Route path="youth-wing/calls" lazy={admin("YouthCalls")} />
+          <Route path="youth-wing/problems/:id" lazy={admin("YouthCase")} />
+          <Route path="youth-wing/jobs" lazy={admin("YouthJobs")} />
+          <Route path="youth-wing/agents" lazy={admin("YouthAgents")} />
+          <Route path="youth-wing/blood-and-relief" lazy={admin("YouthHelpers")} />
+          <Route path="youth-wing/teams" lazy={admin("YouthTeams")} />
+          <Route path="youth-wing/report" lazy={admin("YouthReport")} />
+          <Route path="youth-wing/map" lazy={admin("YouthWing")} />
           <Route path="it-team" lazy={admin("ItTeam")} />
           <Route path="nri-wing" lazy={admin("NriWing")} />
           <Route path="nri-wing/:id" lazy={admin("NriCountry")} />

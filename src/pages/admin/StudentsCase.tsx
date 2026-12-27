@@ -9,12 +9,12 @@ import { useView } from "@/lib/api";
 import { dayIST } from "@/lib/legal";
 import { states } from "@/lib/places";
 import { callTypes, callers, collegeKey, isPrivate, privateTypes, studentPaused, studentTypes, type Caller, type StudentCase, type StudentType } from "@/lib/students";
-import { agreeLine, answerKinds, stepOf, steps, wingOpen, wingStatus } from "@/lib/wing-work";
+import { answerKinds, stepOf, steps, wingOpen, wingStatus } from "@/lib/wing-work";
 import type { ViewData } from "@server/views";
 import { Field } from "./deskParts";
 import { ActForm, Pill, useNow } from "./legalParts";
 import { STUDENTS, StudentsHead, stateNames } from "./studentsParts";
-import { AnswerCards, DiaryCard, FilesCard, ForgetCard, GiveCard, Line, NEVER, NextDateCard, PeopleCard, PlaceFields, Steps, WingNotOn, box, check, placeOf, textLink, wide } from "./wingParts";
+import { AgreeBox, AnswerCards, DiaryCard, FilesCard, ForgetCard, GiveCard, Line, NEVER, NextDateCard, PeopleCard, PlaceFields, Steps, WingNotOn, placeOf, textLink, wide } from "./wingParts";
 import { Badge, Card, btn, cx, fmtDate, secondary } from "./ui";
 
 type Data = ViewData<"admin.studentcase">;
@@ -66,13 +66,7 @@ function PersonFields() {
         </div>
         {who === "parent" && <p className="mt-2 rounded-md bg-gold-50 px-4 py-3 text-sm">Speak to the parent. Write only the parent&rsquo;s name and number, and nothing that names the student.</p>}
       </fieldset>
-      <div className="space-y-3 rounded-lg border border-gold-500 bg-gold-50 p-4">
-        <p className="text-sm font-semibold">Read this aloud before you write the name</p>
-        <p lang="te" className="text-[15px]">{agreeLine.te}</p>
-        <p className="text-sm text-muted">{agreeLine.en}</p>
-        <label className={check}><input type="checkbox" name="agreed" required className={box} />The person agreed.</label>
-        <label className={check}><input type="checkbox" name="adult" required className={box} />The person whose name I write is 18 or older.</label>
-      </div>
+      <AgreeBox adult="The person whose name I write is 18 or older." />
       <div className="grid gap-3 md:grid-cols-2">
         <Field label={who === "parent" ? "Parent's name" : "Name"}><input name="name" required maxLength={100} autoComplete="off" className={wide} /></Field>
         <Field label="Mobile"><input name="mobile" type="tel" required maxLength={20} autoComplete="off" className={wide} /></Field>
