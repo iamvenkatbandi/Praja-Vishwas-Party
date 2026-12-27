@@ -1,0 +1,105 @@
+import { dayIST, daysTo } from "./legal";
+import type { StateCode } from "./places";
+
+/*
+ * What the working pages of the community wings share: the six steps of a problem, its dates and the privacy checks.
+ * The Farmers' Wing uses it first (src/lib/farmers.ts); the Students and Youth Wings will use the same rules.
+ */
+
+export type WingState = Exclude<StateCode, "OTHER">;
+
+/** new = nobody has it yet; given = somebody has it but has not started; active = work has started. */
+export type WingStatus = "new" | "given" | "active" | "closed";
+export const wingStatus: Record<WingStatus, { label: string; badge: string }> = {
+  new: { label: "Not given yet", badge: "new" },
+  given: { label: "Given", badge: "pending" },
+  active: { label: "Working on it", badge: "verified" },
+  closed: { label: "Closed", badge: "closed" },
+};
+
+export interface WingLine { id: string; at: string; by: string; text: string }
+export interface WingFile { id: string; title: string; at: string; by: string; type: string }
+
+export interface WingPlace {
+  state: WingState;
+  district: string;
+  constituency?: string;
+  mandal: string;
+  village?: string;
+}
+
+export const answerKinds = { yes: "Solved", partly: "Partly solved", no: "Not solved" } as const;
+export type AnswerKind = keyof typeof answerKinds;
+
+/** A problem of one person, from the first call to the answer. */
+export interface WingCase extends WingPlace {
+  id: string;
+  caseNo: string;
+  title: string; // a few words, without names: it shows in lists
+  summary: string;
+  /** Empty after the person asked the wing to remove their details. */
+  name: string;
+  mobile: string;
+  agreedAt?: string; // when the person agreed that the wing keeps their name and number
+  erasedAt?: string;
+  /** The ticket of a complaint that came from the Grievance desk. The person follows it with that number. */
+  ticketNo?: string;
+  status: WingStatus;
+  holderId?: string; // the login that has the work
+  localName?: string; // the mandal or village leader who goes there: they have no login
+  localMobile?: string;
+  nextDate?: string; // YYYY-MM-DD
+  nextWhat?: string;
+  answer?: { kind: AnswerKind; text: string; at: string; by: string };
+  diary: WingLine[];
+  files: WingFile[];
+  createdAt: string;
+  createdBy: string;
+  updatedAt: string;
+  closedAt?: string;
+}
+
+/** The target already written on the three organisation maps. */
+export const ANSWER_DAYS = 7;
+
+export const steps = ["Call", "Write", "Give", "Act", "Follow", "Answer"] as const;
+/** The step a problem is at now, from 0; 6 when all are done. */
+export const stepOf = (c: Pick<WingCase, "status"> & { answered: boolean }) =>
+  c.status === "closed" ? 6 : c.answered ? 5 : c.status === "active" ? 4 : c.status === "given" ? 3 : 2;
+
+export const wingOpen = (c: Pick<WingCase, "status">) => c.status !== "closed";
+const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+
+/** What a problem waits for, if anything. late = shown in red. */
+export function wingWaits(c: Pick<WingCase, "status" | "nextDate" | "createdAt"> & { answered: boolean }, today = dayIST()): { text: string; late: boolean } | null {
+  if (!wingOpen(c)) return null;
+  if (c.answered) return { text: "Tell the person the answer, then close", late: false };
+  const age = -daysTo(dayIST(c.createdAt), today);
+  if (age > ANSWER_DAYS) return { text: `No answer after ${days(age)}`, late: true };
+  if (c.status === "new") return { text: "Give it to a place", late: age > 0 };
+  if (!c.nextDate) return { text: "No next date", late: true };
+  if (c.nextDate < today) return { text: `The date passed ${days(-daysTo(c.nextDate, today))} ago. Write what happened`, late: true };
+  return null;
+}
+
+/* ---------- things that are never kept ---------- */
+
+/**
+ * An Aadhaar or bank account number written in a text box. Such numbers are never kept.
+ * Dates, and a phone number with +91 in front, are fine.
+ */
+export const hasPrivateNumber = (text: string) =>
+  /(?:\d[ -]?){10,17}\d/.test(text.replace(/\d{4}-\d\d-\d\d|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\+91[ -]?[6-9]\d{4}[ -]?\d{5}/g, "|"));
+export const PRIVATE_NUMBER = "This looks like an Aadhaar or bank account number. We never keep those. Take it out and save again.";
+
+/** Read to the person before a name is written down. */
+export const agreeLine = {
+  te: "మీకు సహాయం చేయడానికి మీ పేరు, ఫోన్ నంబర్, సమస్య రాసుకుంటాం. మీరు ఎప్పుడైనా తీసేయమని చెప్పవచ్చు. మీరు ఒప్పుకుంటారా?",
+  en: "To help you, we will write down your name, phone number and problem. You can ask us to remove them at any time. Do you agree?",
+};
+
+/* ---------- months ---------- */
+
+export const isMonth = (m: string) => /^20\d\d-(0[1-9]|1[0-2])$/.test(m);
+export const addMonths = (m: string, n: number) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
+export const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
