@@ -20,7 +20,7 @@ export interface DB {
   otps: Otp[];
   audit: AuditEntry[];
   admins: AdminUser[];
-  counters: { member: number; application: number; grievance?: number; letter?: number; submission?: number; volunteer?: number; skills?: number; fact?: number; research?: number; script?: number; legal?: number; legalCandidate?: number; pollCall?: number; social?: number; socialNews?: number; socialReply?: number; farmers?: number; students?: number; youth?: number; professionals?: number; women?: number };
+  counters: { member: number; application: number; grievance?: number; letter?: number; submission?: number; volunteer?: number; skills?: number; fact?: number; research?: number; script?: number; legal?: number; legalCandidate?: number; pollCall?: number; social?: number; socialNews?: number; socialReply?: number; farmers?: number; students?: number; youth?: number; professionals?: number; women?: number; workers?: number };
   units: OrgUnit[];
   committees: Committee[];
   events: PartyEvent[];

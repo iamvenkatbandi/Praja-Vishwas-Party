@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BriefcaseBusiness, Droplet, IndianRupee, Lock, TriangleAlert } from "lucide-react";
+import { BriefcaseBusiness, Droplet, Lock, TriangleAlert, Users } from "lucide-react";
 import Link from "@/components/Link";
 import { setYouthElection } from "@/actions";
 import { useView } from "@/lib/api";
@@ -88,11 +88,11 @@ export function YouthToday() {
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               <StatCard label="Blood needed" value={n.blood} hint="calls open" icon={<Droplet className="size-4" />} tone={n.blood ? "dark" : "default"} />
               <StatCard label="Cheated by an agent" value={n.agents} hint="records open" icon={<TriangleAlert className="size-4" />} />
-              <StatCard label="Unpaid wages" value={n.wages} hint="records open" icon={<IndianRupee className="size-4" />} />
+              <StatCard label="Teams in red" value={n.red} hint="no activity for 3 months" icon={<Users className="size-4" />} />
               <StatCard label="Checked jobs open" value={n.jobs} icon={<BriefcaseBusiness className="size-4" />} />
             </div>
           )}
-          {d.numbersOnly ? <p className="text-sm text-muted">These are the numbers for your area. {n.red > 0 && `Teams in red: ${n.red}. `}Only the Youth Wing can open the records, because they are private.</p> : (
+          {d.numbersOnly ? <p className="text-sm text-muted">These are the numbers for your area. Only the Youth Wing can open the records, because they are private.</p> : (
             <div className="grid items-start gap-6 xl:grid-cols-2">
               <Card title={`Needs action now${waiting.length ? ` (${waiting.length})` : ""}`}>
                 {waiting.length ? <ul className="divide-y divide-line">{waiting.slice(0, 12).map((c) => <ActionRow key={c.id} c={c} today={today} />)}</ul> : <p className="text-sm text-muted">Nothing is waiting.</p>}
@@ -151,7 +151,7 @@ export function YouthCalls() {
   const found = all.filter((c) => fits(c, show));
   return (
     <div className="pb-8">
-      <YouthHead title="Help calls" sub="Unpaid wages, job agents, blood, loans and courses. Every problem gets an answer in 7 days. Trouble with drugs or betting is private: the list shows only the number." actions={d.canAdd && <NewYouthCall />} />
+      <YouthHead title="Help calls" sub="Job agents, blood, loans and courses. Every problem gets an answer in 7 days. Unpaid wages and gig work go to the Workers' Wing. Trouble with drugs or betting is private: the list shows only the number." actions={d.canAdd && <NewYouthCall />} />
       {!d.on ? <WingNotOn /> : (
         <Card title={`Help calls (${found.length})`} actions={<StatusFilter value={show} onChange={setShow} options={(Object.keys(showNames) as Show[]).map((k) => ({ key: k, label: showNames[k], count: all.filter((c) => fits(c, k)).length }))} />}>
           <div className="mb-2 flex flex-wrap gap-2">

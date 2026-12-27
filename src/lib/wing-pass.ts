@@ -2,7 +2,8 @@ import { farmTypes } from "./farmers";
 import { proTypes } from "./professionals";
 import { privateTypes, studentTypes } from "./students";
 import { womenPrivateTypes, womenTypes } from "./women";
-import { youthPrivateTypes, youthTypes } from "./youth";
+import { workerTypes } from "./workers";
+import { youthNewTypes, youthPrivateTypes } from "./youth";
 
 /*
  * Passing a problem from one wing to another. One problem belongs to one wing: when a call came to the wrong one it moves there
@@ -13,9 +14,10 @@ import { youthPrivateTypes, youthTypes } from "./youth";
 export const passWings = {
   farmers: { name: "Farmers' Wing", types: farmTypes as Record<string, string>, closed: ["family"] as string[] },
   students: { name: "Students Wing", types: studentTypes as Record<string, string>, closed: privateTypes as string[] },
-  youth: { name: "Youth Wing", types: youthTypes as Record<string, string>, closed: youthPrivateTypes as string[] },
+  youth: { name: "Youth Wing", types: youthNewTypes as Record<string, string>, closed: youthPrivateTypes as string[] },
   professionals: { name: "Professionals' Wing", types: proTypes as Record<string, string>, closed: [] as string[] },
   women: { name: "Women's Wing", types: womenTypes as Record<string, string>, closed: womenPrivateTypes as string[] },
+  workers: { name: "Workers' Wing", types: workerTypes as Record<string, string>, closed: [] as string[] },
 };
 export type PassWing = keyof typeof passWings;
 
