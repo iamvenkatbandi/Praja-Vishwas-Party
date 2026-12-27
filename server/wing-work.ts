@@ -6,6 +6,7 @@ import type { BuyingCentre, FarmCase, FarmTeam, VillageMeeting } from "@/lib/far
 import type { College, StudentCase, StudentDate, VoterHelp } from "@/lib/students";
 import type { JobAgent, JobFair, YouthCase, YouthHelper, YouthJob, YouthTeam } from "@/lib/youth";
 import type { CouncilHelp, ProCase, ProExpert, ProTeam, ServiceDay } from "@/lib/professionals";
+import type { WomanLeader, WomenCase, WomenMeeting, WomenTeam } from "@/lib/women";
 import type { PassWing, PassedCase } from "@/lib/wing-pass";
 import type { WingCase, WingSetting } from "@/lib/wing-work";
 
@@ -19,6 +20,7 @@ interface Kinds {
   students: { case: StudentCase; date: StudentDate; college: College; voters: VoterHelp; setting: WingSetting; passed: PassedCase };
   youth: { case: YouthCase; job: YouthJob; fair: JobFair; agent: JobAgent; helper: YouthHelper; team: YouthTeam; setting: WingSetting; passed: PassedCase };
   professionals: { case: ProCase; day: ServiceDay; expert: ProExpert; voters: CouncilHelp; team: ProTeam; setting: WingSetting; passed: PassedCase };
+  women: { case: WomenCase; meeting: WomenMeeting; leader: WomanLeader; team: WomenTeam; setting: WingSetting; passed: PassedCase };
 }
 export type Wing = keyof Kinds;
 type Kind<W extends Wing> = keyof Kinds[W] & string;
@@ -30,11 +32,11 @@ const bytesOf = (id: string) => path.join(dir(), "files", id);
 
 const ready = new Set<string>();
 /**
- * Whether a wing's work can be kept: the tables exist (012_pvp_wings.sql has been run), and for the Professionals' Wing they
- * accept its records too (013_pvp_wings_more.sql).
+ * Whether a wing's work can be kept: the tables exist (012_pvp_wings.sql has been run), and for the Professionals' and
+ * Women's Wings they accept their records too (013_pvp_wings_more.sql).
  */
 export async function wingsOn(wing: Wing = "farmers"): Promise<boolean> {
-  const need = wing === "professionals" ? wing : "tables";
+  const need = wing === "professionals" || wing === "women" ? wing : "tables";
   const client = sqlClient();
   if (!client || ready.has(need)) return true;
   try {

@@ -4,13 +4,15 @@ import { farm } from "./farmers";
 import { professionals } from "./professionals";
 import { students } from "./students";
 import { wingsOn } from "./wing-work";
+import { noSafety, women } from "./women";
 import { youth } from "./youth";
 import { farmAccess, inFarmArea, pausedTypes, type FarmCase } from "@/lib/farmers";
 import { inProArea, proAccess, proPaused, type ProCase } from "@/lib/professionals";
 import { inStudentArea, studentAccess, studentPaused, type StudentCase } from "@/lib/students";
 import { inYouthArea, youthAccess, youthPaused, type YouthCase } from "@/lib/youth";
+import { inWomenArea, isWomenPrivate, newCare, womenAccess, womenPaused, type WomenCase, type WomenType } from "@/lib/women";
 import { passWings, type PassWing } from "@/lib/wing-pass";
-import { electionKey, type WingCase, type WingState } from "@/lib/wing-work";
+import { electionKey, type WingCase, type WingPlace, type WingState } from "@/lib/wing-work";
 
 /* What the server needs to pass a problem from one wing to another. The words and names are in src/lib/wing-pass.ts. */
 
@@ -27,6 +29,8 @@ export const passRules: Record<PassWing, {
   electionOn: (state: WingState) => Promise<boolean>;
   paused: string[];
   own: (type: string) => object;
+  /** Why this wing cannot take the problem there now. */
+  stop?: (type: string, place: WingPlace) => Promise<string | undefined>;
 }> = {
   farmers: {
     may: can.farmers, access: (u, c) => farmAccess(u, c as FarmCase), inArea: inFarmArea, get: (id) => farm.get("case", id), passed: () => farm.list("passed"),
@@ -52,12 +56,19 @@ export const passRules: Record<PassWing, {
     electionOn: async (state) => !!(await professionals.get("setting", electionKey(state)))?.on, paused: proPaused,
     own: (type) => ({ type, who: "ask" }),
   },
+  women: {
+    may: can.women, access: (u, c) => womenAccess(u, c as WomenCase), inArea: inWomenArea, get: (id) => women.get("case", id), passed: () => women.list("passed"),
+    addLine: async (id, by, text) => "record" in (await women.update("case", id, (c) => void c.diary.unshift({ id: newId(), at: now(), by, text }))),
+    electionOn: async (state) => !!(await women.get("setting", electionKey(state)))?.on, paused: womenPaused,
+    own: (type) => ({ type, who: "ask", others: [], care: isWomenPrivate({ type: type as WomenType }) ? newCare(now()) : undefined }),
+    stop: async (type, place) => (isWomenPrivate({ type: type as WomenType }) ? noSafety(place) : undefined),
+  },
 };
 
 /** The wings a problem can go to from here: those whose records can be kept already. */
 export async function passTargets(from: PassWing): Promise<PassWing[]> {
-  const pro = await wingsOn("professionals");
-  return (Object.keys(passWings) as PassWing[]).filter((w) => w !== from && (w !== "professionals" || pro));
+  const on = await Promise.all((Object.keys(passWings) as PassWing[]).map(async (w) => ((await wingsOn(w)) ? w : null)));
+  return on.filter((w) => w !== null && w !== from) as PassWing[];
 }
 
 /** Problems of the person's area that went to another wing, newest first: only the number and where it is now. */

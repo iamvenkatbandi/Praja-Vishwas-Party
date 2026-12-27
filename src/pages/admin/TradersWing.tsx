@@ -53,7 +53,7 @@ export default function TradersWing() {
         how="To record one, open the booth's committee from the Party Chart and appoint the trader as one of its booth volunteers." />
 
       <p className="mt-4 text-sm text-muted">
-        Starting a first business under 35 stays with the <Link href="/admin/youth-wing/map" className={link}>Youth Wing</Link>, home business and self-help groups with the <Link href="/admin/womens-wing" className={link}>Women&rsquo;s Wing</Link>, farmers who sell their crop with the <Link href="/admin/farmers-wing/map" className={link}>Farmers&rsquo; Wing</Link>, and the pay and safety of shop staff, loaders and drivers with the <Link href="/admin/workers-wing" className={link}>Workers&rsquo; Wing</Link>. One person holds one post.
+        Starting a first business under 35 stays with the <Link href="/admin/youth-wing/map" className={link}>Youth Wing</Link>, home business and self-help groups with the <Link href="/admin/womens-wing/map" className={link}>Women&rsquo;s Wing</Link>, farmers who sell their crop with the <Link href="/admin/farmers-wing/map" className={link}>Farmers&rsquo; Wing</Link>, and the pay and safety of shop staff, loaders and drivers with the <Link href="/admin/workers-wing" className={link}>Workers&rsquo; Wing</Link>. One person holds one post.
       </p>
       <WingPanels panels={tradersPanels} note="The people numbers are the plan. The number of wards and market groups is not fixed, so the page does not show a target for them. Do not write a trader's private problem, tax details or bank details on this page." />
     </div>
