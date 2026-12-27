@@ -20,6 +20,7 @@ import { byCode, broughtInBy } from "../referrals";
 import { waitingFor } from "../activity";
 import { legalWaiting } from "../legal";
 import { farmersWaiting } from "../farmers";
+import { studentsWaiting } from "../students";
 import { wingsOn } from "../wing-work";
 import { placeKey, tidyName } from "@/lib/social";
 import { listPlaces, passedWaiting, socialOn, socialWaiting } from "../social";
@@ -401,9 +402,10 @@ export const adminViews = {
     const legal = await legalWaiting(u).catch(() => 0);
     const social = await socialWaiting(u).catch(() => 0);
     const farmers = await farmersWaiting(u).catch(() => 0);
+    const students = await studentsWaiting(u).catch(() => 0);
     // Comments that the Social Media Wing sent to these two desks.
     const [toFacts, toLegal] = await Promise.all((["facts", "legal"] as const).map((to) => passedWaiting(u, to).then((l) => l.length, () => 0)));
-    return { me: me(u), roleLabel: roleLabels[u.role], counts: { ...counts, facts: counts.facts + toFacts, legal: legal + toLegal, social, farmers }, chatUnread };
+    return { me: me(u), roleLabel: roleLabels[u.role], counts: { ...counts, facts: counts.facts + toFacts, legal: legal + toLegal, social, farmers, students }, chatUnread };
   },
 
   "admin.dashboard": async () => {

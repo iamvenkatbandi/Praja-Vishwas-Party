@@ -32,6 +32,12 @@ export const roleLabels: Record<Role, string> = {
   farmers_district: "District Farmers Head",
   farmers_place: "Farmers Coordinator (constituency)",
   farmers_family: "Family support in-charge",
+  students_president: "Students Wing President",
+  students_state: "State Students Head",
+  students_helpline: "Student helpline in-charge",
+  students_district: "District Students Head",
+  students_place: "Students Coordinator (constituency)",
+  students_care: "Student safety and care in-charge",
 };
 
 /** The Legal Wing's own logins. */
@@ -40,10 +46,12 @@ const legalRoles: Role[] = ["legal_head", "lawyer", "legal_helpline"];
 export const socialRoles: Role[] = ["main_social_lead", "main_social_team", "social_lead", "social_team", "social_district", "social_place"];
 /** The logins of the Farmers' Wing. Mandal and village leaders have none. */
 export const farmersRoles: Role[] = ["farmers_president", "farmers_state", "farmers_helpline", "farmers_district", "farmers_place", "farmers_family"];
+/** The logins of the Students Wing. College, mandal and village leaders have none. */
+export const studentsRoles: Role[] = ["students_president", "students_state", "students_helpline", "students_district", "students_place", "students_care"];
 /** The page that opens after signing in. */
-export const homeOf = (role: Role) => (socialRoles.includes(role) ? "/admin/social-media-wing" : farmersRoles.includes(role) ? "/admin/farmers-wing" : "/admin");
+export const homeOf = (role: Role) => (socialRoles.includes(role) ? "/admin/social-media-wing" : farmersRoles.includes(role) ? "/admin/farmers-wing" : studentsRoles.includes(role) ? "/admin/students-wing" : "/admin");
 /** Roles for one kind of desk work. They never see members, the party chart or complaints. */
-const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles, "legal_fund", ...socialRoles, ...farmersRoles];
+const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles, "legal_fund", ...socialRoles, ...farmersRoles, ...studentsRoles];
 const leaders: Role[] = ["founder", "state_coordinator"];
 
 export const can = {
@@ -105,6 +113,10 @@ export const can = {
   addFarmers: (u: U) => u.role === "founder" || farmersRoles.includes(u.role),
   /** See only how much work there is in their area: no names and no details. */
   farmersNumbers: (u: U) => ["state_coordinator", "district_coordinator"].includes(u.role),
+  /** Open the Students Wing's work page. Which records a person sees there is decided one by one, in src/lib/students.ts. */
+  students: (u: U) => u.role === "founder" || studentsRoles.includes(u.role),
+  /** See only how much work there is in their area: no names and no details. */
+  studentsNumbers: (u: U) => ["state_coordinator", "district_coordinator"].includes(u.role),
   teamRoom: () => true,
   /** Membership card preview and download: anyone who can see members. */
   memberCards: (u: U) => !deskOnly.includes(u.role),

@@ -1,9 +1,11 @@
 import { dayIST, daysTo } from "./legal";
 import type { StateCode } from "./places";
+import { placeKey } from "./social";
+import type { AdminUser } from "./types";
 
 /*
- * What the working pages of the community wings share: the six steps of a problem, its dates and the privacy checks.
- * The Farmers' Wing uses it first (src/lib/farmers.ts); the Students and Youth Wings will use the same rules.
+ * What the working pages of the community wings share: the six steps of a problem, its dates, who sees what and the privacy checks.
+ * The Farmers' Wing (src/lib/farmers.ts) and the Students Wing (src/lib/students.ts) use it; the Youth Wing will use the same rules.
  */
 
 export type WingState = Exclude<StateCode, "OTHER">;
@@ -81,6 +83,71 @@ export function wingWaits(c: Pick<WingCase, "status" | "nextDate" | "createdAt">
   if (c.nextDate < today) return { text: `The date passed ${days(-daysTo(c.nextDate, today))} ago. Write what happened`, late: true };
   return null;
 }
+
+/* ---------- who sees what ---------- */
+
+export type WingUser = Pick<AdminUser, "id" | "role" | "scopeState" | "scopeDistrict" | "scopeConstituency">;
+type Area = Pick<WingPlace, "state" | "district" | "constituency">;
+type Role = AdminUser["role"];
+
+/** A setting of one state, such as election time. */
+export interface WingSetting {
+  id: string; // "election-AP"
+  on: boolean;
+  at: string;
+  by: string;
+}
+export const electionKey = (state: WingState) => `election-${state}`;
+
+/**
+ * The rules on who sees what, the same in every wing. `closed` is the login for closed records (a family in trouble, a student's
+ * private problem), and `isClosed` says which records those are.
+ */
+export function wingAccess<C extends Area & { holderId?: string }>(roles: { president: Role; state: Role; helpline: Role; district: Role; place: Role; closed: Role }, isClosed: (c: C) => boolean) {
+  const whole = (u: WingUser) => u.role === "founder" || u.role === roles.president;
+  /** Whether a place is in the area of this login. A login without the area its role needs reaches nothing. */
+  function inArea(u: WingUser, p: Area): boolean {
+    if (whole(u)) return true;
+    if (!u.scopeState || u.scopeState !== p.state) return false;
+    if (u.role === roles.state || u.role === roles.helpline) return true;
+    if (u.role === roles.closed) return !u.scopeDistrict || u.scopeDistrict === p.district;
+    if (u.scopeDistrict !== p.district) return false;
+    if (u.role === roles.district) return true;
+    return u.role === roles.place && !!u.scopeConstituency && !!p.constituency && placeKey(p.state, p.district, p.constituency) === placeKey(u.scopeState, u.scopeDistrict, u.scopeConstituency);
+  }
+  /** The heads: they give work, correct records and open closed ones again. */
+  const head = (u: WingUser) => whole(u) || u.role === roles.state || u.role === roles.district;
+  /** The heads and the constituency coordinators, who work in the field. */
+  const field = (u: WingUser) => head(u) || u.role === roles.place;
+  /** Opens the closed records. */
+  const closed = (u: WingUser) => whole(u) || u.role === roles.closed;
+  /** Changes a setting of a whole state, such as election time. */
+  const stateHead = (u: WingUser, state: WingState) => whole(u) || (u.role === roles.state && u.scopeState === state);
+  /** May give the problem to somebody, correct it, open it again and remove a person's details. */
+  const manage = (u: WingUser, c: C) => (isClosed(c) ? closed(u) : head(u)) && inArea(u, c);
+  /**
+   * What a person may do with a problem. full = everything. desk = read it, give it to a place, write a line and set the date
+   * (the helpline). Null = nothing at all: a closed record is closed even to the helpline that wrote it down.
+   */
+  function access(u: WingUser, c: C): "full" | "desk" | null {
+    if (manage(u, c)) return "full";
+    if (isClosed(c)) return null;
+    if (field(u) && (c.holderId === u.id || inArea(u, c))) return "full";
+    return u.role === roles.helpline && inArea(u, c) ? "desk" : null;
+  }
+  /** Whether the problem can be given to this login. A coordinator of another constituency in the same district can take it too. */
+  const canHold = (a: WingUser, c: C) =>
+    a.role !== "founder" &&
+    (isClosed(c) ? closed(a) && inArea(a, c) : field(a) && (inArea(a, c) || (a.role === roles.place && a.scopeState === c.state && a.scopeDistrict === c.district)));
+  return { inArea, head, field, closed, stateHead, manage, access, canHold };
+}
+export type WingAccess<C extends Area & { holderId?: string }> = ReturnType<typeof wingAccess<C>>;
+
+/* ---------- local leaders ---------- */
+
+/** A leader nobody spoke to and who held no meeting for this long is quiet. */
+export const QUIET_DAYS = 30;
+export const isQuiet = (last: string, today = dayIST()) => -daysTo(last, today) > QUIET_DAYS;
 
 /* ---------- things that are never kept ---------- */
 

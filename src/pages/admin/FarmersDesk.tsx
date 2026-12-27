@@ -10,12 +10,12 @@ import { monthName, wingOpen } from "@/lib/wing-work";
 import type { ViewData } from "@server/views";
 import { StatusFilter } from "./deskParts";
 import { fmtDay } from "./deskWords";
-import { FARMERS, FarmRowItem, FarmersHead, FarmersNotOn, NewCall, placeOf, type FarmRow } from "./farmersParts";
+import { FARMERS, FarmRowItem, FarmersHead, NewCall, type FarmRow } from "./farmersParts";
 import { ActForm, DayPill, Pill, useNow } from "./legalParts";
 import { Card, StatCard, cx, input } from "./ui";
+import { ClosedNote, WingNotOn, listLink as link, placeOf } from "./wingParts";
 
 type Desk = ViewData<"admin.farmersdesk">;
-const link = "-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 hover:bg-teal-50/40";
 const share = (n: number, of: number) => (of ? `${n} of ${of}` : "None yet");
 
 /** The time left for the next step of a damaged field. */
@@ -92,7 +92,7 @@ export function FarmersToday() {
   return (
     <div className="pb-8">
       <FarmersHead title="Farmers Wing" sub="For land owners, tenant farmers and farm workers. Everyone is helped, not only members." actions={d.canAdd && <NewCall type={familyOnly ? "family" : undefined} />} />
-      {!d.on ? <FarmersNotOn /> : (
+      {!d.on ? <WingNotOn /> : (
         <div className="space-y-6">
           {d.elections.filter((e) => e.on).map((e) => <p key={e.state} className="rounded-md bg-gold-50 px-4 py-3 text-sm"><b>Election time is on in {states[e.state].en}.</b> No names are taken for bank loans and tenant papers.</p>)}
           {familyOnly ? <StatCard label="Families to support" value={n.family} icon={<Lock className="size-4" />} tone={n.family ? "dark" : "default"} /> : (
@@ -108,7 +108,7 @@ export function FarmersToday() {
               <Card title={`Needs action now${waiting.length ? ` (${waiting.length})` : ""}`}>
                 {waiting.length ? <ul className="divide-y divide-line">{waiting.slice(0, 12).map((c) => <ActionRow key={c.id} c={c} now={now} today={today} />)}</ul> : <p className="text-sm text-muted">Nothing is waiting.</p>}
                 {waiting.length > 12 && !familyOnly && <p className="mt-3 text-[13px] text-muted">{waiting.length - 12} more in <Link href={`${FARMERS}/calls`} className="font-semibold text-teal-700 underline">Help calls</Link> and <Link href={`${FARMERS}/damage`} className="font-semibold text-teal-700 underline">Crop damage</Link>.</p>}
-                {privateOpen > 0 && <p className="mt-3 flex items-center gap-2 text-[13px] text-muted"><Lock className="size-3.5" /> {privateOpen} family support record{privateOpen === 1 ? "" : "s"} open. Only the Family Support Team and the Wing President can read {privateOpen === 1 ? "it" : "them"}.</p>}
+                <ClosedNote n={privateOpen} what="family support record" who="the Family Support Team and the Wing President" />
               </Card>
               <Card title="Coming up">
                 {list ? (
@@ -148,7 +148,7 @@ function CaseList({ title, sub, types, add }: { title: string; sub: string; type
   return (
     <div className="pb-8">
       <FarmersHead title={title} sub={sub} actions={d.canAdd && <NewCall type={add} />} />
-      {!d.on ? <FarmersNotOn /> : (
+      {!d.on ? <WingNotOn /> : (
         <Card title={`${title} (${found.length})`} actions={<StatusFilter value={show} onChange={setShow} options={(Object.keys(showNames) as Show[]).map((k) => ({ key: k, label: showNames[k], count: all.filter((c) => fits(c, k)).length }))} />}>
           <div className="mb-2 flex flex-wrap gap-2">
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={`Search ${title}`} placeholder="Search by number, words or place" className={cx(input, "w-full sm:w-96")} />

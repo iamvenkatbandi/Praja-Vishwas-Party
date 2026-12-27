@@ -36,6 +36,9 @@ import { FarmersCalls, FarmersDamage, FarmersFamily, FarmersToday } from "./Farm
 import { FarmersCase, FarmersNew } from "./FarmersCase";
 import { FarmersCentres, FarmersMeetings, FarmersReport, FarmersTeams } from "./FarmersField";
 import StudentsWing from "./StudentsWing";
+import { StudentsCalls, StudentsPrivate, StudentsToday } from "./StudentsDesk";
+import { StudentsCase, StudentsNew } from "./StudentsCase";
+import { StudentsColleges, StudentsDates, StudentsReport, StudentsVoters } from "./StudentsField";
 import YouthWing from "./YouthWing";
 import ItWing from "./ItWing";
 import LegalWing from "./LegalWing";
@@ -104,5 +107,6 @@ export const pages = {
   Dashboard, Members, Member, Activity, Referrals, Verification, Audit, Messages, Team,
   TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, VolunteerApplications, VolunteerApplication, SkillsDirectory, SkillsProfilePage, Organisation, OrgChart, SocialWing, SocialToday, SocialCalendar, SocialPosts, SocialNewPost, SocialPostPage, SocialAccounts, SocialNewsPage, SocialReplies, SocialReport, SocialLocals, SocialElections, LegalWing, LegalToday, LegalCalls, LegalNewCall, LegalCases, LegalCasePage, LegalElections, LegalCandidatePage, LegalFilings, LegalCosts, LegalPapers, LegalPaperPage, LegalLawyers, LegalReport, ItWing, FarmersWing, StudentsWing, YouthWing, ItTeam, NriWing, NriCountry, Committee, News, WebsiteContent, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio, FactChecks, FactCheckEdit, ResearchDesk, ResearchEdit, Scripts, ScriptEdit, PresentationMaker, BirthdayWishes,
   FarmersToday, FarmersCalls, FarmersDamage, FarmersFamily, FarmersNew, FarmersCase, FarmersCentres, FarmersMeetings, FarmersTeams, FarmersReport,
+  StudentsToday, StudentsCalls, StudentsPrivate, StudentsNew, StudentsCase, StudentsDates, StudentsColleges, StudentsVoters, StudentsReport,
   AdminNotFound,
 };

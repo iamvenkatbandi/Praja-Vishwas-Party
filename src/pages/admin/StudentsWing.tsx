@@ -1,10 +1,9 @@
 import { GraduationCap, Users } from "lucide-react";
-import Link from "@/components/Link";
-import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { STUDENTS_WING, STUDENTS_ZONES } from "@/lib/org-plan";
 import { studentsLevels, studentsPanels, studentsZoneSeat } from "@/lib/students-map";
-import { PageHead, StatCard } from "./ui";
+import { StudentsHead } from "./studentsParts";
+import { StatCard } from "./ui";
 import { Level, WingLevels, WingPanels, num, planPeople } from "./WingMap";
 
 const plan = planPeople(STUDENTS_WING, STUDENTS_ZONES, studentsLevels);
@@ -15,13 +14,7 @@ export default function StudentsWing() {
   const seats = data.teams.flatMap((t) => t.seats);
   return (
     <div className="pb-8">
-      <AdminTitle title="Students Wing" />
-      <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap gap-1.5 text-sm text-muted">
-        <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
-        <span aria-hidden>/</span>
-        <span className="font-semibold text-ink">Students Wing</span>
-      </nav>
-      <PageHead title="Students Wing" sub="For students aged 18 and above: fees, hostels, exams, careers and safety. Open a team to appoint people, or add the team of a place or a college." />
+      <StudentsHead title="Team map" sub="For students aged 18 and above: fees, hostels, exams, careers and safety. Open a team to appoint people, or add the team of a place or a college." />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <StatCard label="People in the full plan" value={num(plan.all)} hint="main wing to mandal, not counting college teams and village helpers" icon={<Users className="size-4" />} tone="dark" />

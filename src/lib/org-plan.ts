@@ -219,7 +219,7 @@ export const socialPage = (c: { key?: string; under?: string; unitId?: string })
   : c.under === LEGAL_WING || c.key === LEGAL_WING ? { href: "/admin/legal-wing/map", name: "Legal Wing" }
   : c.under === IT_WING || c.key === IT_WING ? { href: "/admin/it-wing", name: "IT Wing" }
   : c.under === FARMERS_WING || c.key === FARMERS_WING ? { href: "/admin/farmers-wing/map", name: "Farmers' Wing" }
-  : c.under === STUDENTS_WING || c.key === STUDENTS_WING ? { href: "/admin/students-wing", name: "Students Wing" }
+  : c.under === STUDENTS_WING || c.key === STUDENTS_WING ? { href: "/admin/students-wing/map", name: "Students Wing" }
   : c.under === YOUTH_WING || c.key === YOUTH_WING ? { href: "/admin/youth-wing", name: "Youth Wing" }
   : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing/map", name: "Social Media Wing" }
   : undefined;

@@ -47,7 +47,7 @@ export default function YouthWing() {
         </div>
       </Level>
 
-      <p className="mt-4 text-sm text-muted">Students aged 18 and above belong to the <Link href="/admin/students-wing" className="font-medium text-teal-700 hover:text-teal-900">Students Wing</Link>, and move here after they pass out.</p>
+      <p className="mt-4 text-sm text-muted">Students aged 18 and above belong to the <Link href="/admin/students-wing/map" className="font-medium text-teal-700 hover:text-teal-900">Students Wing</Link>, and move here after they pass out.</p>
       <WingPanels panels={youthPanels} note="The people numbers are the plan. The number of town and city wards is not added yet, so the page does not show a target for ward teams." />
     </div>
   );

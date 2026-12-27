@@ -11,14 +11,14 @@ import { monthName } from "@/lib/wing-work";
 import type { ViewData } from "@server/views";
 import { Field, StatusFilter } from "./deskParts";
 import { fmtDay } from "./deskWords";
-import { FARMERS, FarmersHead, FarmersNotOn, PlaceFields, placeOf, wide } from "./farmersParts";
+import { FARMERS, FarmersHead } from "./farmersParts";
 import { ActForm, CallLink, DayPill, Pill } from "./legalParts";
 import { CopyText, PrintButton } from "./reportParts";
 import { Card, StatCard, btn, cx, primary, secondary } from "./ui";
+import { PlaceFields, WingNotOn, placeOf, textLink, wide } from "./wingParts";
 
 /* The Farmers' Wing in the field: buying centres, village meetings and local leaders, and the month in numbers. */
 
-const textLink = "text-[13px] font-semibold text-teal-700 underline";
 const Cancel = ({ go }: { go: () => void }) => <button type="button" onClick={go} className={cx(btn, secondary)}>Cancel</button>;
 const Add = ({ go, children }: { go: () => void; children: string }) => <button type="button" onClick={go} className={cx(btn, primary)}><Plus className="size-4" /> {children}</button>;
 const Options = ({ list }: { list: Record<string, string> }) => <><option value="" disabled>Choose</option>{Object.entries(list).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</>;
@@ -95,7 +95,7 @@ export function FarmersCentres() {
   return (
     <div className="pb-8">
       <FarmersHead title="Buying centres" sub="Harvest visits: is it open, is the weighing fair, are payments late?" actions={d.on && !adding && <Add go={() => setAdding(true)}>Add a centre</Add>} />
-      {!d.on ? <FarmersNotOn /> : (
+      {!d.on ? <WingNotOn /> : (
         <div className="space-y-6">
           {adding && <Card title="New buying centre"><CentreForm d={d} done={() => setAdding(false)} /></Card>}
           <Card title={`Buying centres (${d.centres.length})`}>{d.centres.length ? <ul className="-my-4 divide-y divide-line">{d.centres.map((c) => <CentreItem key={c.id} c={c} d={d} />)}</ul> : <p className="text-sm text-muted">No centres yet. Add the ones your team will visit this harvest.</p>}</Card>
@@ -175,7 +175,7 @@ export function FarmersMeetings() {
   return (
     <div className="pb-8">
       <FarmersHead title="Village meetings" sub="The monthly farmers' meeting (Rythu Sabha) in each village. Public meetings of the party are made in Events." actions={d.on && !adding && <Add go={() => setAdding(true)}>Plan a meeting</Add>} />
-      {!d.on ? <FarmersNotOn /> : (
+      {!d.on ? <WingNotOn /> : (
         <div className="space-y-6">
           {adding && <Card title="New village meeting"><MeetingForm d={d} done={() => setAdding(false)} /></Card>}
           <Card title={`Meetings (${list.length})`} actions={<StatusFilter value={show} onChange={setShow} options={(Object.keys(names) as MeetingShow[]).map((k) => ({ key: k, label: names[k], count: d.meetings.filter((m) => kind(m) === k).length }))} />}>
@@ -235,7 +235,7 @@ export function FarmersTeams() {
   return (
     <div className="pb-8">
       <FarmersHead title="Teams" sub="Which mandals and villages have a leader, and which are quiet. They have no login: phone them." actions={d.on && !adding && <Add go={() => setAdding({})}>Add a leader</Add>} />
-      {!d.on ? <FarmersNotOn /> : (
+      {!d.on ? <WingNotOn /> : (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <StatCard label="Mandals with a leader" value={count("mandal")} />
@@ -296,7 +296,7 @@ export function FarmersReport() {
           {d.on && <><CopyText text={text} /><PrintButton /></>}
         </div>
       } />
-      {!d.on ? <FarmersNotOn /> : (
+      {!d.on ? <WingNotOn /> : (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">{five(d.total).map(([k, v]) => <StatCard key={k} label={k} value={v} />)}</div>
           <p className="text-sm text-muted">{more.map(([k, v]) => `${k}: ${v}`).join(" · ")}</p>
