@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
   Activity, BriefcaseBusiness, Cake, Globe, IdCard, FileText, Footprints, GraduationCap, BadgeCheck, CalendarDays, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, ExternalLink,
-  HandHeart, HardHat, HeartHandshake, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, Share, Share2, ShieldCheck, SearchCheck, BookOpenText, PenLine, Presentation, Scale, Sparkles, Sprout, Stethoscope, Users, X,
+  HandHeart, HardHat, HeartHandshake, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, Clapperboard, MessagesSquare, Network, Newspaper, Search, Share, Share2, ShieldCheck, SearchCheck, BookOpenText, PenLine, Presentation, Scale, Sparkles, Sprout, Stethoscope, Store, Users, X,
   type LucideIcon,
 } from "lucide-react";
 import Image from "@/components/Image";
@@ -49,6 +49,7 @@ export default function Panel() {
     { href: "/admin/professionals-wing", label: "Professionals Wing", icon: Stethoscope, group: "Wings", show: can.professionals(u) || can.professionalsNumbers(u), badge: counts.professionals },
     { href: "/admin/womens-wing", label: "Women's Wing", icon: HeartHandshake, group: "Wings", show: can.women(u) || can.womenNumbers(u), badge: counts.women },
     { href: "/admin/workers-wing", label: "Workers' Wing", icon: HardHat, group: "Wings", show: can.workers(u) || can.workersNumbers(u), badge: counts.workers },
+    { href: "/admin/traders-wing", label: "Traders' Wing", icon: Store, group: "Wings", show: can.traders(u) || can.tradersNumbers(u), badge: counts.traders },
     { href: "/admin/research", label: "Research", icon: BookOpenText, group: "Outreach", show: can.seeResearch(u), badge: counts.research },
     { href: "/admin/scripts", label: "Scripts", icon: PenLine, group: "Outreach", show: can.writeScripts(u), badge: counts.scripts },
     { href: "/admin/presentations", label: "Presentation Maker", icon: Presentation, group: "Outreach", show: true },

@@ -182,7 +182,17 @@ const router = createBrowserRouter(
           <Route path="workers-wing/teams" lazy={admin("WorkersTeams")} />
           <Route path="workers-wing/report" lazy={admin("WorkersReport")} />
           <Route path="workers-wing/map" lazy={admin("WorkersWing")} />
-          <Route path="traders-wing" lazy={admin("TradersWing")} />
+          <Route path="traders-wing" lazy={admin("TradersToday")} />
+          <Route path="traders-wing/new" lazy={admin("TraderNew")} />
+          <Route path="traders-wing/calls" lazy={admin("TradersCalls")} />
+          <Route path="traders-wing/losses" lazy={admin("TradersLosses")} />
+          <Route path="traders-wing/papers" lazy={admin("TradersPapers")} />
+          <Route path="traders-wing/problems/:id" lazy={admin("TraderCase")} />
+          <Route path="traders-wing/groups" lazy={admin("TradersGroups")} />
+          <Route path="traders-wing/teams" lazy={admin("TradersTeams")} />
+          <Route path="traders-wing/report" lazy={admin("TradersReport")} />
+          <Route path="traders-wing/money" lazy={admin("TradersMoney")} />
+          <Route path="traders-wing/map" lazy={admin("TradersWing")} />
           <Route path="farmers-wing" lazy={admin("FarmersToday")} />
           <Route path="farmers-wing/new" lazy={admin("FarmersNew")} />
           <Route path="farmers-wing/calls" lazy={admin("FarmersCalls")} />

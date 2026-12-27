@@ -5,6 +5,7 @@ import { professionals } from "./professionals";
 import { students } from "./students";
 import { wingsOn } from "./wing-work";
 import { noSafety, women } from "./women";
+import { traders } from "./traders";
 import { workers } from "./workers";
 import { youth } from "./youth";
 import { farmAccess, inFarmArea, pausedTypes, type FarmCase } from "@/lib/farmers";
@@ -13,6 +14,7 @@ import { inStudentArea, studentAccess, studentPaused, type StudentCase } from "@
 import { inYouthArea, youthAccess, youthPaused, type YouthCase } from "@/lib/youth";
 import { inWomenArea, isWomenPrivate, newCare, womenAccess, womenPaused, type WomenCase, type WomenType } from "@/lib/women";
 import { inWorkersArea, isAccident, newAccident, workersAccess, workersPaused, type WorkerCase, type WorkerType } from "@/lib/workers";
+import { inTradersArea, isLoss, newLoss, tradersAccess, tradersPaused, type TraderCase, type TraderType } from "@/lib/traders";
 import { passWings, type PassWing } from "@/lib/wing-pass";
 import { electionKey, type WingCase, type WingPlace, type WingState } from "@/lib/wing-work";
 
@@ -70,6 +72,12 @@ export const passRules: Record<PassWing, {
     addLine: async (id, by, text) => "record" in (await workers.update("case", id, (c) => void c.diary.unshift({ id: newId(), at: now(), by, text }))),
     electionOn: async (state) => !!(await workers.get("setting", electionKey(state)))?.on, paused: workersPaused,
     own: (type) => ({ type, who: "ask", others: [], accident: isAccident({ type: type as WorkerType }) ? newAccident(now()) : undefined }),
+  },
+  traders: {
+    may: can.traders, access: (u, c) => tradersAccess(u, c as TraderCase), inArea: inTradersArea, get: (id) => traders.get("case", id), passed: () => traders.list("passed"),
+    addLine: async (id, by, text) => "record" in (await traders.update("case", id, (c) => void c.diary.unshift({ id: newId(), at: now(), by, text }))),
+    electionOn: async (state) => !!(await traders.get("setting", electionKey(state)))?.on, paused: tradersPaused,
+    own: (type) => ({ type, who: "ask", others: [], loss: isLoss({ type: type as TraderType }) ? newLoss(now()) : undefined }),
   },
 };
 

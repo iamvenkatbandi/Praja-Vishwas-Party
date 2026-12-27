@@ -7,6 +7,7 @@ import type { College, StudentCase, StudentDate, VoterHelp } from "@/lib/student
 import type { JobAgent, JobFair, YouthCase, YouthHelper, YouthJob, YouthTeam } from "@/lib/youth";
 import type { CouncilHelp, ProCase, ProExpert, ProTeam, ServiceDay } from "@/lib/professionals";
 import type { WomanLeader, WomenCase, WomenMeeting, WomenTeam } from "@/lib/women";
+import type { HelpDay, JointOrder, MoneyComplaint, PaperReminder, TraderCase, TradersTeam } from "@/lib/traders";
 import type { CardCamp, WorkerCase, WorkersTeam } from "@/lib/workers";
 import type { PassWing, PassedCase } from "@/lib/wing-pass";
 import type { WingCase, WingSetting } from "@/lib/wing-work";
@@ -23,6 +24,7 @@ interface Kinds {
   professionals: { case: ProCase; day: ServiceDay; expert: ProExpert; voters: CouncilHelp; team: ProTeam; setting: WingSetting; passed: PassedCase };
   women: { case: WomenCase; meeting: WomenMeeting; leader: WomanLeader; team: WomenTeam; setting: WingSetting; passed: PassedCase };
   workers: { case: WorkerCase; camp: CardCamp; team: WorkersTeam; setting: WingSetting; passed: PassedCase };
+  traders: { case: TraderCase; money: MoneyComplaint; day: HelpDay; reminder: PaperReminder; team: TradersTeam; order: JointOrder; setting: WingSetting; passed: PassedCase };
 }
 export type Wing = keyof Kinds;
 type Kind<W extends Wing> = keyof Kinds[W] & string;
@@ -35,10 +37,10 @@ const bytesOf = (id: string) => path.join(dir(), "files", id);
 const ready = new Set<string>();
 /**
  * Whether a wing's work can be kept: the tables exist (012_pvp_wings.sql has been run), and for the Professionals',
- * Women's and Workers' Wings they accept their records too (013_pvp_wings_more.sql).
+ * Women's, Workers' and Traders' Wings they accept their records too (013_pvp_wings_more.sql).
  */
 export async function wingsOn(wing: Wing = "farmers"): Promise<boolean> {
-  const need = wing === "professionals" || wing === "women" || wing === "workers" ? wing : "tables";
+  const need = wing === "professionals" || wing === "women" || wing === "workers" || wing === "traders" ? wing : "tables";
   const client = sqlClient();
   if (!client || ready.has(need)) return true;
   try {

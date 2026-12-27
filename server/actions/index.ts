@@ -26,6 +26,7 @@ import * as students from "./students";
 import * as youth from "./youth";
 import * as professionals from "./professionals";
 import * as women from "./women";
+import * as traders from "./traders";
 import * as workers from "./workers";
 import * as wingPass from "./wing-pass";
 
@@ -110,6 +111,7 @@ export const actions = {
   ...professionals,
   ...women,
   ...workers,
+  ...traders,
   ...wingPass,
 };
 
