@@ -47,6 +47,7 @@ import { YouthHelpers, YouthReport, YouthTeams } from "./YouthField";
 import ItWing from "./ItWing";
 import ProfessionalsWing from "./ProfessionalsWing";
 import WomensWing from "./WomensWing";
+import TradersWing from "./TradersWing";
 import WorkersWing from "./WorkersWing";
 import LegalWing from "./LegalWing";
 import { LegalToday, LegalCalls, LegalCases, LegalFilings } from "./LegalDesk";
@@ -112,7 +113,7 @@ export function AdminNotFound() {
 /** The pages, by name, for the router in src/main.tsx. This whole module loads only when someone opens /admin. */
 export const pages = {
   Dashboard, Members, Member, Activity, Referrals, Verification, Audit, Messages, Team,
-  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, VolunteerApplications, VolunteerApplication, SkillsDirectory, SkillsProfilePage, Organisation, OrgChart, SocialWing, SocialToday, SocialCalendar, SocialPosts, SocialNewPost, SocialPostPage, SocialAccounts, SocialNewsPage, SocialReplies, SocialReport, SocialLocals, SocialElections, LegalWing, LegalToday, LegalCalls, LegalNewCall, LegalCases, LegalCasePage, LegalElections, LegalCandidatePage, LegalFilings, LegalCosts, LegalPapers, LegalPaperPage, LegalLawyers, LegalReport, ItWing, ProfessionalsWing, WomensWing, WorkersWing, FarmersWing, StudentsWing, YouthWing, ItTeam, NriWing, NriCountry, Committee, News, WebsiteContent, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio, FactChecks, FactCheckEdit, ResearchDesk, ResearchEdit, Scripts, ScriptEdit, PresentationMaker, BirthdayWishes,
+  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, VolunteerApplications, VolunteerApplication, SkillsDirectory, SkillsProfilePage, Organisation, OrgChart, SocialWing, SocialToday, SocialCalendar, SocialPosts, SocialNewPost, SocialPostPage, SocialAccounts, SocialNewsPage, SocialReplies, SocialReport, SocialLocals, SocialElections, LegalWing, LegalToday, LegalCalls, LegalNewCall, LegalCases, LegalCasePage, LegalElections, LegalCandidatePage, LegalFilings, LegalCosts, LegalPapers, LegalPaperPage, LegalLawyers, LegalReport, ItWing, ProfessionalsWing, WomensWing, WorkersWing, TradersWing, FarmersWing, StudentsWing, YouthWing, ItTeam, NriWing, NriCountry, Committee, News, WebsiteContent, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio, FactChecks, FactCheckEdit, ResearchDesk, ResearchEdit, Scripts, ScriptEdit, PresentationMaker, BirthdayWishes,
   FarmersToday, FarmersCalls, FarmersDamage, FarmersFamily, FarmersNew, FarmersCase, FarmersCentres, FarmersMeetings, FarmersTeams, FarmersReport,
   StudentsToday, StudentsCalls, StudentsPrivate, StudentsNew, StudentsCase, StudentsDates, StudentsColleges, StudentsVoters, StudentsReport,
   YouthToday, YouthCalls, YouthNew, YouthCase, YouthJobs, YouthAgents, YouthHelpers, YouthTeams, YouthReport,

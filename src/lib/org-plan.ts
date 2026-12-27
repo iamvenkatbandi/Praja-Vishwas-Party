@@ -3,6 +3,7 @@ import { itZoneSeats } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
 import { professionalsZoneSeats } from "./professionals-map";
 import { studentsZoneSeats } from "./students-map";
+import { tradersZoneSeats } from "./traders-map";
 import { womenZoneSeats } from "./women-map";
 import { workersZoneSeats } from "./workers-map";
 import { youthZoneSeats } from "./youth-map";
@@ -65,6 +66,8 @@ const PROFESSIONALS_PURPOSE = "Doctors, teachers, engineers, IT staff, lawyers, 
 const WOMENS_PURPOSE = "Safety, rights, self-help groups, work, health and pensions for women, women ready to lead, and a women's team in every village and ward.";
 
 const WORKERS_PURPOSE = "Stands with building, transport, gig, market, factory, shop, home and cleaning workers: pay, government cards, safety at work and help after an accident. It is not a trade union.";
+
+const TRADERS_PURPOSE = "Stands with every shop, street vendor, small hotel, service and small factory: licences, tax, loans, safety and fair rules. It never collects money from shops.";
 
 export const partyCommittees: CommitteeTemplate[] = [
   // General Body: its office-bearers and the committees that run each session
@@ -186,7 +189,7 @@ export const partyCommittees: CommitteeTemplate[] = [
   { key: "wing-seniors", kind: "wing", group: "Community", name: "Senior Citizens' Wing", status: "planned", phase: "Phase 3", purpose: "Pensioners and elders.", seats: wingSeats },
   { key: "wing-fishermen", kind: "wing", group: "Community", name: "Fishermen's Wing", status: "suggested", purpose: "Fishing families along the coast and lakes.", seats: wingSeats },
   { key: "wing-weavers", kind: "wing", group: "Community", name: "Weavers and Artisans Wing", status: "suggested", purpose: "Handloom weavers, potters and craft workers.", seats: wingSeats },
-  { key: "wing-traders", kind: "wing", group: "Community", name: "Traders and Small Business Wing", status: "suggested", purpose: "Shopkeepers, small traders, MSME owners.", seats: wingSeats },
+  { key: "wing-traders", kind: "wing", group: "Community", name: "Traders and Small Business Wing", status: "active", purpose: TRADERS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Women in business in-charge", "Young traders in-charge", "Leader training in-charge", "Village teams in-charge", "Town teams in-charge", "Market groups in-charge", "All communities in-charge", "Associations link", "Voters and booths in-charge"] },
   { key: "wing-ex-servicemen", kind: "wing", group: "Community", name: "Ex-Servicemen's Wing", status: "suggested", purpose: "Retired soldiers and police.", seats: wingSeats },
   { key: "wing-divyang", kind: "wing", group: "Community", name: "Divyang Wing", status: "suggested", purpose: "People with disabilities and their families.", seats: wingSeats },
   { key: "wing-culture", kind: "wing", group: "Community", name: "Culture and Sports Wing", status: "suggested", purpose: "Artists, folk performers, sports clubs and youth groups.", seats: wingSeats },
@@ -209,6 +212,7 @@ export const teamOf = {
   "wing-professionals": { kind: "wing", group: "Community", under: "wing-professionals", lead: "Professionals' Wing President" },
   "wing-women": { kind: "wing", group: "Community", under: "wing-women", lead: "Women's Wing President" },
   "wing-workers": { kind: "wing", group: "Community", under: "wing-workers", lead: "Workers' Wing President" },
+  "wing-traders": { kind: "wing", group: "Community", under: "wing-traders", lead: "Traders and Small Business Wing President" },
   [IT_TEAM]: { kind: "department", group: undefined, under: IT_TEAM, lead: "Social Media and Technology Lead" },
   [SOCIAL_WING]: { kind: "wing", group: "Functional", under: SOCIAL_WING, lead: "Social Media Wing President" },
 } as const;
@@ -230,6 +234,8 @@ export const WOMENS_WING = "wing-women";
 export const WOMENS_ZONES = "women-zones";
 export const WORKERS_WING = "wing-workers";
 export const WORKERS_ZONES = "workers-zones";
+export const TRADERS_WING = "wing-traders";
+export const TRADERS_ZONES = "traders-zones";
 /** The page with the teams of the IT Team or of a wing that has its own map; undefined for every other committee. */
 export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
   c.under === NRI_WING || (!c.unitId && c.key === NRI_WING) ? { href: "/admin/nri-wing", name: "NRI Wing" }
@@ -242,6 +248,7 @@ export const socialPage = (c: { key?: string; under?: string; unitId?: string })
   : c.under === PROFESSIONALS_WING || c.key === PROFESSIONALS_WING ? { href: "/admin/professionals-wing", name: "Professionals' Wing" }
   : c.under === WOMENS_WING || c.key === WOMENS_WING ? { href: "/admin/womens-wing", name: "Women's Wing" }
   : c.under === WORKERS_WING || c.key === WORKERS_WING ? { href: "/admin/workers-wing", name: "Workers' Wing" }
+  : c.under === TRADERS_WING || c.key === TRADERS_WING ? { href: "/admin/traders-wing", name: "Traders and Small Business Wing" }
   : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing/map", name: "Social Media Wing" }
   : undefined;
 const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
@@ -445,6 +452,34 @@ export const workersTeams: CommitteeTemplate[] = [
 partyCommittees.push(...workersTeams);
 
 /*
+ * The Traders and Small Business Wing's teams (Founder's map, 27 Dec 2026), shown on the Traders Wing page, not in the Party Chart:
+ * eight for kinds of business, then seven that help every business. The jobs from state to village and market group are in src/lib/traders-map.ts.
+ */
+const tradersTeam = (key: string, name: string, purpose: string, seats: string[]): CommitteeTemplate => ({
+  key, ...teamOf["wing-traders"], name, purpose, seats, status: "active", added: "2026-12-27",
+});
+export const tradersTeams: CommitteeTemplate[] = [
+  tradersTeam("traders-advisers", "Traders' Advisers' Panel", "Three people who guide the President: an accountant, a retired banker and a senior trader.", ["Adviser x3"]),
+  tradersTeam("traders-shops", "Shops Team", "Kirana, cloth, mobile, hardware and other shops.", ["Head", "Kirana shops in-charge", "Other shops in-charge"]),
+  tradersTeam("traders-vendors", "Street Vendors Team", "Carts, footpath sellers and weekly markets.", ["Head", "Vending places in-charge", "Vendor loans in-charge"]),
+  tradersTeam("traders-food", "Hotels and Food Team", "Tiffin centres, small hotels, bakeries and caterers.", ["Head", "Tiffin centres in-charge", "Food licence guide"]),
+  tradersTeam("traders-medical", "Medical and Farm Shops Team", "Medical, seed, fertiliser and feed shops.", ["Head", "Medical shops in-charge", "Farm shops in-charge"]),
+  tradersTeam("traders-markets", "Markets and Wholesale Team", "Market yard traders and wholesale dealers. Loaders stay with the Workers' Wing.", ["Head", "Market yards in-charge", "Wholesale in-charge"]),
+  tradersTeam("traders-factories", "Small Factories Team", "Mills, food units, workshops and packing units.", ["Head", "Industrial areas in-charge", "Village units in-charge"]),
+  tradersTeam("traders-services", "Repair and Services Team", "Garages, salons, tailors, printing and repair shops.", ["Head", "Repair shops in-charge", "Service shops in-charge"]),
+  tradersTeam("traders-transport", "Transport and Building Team", "Small vehicle owners and building material shops. Drivers stay with the Workers' Wing.", ["Head", "Vehicle owners in-charge", "Building shops in-charge"]),
+  tradersTeam("traders-licences", "Licences and Tax Team", "Trade, food and shop papers, and GST. We help people pay tax correctly, never to hide it.", ["Head", "Licences guide", "GST guide"]),
+  tradersTeam("traders-loans", "Loans and Schemes Team", "Bank loans, free registration and pension. The bank or the office decides.", ["Head", "Bank link", "Schemes guide"]),
+  tradersTeam("traders-payments", "Payments and Fraud Team", "Late payments, and money lost online.", ["Head", "Late payments guide", "Online fraud guide"]),
+  tradersTeam("traders-safety", "Shop Safety and Loss Team", "Fire, flood and theft, and insurance papers.", ["Head", "Shop safety in-charge", "Insurance guide"]),
+  tradersTeam("traders-online", "Online and Fair Trade Team", "Selling online, and fair rules for small shops.", ["Head", "Online selling guide", "Fair rules in-charge"]),
+  tradersTeam("traders-buying", "Buying Together Team", "Small shops order together for a better price. Each shop pays the supplier itself; the party never touches the money.", ["Head", "Joint orders guide", "Local products in-charge"]),
+  tradersTeam("traders-demands", "Budget and Demands Team", "What traders ask from the government.", ["Head", "Budget demands in-charge", "Government meetings link"]),
+  tradersTeam(TRADERS_ZONES, "Zone Traders' Heads, Trainers, Tax Guides, Loan Guides and Women Leaders", "Each head guides the districts of one zone. The trainer trains the district and mandal leaders, the tax guide is an accountant for hard cases, the loan guide helps make a good loan file, and the woman leader guides women owners.", tradersZoneSeats),
+];
+partyCommittees.push(...tradersTeams);
+
+/*
  * The NRI Wing's teams and regions (Founder's plan, 25 Dec 2026). Shown on the NRI Wing page, not in the Party Chart.
  * Region Head → Country Committees → City Committees. A small country has a Country Contact seat on its region, and a small city a City Coordinator seat on its country.
  */
@@ -532,7 +567,7 @@ export const areaCommitteeName: Record<UnitType, string> = {
 };
 
 /** Wings that can also be formed under a state, district or constituency. */
-export const localWingKeys = ["wing-youth", "wing-students", "wing-women", "wing-farmers", "wing-workers", "wing-social", "wing-professionals", "wing-legal", "wing-it", "wing-grievance", "wing-media", "wing-fact-check"];
+export const localWingKeys = ["wing-youth", "wing-students", "wing-women", "wing-farmers", "wing-workers", "wing-traders", "wing-social", "wing-professionals", "wing-legal", "wing-it", "wing-grievance", "wing-media", "wing-fact-check"];
 
 /** "Member x3" → ["Member", "Member", "Member"]. */
 export function expandSeats(seats: string[]): string[] {
@@ -565,7 +600,7 @@ export const mediaSeats: Record<string, string[]> = {
   "wing-seniors": ["Spokesperson"],
   "wing-fishermen": ["Spokesperson"],
   "wing-weavers": ["Spokesperson"],
-  "wing-traders": ["Spokesperson"],
+  "wing-traders": ["Spokesperson", "On-screen presenter"],
   "wing-ex-servicemen": ["Spokesperson"],
   "wing-divyang": ["Spokesperson"],
   "wing-culture": ["Spokesperson", "On-screen presenter"],
