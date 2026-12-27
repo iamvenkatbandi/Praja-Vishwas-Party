@@ -7,6 +7,7 @@ import { itZoneSeat } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
 import { professionalsZoneJobs, professionalsZoneSeat } from "./professionals-map";
 import { courseSeat, courses, studentsZoneSeat, universitySeat } from "./students-map";
+import { womenZoneJobs, womenZoneSeat } from "./women-map";
 import { youthZoneJobs, youthZoneSeat } from "./youth-map";
 import type { Committee, CommitteeSeat, LetterHead, OrgUnit, UnitType } from "./types";
 
@@ -116,6 +117,20 @@ export const committeeTe: Record<string, string> = {
   "professionals-emergency": "అత్యవసర నిపుణుల బృందం",
   "professionals-voters": "పట్టభద్రులు మరియు ఉపాధ్యాయ ఓటర్ల బృందం",
   "professionals-zones": "వృత్తి నిపుణుల విభాగం జోన్ల అధిపతులు, నిపుణుల సమన్వయకర్తలు, శిక్షకులు మరియు శాసనమండలి ఎన్నికల ఇన్‌చార్జులు",
+  "women-advisers": "మహిళా విభాగం సలహాదారుల మండలి",
+  "women-safety": "భద్రత మరియు గౌరవ బృందం",
+  "women-rights": "మహిళా హక్కులు మరియు చట్టాల బృందం",
+  "women-groups": "స్వయం సహాయక సంఘాల బృందం",
+  "women-business": "మహిళా వ్యాపారాల బృందం",
+  "women-work": "ఉద్యోగినులు మరియు శ్రామిక మహిళల బృందం",
+  "women-health": "ఆరోగ్యం మరియు తల్లుల సంరక్షణ బృందం",
+  "women-girls": "బాలికల విద్య బృందం",
+  "women-single": "ఒంటరి మహిళలు మరియు వృద్ధ మహిళల బృందం",
+  "women-home": "ఇంటి అవసరాల బృందం",
+  "women-candidates": "మహిళా అభ్యర్థుల బృందం",
+  "women-voters": "మహిళా ఓటర్లు మరియు బూత్‌ల బృందం",
+  "women-stories": "పాటలు మరియు కథల బృందం",
+  "women-zones": "మహిళా విభాగం జోన్ల అధిపతులు, శిక్షకులు, కౌన్సెలర్లు, అభ్యర్థుల మార్గదర్శులు మరియు మహిళా న్యాయవాదులు",
   "wing-nri": "ప్రవాస తెలుగువారి విభాగం",
   "nri-membership": "ఎన్నారై సభ్యత్వ బృందం",
   "nri-help": "ఎన్నారై సహాయ బృందం",
@@ -471,6 +486,51 @@ const seatWords: Record<string, string> = {
   "Circle Leader": "నిపుణుల బృంద నాయకులు",
   "Circle member": "నిపుణుల బృంద సభ్యులు",
   "Ward Contact": "వార్డు ప్రతినిధి",
+  "Women in other wings in-charge": "ఇతర విభాగాల మహిళల ఇన్‌చార్జి",
+  "Booth women in-charge": "బూత్ మహిళల ఇన్‌చార్జి",
+  "All communities in-charge": "అన్ని వర్గాల ఇన్‌చార్జి",
+  "Leader training in-charge": "నాయకురాళ్ల శిక్షణ ఇన్‌చార్జి",
+  "Elected women in-charge": "ఎన్నికైన మహిళల ఇన్‌చార్జి",
+  "Counselling link": "కౌన్సెలింగ్ సమన్వయకర్త",
+  "Group loans guide": "సంఘాల రుణాల మార్గదర్శి",
+  "Savings guide": "పొదుపు మార్గదర్శి",
+  "Markets in-charge": "మార్కెట్ల ఇన్‌చార్జి",
+  "Workplaces in-charge": "పని ప్రదేశాల ఇన్‌చార్జి",
+  "Home workers in-charge": "ఇంటి పనివారి ఇన్‌చార్జి",
+  "Health camps in-charge": "ఆరోగ్య శిబిరాల ఇన్‌చార్జి",
+  "Mothers in-charge": "తల్లుల సంరక్షణ ఇన్‌చార్జి",
+  "School return in-charge": "తిరిగి బడికి ఇన్‌చార్జి",
+  "Parents link": "తల్లిదండ్రుల సమన్వయకర్త",
+  "Pensions link": "పింఛన్ల సమన్వయకర్త",
+  "Support in-charge": "సహాయ ఇన్‌చార్జి",
+  "Ration in-charge": "రేషన్ ఇన్‌చార్జి",
+  "Reserved seats guide": "రిజర్వుడ్ స్థానాల మార్గదర్శి",
+  "Voter list in-charge": "ఓటర్ల జాబితా ఇన్‌చార్జి",
+  "Booth training in-charge": "బూత్ శిక్షణ ఇన్‌చార్జి",
+  "Culture in-charge": "సంస్కృతి ఇన్‌చార్జి",
+  "Stories in-charge": "కథల ఇన్‌చార్జి",
+  "State Women's Head": "రాష్ట్ర మహిళా విభాగం అధిపతి",
+  "Rights and law in-charge": "హక్కులు, చట్టాల ఇన్‌చార్జి",
+  "Group loans in-charge": "సంఘాల రుణాల ఇన్‌చార్జి",
+  "Work and business in-charge": "పని, వ్యాపారాల ఇన్‌చార్జి",
+  "Girls' education in-charge": "బాలికల విద్య ఇన్‌చార్జి",
+  "Single women and elders in-charge": "ఒంటరి, వృద్ధ మహిళల ఇన్‌చార్జి",
+  "Home needs in-charge": "ఇంటి అవసరాల ఇన్‌చార్జి",
+  "Women candidates in-charge": "మహిళా అభ్యర్థుల ఇన్‌చార్జి",
+  "Voters and booths in-charge": "ఓటర్లు, బూత్‌ల ఇన్‌చార్జి",
+  "District Women's Head": "జిల్లా మహిళా విభాగం అధిపతి",
+  "Health and girls in-charge": "ఆరోగ్యం, బాలికల ఇన్‌చార్జి",
+  "Teams in-charge": "బృందాల ఇన్‌చార్జి",
+  "Women's Coordinator": "మహిళా విభాగం సమన్వయకర్త",
+  "Mandal Women's Leader": "మండల మహిళా నాయకురాలు",
+  "Mandal Safety and Help Contact": "మండల భద్రత, సహాయ ప్రతినిధి",
+  "Village Women's Leader": "గ్రామ మహిళా నాయకురాలు",
+  "Safety helper": "భద్రత సహాయకురాలు",
+  "Groups helper": "సంఘాల సహాయకురాలు",
+  "Health and pension helper": "ఆరోగ్యం, పింఛన్ల సహాయకురాలు",
+  "Ward Women's Leader": "వార్డు మహిళా నాయకురాలు",
+  "Home needs helper": "ఇంటి అవసరాల సహాయకురాలు",
+  "Working woman": "శ్రామిక మహిళా ప్రతినిధి",
 };
 
 /** A seat title in Telugu, or the English title when it is not known. */
@@ -492,6 +552,8 @@ export function seatTe(title: string): string {
     if (youth) return `${youth.te}, ${z.te}`;
     const professional = professionalsZoneJobs.find((j) => professionalsZoneSeat(z.name, j.title) === title.trim());
     if (professional) return `${professional.te}, ${z.te}`;
+    const woman = womenZoneJobs.find((j) => womenZoneSeat(z.name, j.title) === title.trim());
+    if (woman) return `${woman.te}, ${z.te}`;
   }
   const city = title.trim().match(/^City Coordinator, (.+)$/);
   if (city) return `నగర సమన్వయకర్త, ${city[1]}`;
@@ -517,7 +579,7 @@ const kindWords: Record<string, [string, string]> = {
 
 /** The heading lines of a wing, department or committee's own letterhead: its name, then what it is. */
 export function unitHead(c: Committee, unit?: OrgUnit): LetterHead {
-  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-youth" ? ["Youth Wing", committeeTe["wing-youth"]] : c.under === "wing-professionals" ? ["Professionals' Wing", committeeTe["wing-professionals"]] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
+  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-youth" ? ["Youth Wing", committeeTe["wing-youth"]] : c.under === "wing-professionals" ? ["Professionals' Wing", committeeTe["wing-professionals"]] : c.under === "wing-women" ? ["Women's Wing", committeeTe["wing-women"]] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
   return { kind: "unit", committeeId: c.id, en: [c.name, en], te: [committeeNameTe(c, unit), te] };
 }
 

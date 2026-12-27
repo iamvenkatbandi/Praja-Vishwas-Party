@@ -3,6 +3,7 @@ import { itZoneSeats } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
 import { professionalsZoneSeats } from "./professionals-map";
 import { studentsZoneSeats } from "./students-map";
+import { womenZoneSeats } from "./women-map";
 import { youthZoneSeats } from "./youth-map";
 import type { CommitteeKind, CommitteeStatus, UnitType } from "./types";
 
@@ -59,6 +60,8 @@ const STUDENTS_PURPOSE = "Helps students aged 18 and above with fees, hostels, e
 const YOUTH_PURPOSE = "For ages 18 to 35, not studying: jobs, skills, own business, safe work, sports and service, and a team in every village and ward.";
 
 const PROFESSIONALS_PURPOSE = "Doctors, teachers, engineers, IT staff, lawyers, accountants and farm experts: free help in every mandal, and expert advice for the party's policy.";
+
+const WOMENS_PURPOSE = "Safety, rights, self-help groups, work, health and pensions for women, women ready to lead, and a women's team in every village and ward.";
 
 export const partyCommittees: CommitteeTemplate[] = [
   // General Body: its office-bearers and the committees that run each session
@@ -170,7 +173,7 @@ export const partyCommittees: CommitteeTemplate[] = [
   // Frontal wings: community
   { key: "wing-youth", kind: "wing", group: "Community", name: "Youth Wing", status: "active", lead: "Youth and Students Lead", purpose: YOUTH_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Village teams in-charge", "Town teams in-charge", "Women youth in-charge", "Students link in-charge"] },
   { key: "wing-students", kind: "wing", group: "Community", name: "Students Wing", status: "active", lead: "Youth and Students Lead", purpose: STUDENTS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "College teams in-charge", "Women students in-charge", "Former students in-charge"] },
-  { key: "wing-women", kind: "wing", group: "Community", name: "Women's Wing", status: "active", lead: "Women's Wing Lead", purpose: "Women members, self-help groups, safety and dignity.", seats: wingSeats },
+  { key: "wing-women", kind: "wing", group: "Community", name: "Women's Wing", status: "active", lead: "Women's Wing Lead", purpose: WOMENS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Women in other wings in-charge", "Village teams in-charge", "Town teams in-charge", "Booth women in-charge", "All communities in-charge", "Leader training in-charge", "Elected women in-charge"] },
   { key: "wing-farmers", kind: "wing", group: "Community", name: "Farmers' Wing (Rythu)", status: "active", lead: "Farmers and Policy Lead", purpose: FARMERS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Village teams in-charge", "Women farmers in-charge"] },
   { key: "wing-workers", kind: "wing", group: "Community", name: "Workers' Wing", status: "planned", phase: "Phase 2", purpose: "Daily wage, gig and unorganised workers.", seats: wingSeats },
   { key: "wing-social-justice", kind: "wing", group: "Community", name: "Social Justice Wing", status: "planned", phase: "Phase 2", purpose: "SC, ST, BC and minority communities.", seats: wingSeats },
@@ -201,6 +204,7 @@ export const teamOf = {
   "wing-students": { kind: "wing", group: "Community", under: "wing-students", lead: "Students Wing President" },
   "wing-youth": { kind: "wing", group: "Community", under: "wing-youth", lead: "Youth Wing President" },
   "wing-professionals": { kind: "wing", group: "Community", under: "wing-professionals", lead: "Professionals' Wing President" },
+  "wing-women": { kind: "wing", group: "Community", under: "wing-women", lead: "Women's Wing President" },
   [IT_TEAM]: { kind: "department", group: undefined, under: IT_TEAM, lead: "Social Media and Technology Lead" },
   [SOCIAL_WING]: { kind: "wing", group: "Functional", under: SOCIAL_WING, lead: "Social Media Wing President" },
 } as const;
@@ -218,6 +222,8 @@ export const YOUTH_WING = "wing-youth";
 export const YOUTH_ZONES = "youth-zones";
 export const PROFESSIONALS_WING = "wing-professionals";
 export const PROFESSIONALS_ZONES = "professionals-zones";
+export const WOMENS_WING = "wing-women";
+export const WOMENS_ZONES = "women-zones";
 /** The page with the teams of the IT Team or of a wing that has its own map; undefined for every other committee. */
 export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
   c.under === NRI_WING || (!c.unitId && c.key === NRI_WING) ? { href: "/admin/nri-wing", name: "NRI Wing" }
@@ -228,6 +234,7 @@ export const socialPage = (c: { key?: string; under?: string; unitId?: string })
   : c.under === STUDENTS_WING || c.key === STUDENTS_WING ? { href: "/admin/students-wing/map", name: "Students Wing" }
   : c.under === YOUTH_WING || c.key === YOUTH_WING ? { href: "/admin/youth-wing/map", name: "Youth Wing" }
   : c.under === PROFESSIONALS_WING || c.key === PROFESSIONALS_WING ? { href: "/admin/professionals-wing", name: "Professionals' Wing" }
+  : c.under === WOMENS_WING || c.key === WOMENS_WING ? { href: "/admin/womens-wing", name: "Women's Wing" }
   : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing/map", name: "Social Media Wing" }
   : undefined;
 const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
@@ -377,6 +384,31 @@ export const professionalsTeams: CommitteeTemplate[] = [
   professionalsTeam(PROFESSIONALS_ZONES, "Zone Professionals Heads, Expert Links, Trainers and Council Elections in-charges", "Each head guides the districts of one zone. The Expert Link sends a specialist where one is needed, the trainer trains the district and mandal posts, and the Council Elections in-charge plans for the graduate and teacher seats.", professionalsZoneSeats),
 ];
 partyCommittees.push(...professionalsTeams);
+
+/*
+ * The Women's Wing's teams (Founder's map, 27 Dec 2026), shown on the Women's Wing page, not in the Party Chart.
+ * The jobs from state to village and ward are in src/lib/women-map.ts.
+ */
+const womensTeam = (key: string, name: string, purpose: string, seats: string[]): CommitteeTemplate => ({
+  key, ...teamOf["wing-women"], name, purpose, seats, status: "active", added: "2026-12-27",
+});
+export const womensTeams: CommitteeTemplate[] = [
+  womensTeam("women-advisers", "Women's Advisers' Panel", "Three women who guide the President: a lawyer, a doctor and a social worker.", ["Adviser x3"]),
+  womensTeam("women-safety", "Safety and Dignity Team", "Private help when a woman is in trouble. Names are shared only if she agrees.", ["Head", "Safety in-charge", "Counselling link"]),
+  womensTeam("women-rights", "Women's Rights and Law Team", "Explains rights in simple Telugu and links to free legal aid. Party cases stay with the Legal Wing.", ["Head", "Law classes in-charge", "Legal aid link"]),
+  womensTeam("women-groups", "Self-Help Groups Team", "Loans, interest and cheating by lenders. It never collects money.", ["Head", "Group loans guide", "Savings guide"]),
+  womensTeam("women-business", "Women's Business Team", "Small shops, tailoring, food and crafts.", ["Head", "Business guide", "Markets in-charge"]),
+  womensTeam("women-work", "Working Women Team", "Fair pay and safe travel.", ["Head", "Workplaces in-charge", "Home workers in-charge"]),
+  womensTeam("women-health", "Health and Mothers Team", "Check-ups, food and care for mothers.", ["Head", "Health camps in-charge", "Mothers in-charge"]),
+  womensTeam("women-girls", "Girls' Education Team", "Keeps girls in school and college. For girls below 18, it speaks with the parents.", ["Head", "School return in-charge", "Parents link"]),
+  womensTeam("women-single", "Single Women and Elders Team", "Widows, women living alone and older women.", ["Head", "Pensions link", "Support in-charge"]),
+  womensTeam("women-home", "Home Needs Team", "Water, ration, gas, toilets and prices.", ["Head", "Water in-charge", "Ration in-charge"]),
+  womensTeam("women-candidates", "Women Candidates Team", "Prepares women to contest and lead. The Candidate Screening Committee still decides who contests.", ["Head", "Training in-charge", "Reserved seats guide"]),
+  womensTeam("women-voters", "Women Voters and Booths Team", "Women's names on the voter list, and two women in every booth team.", ["Head", "Voter list in-charge", "Booth training in-charge"]),
+  womensTeam("women-stories", "Songs and Stories Team", "Songs, drama and true stories, told only with permission.", ["Head", "Culture in-charge", "Stories in-charge"]),
+  womensTeam(WOMENS_ZONES, "Zone Women's Heads, Trainers, Counsellors, Candidates' Guides and Woman Lawyers", "Each head guides the districts of one zone. The trainer trains the district and mandal leaders, the counsellor helps in hard cases, the guide trains women who want to contest, and the lawyer explains rights.", womenZoneSeats),
+];
+partyCommittees.push(...womensTeams);
 
 /*
  * The NRI Wing's teams and regions (Founder's plan, 25 Dec 2026). Shown on the NRI Wing page, not in the Party Chart.
