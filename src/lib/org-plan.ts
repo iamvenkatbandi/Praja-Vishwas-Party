@@ -1,6 +1,7 @@
 import { farmersZoneSeats } from "./farmers-map";
 import { itZoneSeats } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
+import { professionalsZoneSeats } from "./professionals-map";
 import { studentsZoneSeats } from "./students-map";
 import { youthZoneSeats } from "./youth-map";
 import type { CommitteeKind, CommitteeStatus, UnitType } from "./types";
@@ -56,6 +57,8 @@ const FARMERS_PURPOSE = "Stands with land owners, tenant farmers and farm worker
 const STUDENTS_PURPOSE = "Helps students aged 18 and above with fees, hostels, exams, careers and safety, and trains the next leaders of the party.";
 
 const YOUTH_PURPOSE = "For ages 18 to 35, not studying: jobs, skills, own business, safe work, sports and service, and a team in every village and ward.";
+
+const PROFESSIONALS_PURPOSE = "Doctors, teachers, engineers, IT staff, lawyers, accountants and farm experts: free help in every mandal, and expert advice for the party's policy.";
 
 export const partyCommittees: CommitteeTemplate[] = [
   // General Body: its office-bearers and the committees that run each session
@@ -171,7 +174,7 @@ export const partyCommittees: CommitteeTemplate[] = [
   { key: "wing-farmers", kind: "wing", group: "Community", name: "Farmers' Wing (Rythu)", status: "active", lead: "Farmers and Policy Lead", purpose: FARMERS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Village teams in-charge", "Women farmers in-charge"] },
   { key: "wing-workers", kind: "wing", group: "Community", name: "Workers' Wing", status: "planned", phase: "Phase 2", purpose: "Daily wage, gig and unorganised workers.", seats: wingSeats },
   { key: "wing-social-justice", kind: "wing", group: "Community", name: "Social Justice Wing", status: "planned", phase: "Phase 2", purpose: "SC, ST, BC and minority communities.", seats: wingSeats },
-  { key: "wing-professionals", kind: "wing", group: "Community", name: "Professionals' Wing", status: "planned", phase: "Phase 2", purpose: "Doctors, engineers, teachers, lawyers, chartered accountants and other professionals at home.", seats: wingSeats },
+  { key: "wing-professionals", kind: "wing", group: "Community", name: "Professionals' Wing", status: "active", purpose: PROFESSIONALS_PURPOSE, seats: ["President", "Vice-President", "General Secretary", "Members in-charge", "Village service in-charge", "Town circles in-charge", "Women professionals in-charge", "Retired experts in-charge", "Young professionals in-charge"] },
   // Founder, 25 Dec 2026: the Professionals and NRI Wing becomes two wings.
   { key: "wing-nri", kind: "wing", group: "Community", name: "NRI Wing", status: "planned", phase: "Phase 2", added: "2026-12-25", purpose: "Telugu people living abroad: support networks, help in trouble, expert advice and links back home.", seats: wingSeats },
   { key: "wing-seniors", kind: "wing", group: "Community", name: "Senior Citizens' Wing", status: "planned", phase: "Phase 3", purpose: "Pensioners and elders.", seats: wingSeats },
@@ -197,6 +200,7 @@ export const teamOf = {
   "wing-farmers": { kind: "wing", group: "Community", under: "wing-farmers", lead: "Farmers' Wing President" },
   "wing-students": { kind: "wing", group: "Community", under: "wing-students", lead: "Students Wing President" },
   "wing-youth": { kind: "wing", group: "Community", under: "wing-youth", lead: "Youth Wing President" },
+  "wing-professionals": { kind: "wing", group: "Community", under: "wing-professionals", lead: "Professionals' Wing President" },
   [IT_TEAM]: { kind: "department", group: undefined, under: IT_TEAM, lead: "Social Media and Technology Lead" },
   [SOCIAL_WING]: { kind: "wing", group: "Functional", under: SOCIAL_WING, lead: "Social Media Wing President" },
 } as const;
@@ -212,6 +216,8 @@ export const STUDENTS_WING = "wing-students";
 export const STUDENTS_ZONES = "students-zones";
 export const YOUTH_WING = "wing-youth";
 export const YOUTH_ZONES = "youth-zones";
+export const PROFESSIONALS_WING = "wing-professionals";
+export const PROFESSIONALS_ZONES = "professionals-zones";
 /** The page with the teams of the IT Team or of a wing that has its own map; undefined for every other committee. */
 export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
   c.under === NRI_WING || (!c.unitId && c.key === NRI_WING) ? { href: "/admin/nri-wing", name: "NRI Wing" }
@@ -221,6 +227,7 @@ export const socialPage = (c: { key?: string; under?: string; unitId?: string })
   : c.under === FARMERS_WING || c.key === FARMERS_WING ? { href: "/admin/farmers-wing/map", name: "Farmers' Wing" }
   : c.under === STUDENTS_WING || c.key === STUDENTS_WING ? { href: "/admin/students-wing/map", name: "Students Wing" }
   : c.under === YOUTH_WING || c.key === YOUTH_WING ? { href: "/admin/youth-wing/map", name: "Youth Wing" }
+  : c.under === PROFESSIONALS_WING || c.key === PROFESSIONALS_WING ? { href: "/admin/professionals-wing", name: "Professionals' Wing" }
   : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing/map", name: "Social Media Wing" }
   : undefined;
 const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
@@ -348,6 +355,30 @@ export const youthTeams: CommitteeTemplate[] = [
 partyCommittees.push(...youthTeams);
 
 /*
+ * The Professionals' Wing's teams (Founder's map, 27 Dec 2026), shown on the Professionals' Wing page, not in the Party Chart.
+ * The jobs from state to village and town circle are in src/lib/professionals-map.ts.
+ */
+const professionalsTeam = (key: string, name: string, purpose: string, seats: string[]): CommitteeTemplate => ({
+  key, ...teamOf["wing-professionals"], name, purpose, seats, status: "active", added: "2026-12-27",
+});
+export const professionalsTeams: CommitteeTemplate[] = [
+  professionalsTeam("professionals-advisers", "Professionals' Advisers' Panel", "Three senior experts who guide the President.", ["Adviser x3"]),
+  professionalsTeam("professionals-health", "Doctors and Health Team", "Doctors, dentists, nurses and pharmacists.", ["Head", "Doctors in-charge", "Nurses in-charge"]),
+  professionalsTeam("professionals-teachers", "Teachers Team", "Private school and college teachers.", ["Head", "Schools in-charge", "Lecturers in-charge"]),
+  professionalsTeam("professionals-engineers", "Engineers Team", "Roads, water, power and safe buildings.", ["Head", "Engineers in-charge", "Architects in-charge"]),
+  professionalsTeam("professionals-tech", "IT and Tech Staff Team", "Software and tech company staff. The party's own apps and data stay with the IT Wing.", ["Head", "IT staff in-charge", "New tech in-charge"]),
+  professionalsTeam("professionals-lawyers", "Lawyers Team", "Explains rights in simple Telugu. Party cases stay with the Legal Wing.", ["Head", "Law classes in-charge", "Legal aid link"]),
+  professionalsTeam("professionals-accounts", "Accounts and Money Team", "Tax, bank loans and insurance.", ["Head", "Tax in-charge", "Loans guide"]),
+  professionalsTeam("professionals-farm", "Farm Experts Team", "Crop, soil and animal doctors.", ["Head", "Crops in-charge", "Animals in-charge"]),
+  professionalsTeam("professionals-policy", "Ideas and Policy Team", "Expert notes for the party's policy, checked by the Research Team.", ["Head", "Policy notes in-charge", "Budget in-charge"]),
+  professionalsTeam("professionals-service", "Service Days Team", "Free expert help in every mandal, once a month.", ["Head", "Camps in-charge", "Permission in-charge"]),
+  professionalsTeam("professionals-emergency", "Emergency Experts Team", "Doctors and engineers who help in floods and cyclones.", ["Head", "Medical in-charge", "Repairs in-charge"]),
+  professionalsTeam("professionals-voters", "Graduate and Teacher Voters Team", "Council (MLC) elections: explains to graduates and teachers how to register and vote.", ["Head", "Graduates in-charge", "Teachers in-charge"]),
+  professionalsTeam(PROFESSIONALS_ZONES, "Zone Professionals Heads, Expert Links, Trainers and Council Elections in-charges", "Each head guides the districts of one zone. The Expert Link sends a specialist where one is needed, the trainer trains the district and mandal posts, and the Council Elections in-charge plans for the graduate and teacher seats.", professionalsZoneSeats),
+];
+partyCommittees.push(...professionalsTeams);
+
+/*
  * The NRI Wing's teams and regions (Founder's plan, 25 Dec 2026). Shown on the NRI Wing page, not in the Party Chart.
  * Region Head → Country Committees → City Committees. A small country has a Country Contact seat on its region, and a small city a City Coordinator seat on its country.
  */
@@ -435,7 +466,7 @@ export const areaCommitteeName: Record<UnitType, string> = {
 };
 
 /** Wings that can also be formed under a state, district or constituency. */
-export const localWingKeys = ["wing-youth", "wing-students", "wing-women", "wing-farmers", "wing-social", "wing-legal", "wing-it", "wing-grievance", "wing-media", "wing-fact-check"];
+export const localWingKeys = ["wing-youth", "wing-students", "wing-women", "wing-farmers", "wing-social", "wing-professionals", "wing-legal", "wing-it", "wing-grievance", "wing-media", "wing-fact-check"];
 
 /** "Member x3" → ["Member", "Member", "Member"]. */
 export function expandSeats(seats: string[]): string[] {
@@ -463,7 +494,7 @@ export const mediaSeats: Record<string, string[]> = {
   "wing-farmers": ["Spokesperson", "On-screen presenter"],
   "wing-workers": ["Spokesperson"],
   "wing-social-justice": ["Spokesperson"],
-  "wing-professionals": ["Spokesperson"],
+  "wing-professionals": ["Spokesperson", "On-screen presenter"],
   "wing-nri": ["Spokesperson"],
   "wing-seniors": ["Spokesperson"],
   "wing-fishermen": ["Spokesperson"],
