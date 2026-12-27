@@ -8,7 +8,7 @@ import { Stem } from "./OrgChart";
 import SocialTeams, { type WingData } from "./SocialTeams";
 import { Card, cx } from "./ui";
 
-/* The organisation map of a wing with zones: the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing, the Youth Wing and the Professionals' Wing. */
+/* The organisation map of a wing with zones: the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing, the Youth Wing, the Professionals' Wing and the Women's Wing. */
 
 export const num = (n: number) => n.toLocaleString("en-IN");
 const people = (n: number) => `${num(n)} ${n === 1 ? "person" : "people"}`;
