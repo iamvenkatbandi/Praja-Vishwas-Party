@@ -1,11 +1,11 @@
 import { HeartHandshake, Users } from "lucide-react";
 import Link from "@/components/Link";
-import { AdminTitle } from "@/components/Meta";
 import { useView } from "@/lib/api";
 import { WOMENS_WING, WOMENS_ZONES } from "@/lib/org-plan";
 import { womenLevels, womenPanels, womenZoneSeat } from "@/lib/women-map";
 import { Stem } from "./OrgChart";
-import { PageHead, StatCard } from "./ui";
+import { StatCard } from "./ui";
+import { WomenHead } from "./womenParts";
 import { Level, WingLevels, WingPanels, num, planPeople } from "./WingMap";
 
 const plan = planPeople(WOMENS_WING, WOMENS_ZONES, womenLevels);
@@ -17,13 +17,7 @@ export default function WomensWing() {
   const seats = data.teams.flatMap((t) => t.seats);
   return (
     <div className="pb-8">
-      <AdminTitle title="Women's Wing" />
-      <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap gap-1.5 text-sm text-muted">
-        <Link href="/admin/organisation" className="hover:text-teal-700">Party Chart</Link>
-        <span aria-hidden>/</span>
-        <span className="font-semibold text-ink">Women&rsquo;s Wing</span>
-      </nav>
-      <PageHead title="Women's Wing" sub="Safety, rights, self-help groups, work, health and pensions, and women who are ready to lead. Every post is held by a woman. Open a team to appoint women, or add the team of a place." />
+      <WomenHead title="Team map" sub="Safety, rights, self-help groups, work, health and pensions, and women who are ready to lead. Every post is held by a woman. Open a team to appoint women, or add the team of a place." />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <StatCard label="Women in the full plan" value={num(plan.all)} hint="main wing to mandal, not counting village, ward and booth teams" icon={<Users className="size-4" />} tone="dark" />

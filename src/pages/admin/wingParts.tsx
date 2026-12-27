@@ -152,7 +152,7 @@ export function DiaryCard({ d, run, placeholder }: { d: Shown; run: Run; placeho
   );
 }
 
-export function FilesCard({ d, path, add, remove, placeholder }: { d: Shown; path: string; add: Run; remove: Run; placeholder: string }) {
+export function FilesCard({ d, path, add, remove, placeholder }: { d: Shown; path: string; /** Left out when no file may be added. */ add?: Run; remove: Run; placeholder: string }) {
   const { c, full, manage, files } = d;
   const open = wingOpen(c);
   return (
@@ -172,7 +172,7 @@ export function FilesCard({ d, path, add, remove, placeholder }: { d: Shown; pat
           ))}
         </ul>
       )}
-      {full && open ? (
+      {full && open && add ? (
         <ActForm run={add} hidden={{ id: c.id }} button="Add the file" tone="secondary">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="What it is"><input name="title" required maxLength={120} placeholder={placeholder} className={wide} /></Field>

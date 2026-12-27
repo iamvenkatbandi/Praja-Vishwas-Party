@@ -30,12 +30,14 @@ export async function passToWing(fd: FormData): Promise<WingResult> {
   if (!before || !passRules[from].access(u, before)) return { error: NO };
   const target = passRules[to];
   if (target.paused.includes(type) && (await target.electionOn(before.state))) return { error: `Election time is on in this state. The ${passWings[to].name} takes no names for this until it is over. Tell the person which office to go to.` };
+  const stop = await target.stop?.(type, before);
+  if (stop) return { error: stop };
   const r = await moveCase(from, to, id, u.name, (c) => {
     if (!passRules[from].access(u, c) || passWings[from].closed.includes(typeOf(c))) return NO;
     if (!wingOpen(c)) return "This record is closed. Open it again first.";
     if (c.answer) return "The answer is written already. Tell the person and close it.";
     if ((c as ProCase).asked) return "Another wing asked this. Answer that wing instead.";
-    if ((c as StudentCase).others?.length) return "This record has more than one student, so it stays in the Students Wing.";
+    if ((c as StudentCase).others?.length) return "This record has more than one person, so it stays in this wing.";
     const t = now();
     // Only what every wing keeps goes along, with the first fields of the new wing.
     const { state, district, constituency, mandal, village, caseNo, title, summary, name, mobile, agreedAt, ticketNo, diary, files, createdAt, createdBy } = c;

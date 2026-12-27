@@ -78,6 +78,10 @@ import VideoStudio from "./VideoStudio";
 import { ProfessionalsQuestions, ProfessionalsToday } from "./ProfessionalsDesk";
 import { ProfessionalsCase, ProfessionalsNew } from "./ProfessionalsCase";
 import { ProfessionalsDays, ProfessionalsExperts } from "./ProfessionalsField";
+import { WomenCalls, WomenPrivate, WomenToday } from "./WomenDesk";
+import { WomenCase, WomenNew } from "./WomenCase";
+import { WomenLeaders, WomenMeetings } from "./WomenField";
+import { WomenReport, WomenTeams } from "./WomenTeams";
 import { ProfessionalsReport, ProfessionalsTeams, ProfessionalsVoters } from "./ProfessionalsTeams";
 import { PageHead } from "./ui";
 
@@ -121,6 +125,7 @@ export const pages = {
   FarmersToday, FarmersCalls, FarmersDamage, FarmersFamily, FarmersNew, FarmersCase, FarmersCentres, FarmersMeetings, FarmersTeams, FarmersReport,
   StudentsToday, StudentsCalls, StudentsPrivate, StudentsNew, StudentsCase, StudentsDates, StudentsColleges, StudentsVoters, StudentsReport,
   YouthToday, YouthCalls, YouthNew, YouthCase, YouthJobs, YouthAgents, YouthHelpers, YouthTeams, YouthReport,
+  WomenToday, WomenCalls, WomenPrivate, WomenNew, WomenCase, WomenMeetings, WomenLeaders, WomenTeams, WomenReport,
   ProfessionalsToday, ProfessionalsQuestions, ProfessionalsNew, ProfessionalsCase, ProfessionalsDays, ProfessionalsExperts, ProfessionalsVoters, ProfessionalsTeams, ProfessionalsReport,
   AdminNotFound,
 };

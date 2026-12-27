@@ -284,6 +284,36 @@ export const undoProTeam = a("undoProTeam");
 export const deleteProTeam = a("deleteProTeam");
 export const setProElection = a("setProElection");
 
+// Women's Wing
+export const giveWomenCase = a("giveWomenCase");
+export const addWomenLine = a("addWomenLine");
+export const answerWomenCase = a("answerWomenCase");
+export const closeWomenCase = a("closeWomenCase");
+export const reopenWomenCase = a("reopenWomenCase");
+export const eraseWoman = a("eraseWoman");
+export const addWomenFile = a("addWomenFile");
+export const removeWomenFile = a("removeWomenFile");
+export const addWomenCase = a("addWomenCase");
+export const editWomenCase = a("editWomenCase");
+export const joinWomenCase = a("joinWomenCase");
+export const leaveWomenCase = a("leaveWomenCase");
+export const passToWomen = a("passToWomen");
+export const setWomenSafe = a("setWomenSafe");
+export const setWomenCall = a("setWomenCall");
+export const markCareStep = a("markCareStep");
+export const unmarkCareStep = a("unmarkCareStep");
+export const saveWomenMeeting = a("saveWomenMeeting");
+export const endWomenMeeting = a("endWomenMeeting");
+export const deleteWomenMeeting = a("deleteWomenMeeting");
+export const saveWomanLeader = a("saveWomanLeader");
+export const setLeaderCourse = a("setLeaderCourse");
+export const deleteWomanLeader = a("deleteWomanLeader");
+export const saveWomenTeam = a("saveWomenTeam");
+export const didWomenTeam = a("didWomenTeam");
+export const undoWomenTeam = a("undoWomenTeam");
+export const deleteWomenTeam = a("deleteWomenTeam");
+export const setWomenElection = a("setWomenElection");
+
 // Between the wings
 export const passToWing = a("passToWing");
 export const askExpert = a("askExpert");

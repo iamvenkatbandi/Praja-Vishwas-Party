@@ -19,7 +19,7 @@ export function wingCases<C extends WingCase>(wing: {
   key: string; // in the audit log: "farmers.give"
   name: string; // "Farmers' Wing"
   prefix: string; // FW, for FW-00001
-  counter: "farmers" | "students" | "youth" | "professionals";
+  counter: "farmers" | "students" | "youth" | "professionals" | "women";
   store: {
     get(id: string): Promise<C | null>;
     put(c: C): Promise<void>;
@@ -33,6 +33,9 @@ export function wingCases<C extends WingCase>(wing: {
   isClosed: (c: C) => boolean;
   /** The title that stays after a person's details are removed, and the fields of this wing that go too. */
   forget: (c: C) => Partial<C> & { title: string };
+  /** Why a record cannot be closed yet, or cannot take a file. */
+  mayClose?: (c: C) => string | void;
+  noFile?: (c: C) => string | void;
   /** What else this wing notes when a record is closed or opened again. */
   onClose?: (c: C) => void;
   onReopen?: (c: C) => void;
@@ -126,6 +129,8 @@ export function wingCases<C extends WingCase>(wing: {
     let done: C | undefined;
     const r = await change(fd, "full", "close", (c, u) => {
       if (!c.answer) return "Write the answer first.";
+      const wait = wing.mayClose?.(c);
+      if (wait) return wait;
       c.status = "closed";
       c.closedAt = now();
       c.nextDate = c.nextWhat = undefined;
@@ -187,6 +192,8 @@ export function wingCases<C extends WingCase>(wing: {
     if (file.size > MAX_PROOF) return { error: "The file is bigger than 4 MB." };
     const c = u && (await store.get(id));
     if (!u || !c || rules.access(u, c) !== "full") return { error: NO };
+    const no = wing.noFile?.(c);
+    if (no) return { error: no };
     const data = Buffer.from(await file.arrayBuffer());
     const type = proofType(data);
     if (!type) return { error: "Only JPG, PNG or PDF files." };
