@@ -7,6 +7,7 @@ import { itZoneSeat } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
 import { professionalsZoneJobs, professionalsZoneSeat } from "./professionals-map";
 import { courseSeat, courses, studentsZoneSeat, universitySeat } from "./students-map";
+import { tradersZoneJobs, tradersZoneSeat } from "./traders-map";
 import { womenZoneJobs, womenZoneSeat } from "./women-map";
 import { workersZoneJobs, workersZoneSeat } from "./workers-map";
 import { youthZoneJobs, youthZoneSeat } from "./youth-map";
@@ -148,6 +149,23 @@ export const committeeTe: Record<string, string> = {
   "workers-health": "కార్మికుల ఆరోగ్యం మరియు కుటుంబ బృందం",
   "workers-laws": "చట్టాలు మరియు డిమాండ్ల బృందం",
   "workers-zones": "కార్మిక విభాగం జోన్ల అధిపతులు, శిక్షకులు, కార్మిక న్యాయవాదులు, భద్రత మార్గదర్శులు మరియు మహిళా నాయకురాళ్లు",
+  "traders-advisers": "వ్యాపారుల విభాగం సలహాదారుల మండలి",
+  "traders-shops": "దుకాణాల బృందం",
+  "traders-vendors": "వీధి వ్యాపారుల బృందం",
+  "traders-food": "హోటళ్లు మరియు ఆహార వ్యాపారాల బృందం",
+  "traders-medical": "మందుల మరియు వ్యవసాయ దుకాణాల బృందం",
+  "traders-markets": "మార్కెట్లు మరియు హోల్‌సేల్ వ్యాపారుల బృందం",
+  "traders-factories": "చిన్న పరిశ్రమల బృందం",
+  "traders-services": "మరమ్మతులు మరియు సేవల బృందం",
+  "traders-transport": "రవాణా మరియు నిర్మాణ సామగ్రి వ్యాపారుల బృందం",
+  "traders-licences": "లైసెన్సులు మరియు పన్నుల బృందం",
+  "traders-loans": "వ్యాపార రుణాలు మరియు పథకాల బృందం",
+  "traders-payments": "చెల్లింపులు మరియు ఆన్‌లైన్ మోసాల బృందం",
+  "traders-safety": "దుకాణాల భద్రత మరియు నష్టాల బృందం",
+  "traders-online": "ఆన్‌లైన్ అమ్మకాలు మరియు న్యాయమైన వ్యాపార బృందం",
+  "traders-buying": "ఉమ్మడి కొనుగోళ్ల బృందం",
+  "traders-demands": "బడ్జెట్ మరియు డిమాండ్ల బృందం",
+  "traders-zones": "వ్యాపారుల విభాగం జోన్ల అధిపతులు, శిక్షకులు, పన్నుల మార్గదర్శులు, రుణాల మార్గదర్శులు మరియు మహిళా నాయకురాళ్లు",
   "wing-nri": "ప్రవాస తెలుగువారి విభాగం",
   "nri-membership": "ఎన్నారై సభ్యత్వ బృందం",
   "nri-help": "ఎన్నారై సహాయ బృందం",
@@ -606,6 +624,65 @@ const seatWords: Record<string, string> = {
   "Pay helper": "వేతనాల సహాయకులు",
   "Accident helper": "ప్రమాద సహాయకులు",
   "Ward Workers' Leader": "వార్డు కార్మిక నాయకులు",
+  "Women in business in-charge": "మహిళా వ్యాపారుల ఇన్‌చార్జి",
+  "Young traders in-charge": "యువ వ్యాపారుల ఇన్‌చార్జి",
+  "Market groups in-charge": "మార్కెట్ బృందాల ఇన్‌చార్జి",
+  "Associations link": "వ్యాపార సంఘాల సమన్వయకర్త",
+  "Kirana shops in-charge": "కిరాణా దుకాణాల ఇన్‌చార్జి",
+  "Other shops in-charge": "ఇతర దుకాణాల ఇన్‌చార్జి",
+  "Vending places in-charge": "వీధి వ్యాపార స్థలాల ఇన్‌చార్జి",
+  "Vendor loans in-charge": "వీధి వ్యాపారుల రుణాల ఇన్‌చార్జి",
+  "Tiffin centres in-charge": "టిఫిన్ సెంటర్ల ఇన్‌చార్జి",
+  "Food licence guide": "ఆహార లైసెన్సుల మార్గదర్శి",
+  "Medical shops in-charge": "మందుల దుకాణాల ఇన్‌చార్జి",
+  "Farm shops in-charge": "వ్యవసాయ దుకాణాల ఇన్‌చార్జి",
+  "Wholesale in-charge": "హోల్‌సేల్ వ్యాపారాల ఇన్‌చార్జి",
+  "Industrial areas in-charge": "పారిశ్రామిక ప్రాంతాల ఇన్‌చార్జి",
+  "Village units in-charge": "గ్రామ పరిశ్రమల ఇన్‌చార్జి",
+  "Repair shops in-charge": "మరమ్మతు దుకాణాల ఇన్‌చార్జి",
+  "Service shops in-charge": "సేవా దుకాణాల ఇన్‌చార్జి",
+  "Vehicle owners in-charge": "వాహన యజమానుల ఇన్‌చార్జి",
+  "Building shops in-charge": "నిర్మాణ సామగ్రి దుకాణాల ఇన్‌చార్జి",
+  "Licences guide": "లైసెన్సుల మార్గదర్శి",
+  "GST guide": "జీఎస్టీ మార్గదర్శి",
+  "Bank link": "బ్యాంకు సమన్వయకర్త",
+  "Schemes guide": "పథకాల మార్గదర్శి",
+  "Late payments guide": "ఆలస్య చెల్లింపుల మార్గదర్శి",
+  "Online fraud guide": "ఆన్‌లైన్ మోసాల మార్గదర్శి",
+  "Shop safety in-charge": "దుకాణాల భద్రత ఇన్‌చార్జి",
+  "Insurance guide": "బీమా మార్గదర్శి",
+  "Online selling guide": "ఆన్‌లైన్ అమ్మకాల మార్గదర్శి",
+  "Fair rules in-charge": "న్యాయమైన నిబంధనల ఇన్‌చార్జి",
+  "Joint orders guide": "ఉమ్మడి ఆర్డర్ల మార్గదర్శి",
+  "Local products in-charge": "స్థానిక ఉత్పత్తుల ఇన్‌చార్జి",
+  "Budget demands in-charge": "బడ్జెట్ డిమాండ్ల ఇన్‌చార్జి",
+  "Government meetings link": "ప్రభుత్వ సమావేశాల సమన్వయకర్త",
+  "State Traders' Head": "రాష్ట్ర వ్యాపారుల విభాగం అధిపతి",
+  "Shops and services in-charge": "దుకాణాలు, సేవల ఇన్‌చార్జి",
+  "Street vendors in-charge": "వీధి వ్యాపారుల ఇన్‌చార్జి",
+  "Hotels and food in-charge": "హోటళ్లు, ఆహార వ్యాపారాల ఇన్‌చార్జి",
+  "Markets and wholesale in-charge": "మార్కెట్లు, హోల్‌సేల్ ఇన్‌చార్జి",
+  "Small factories in-charge": "చిన్న పరిశ్రమల ఇన్‌చార్జి",
+  "Licences and tax in-charge": "లైసెన్సులు, పన్నుల ఇన్‌చార్జి",
+  "Loans and schemes in-charge": "రుణాలు, పథకాల ఇన్‌చార్జి",
+  "Payments and fraud in-charge": "చెల్లింపులు, మోసాల ఇన్‌చార్జి",
+  "Safety and loss in-charge": "భద్రత, నష్టాల ఇన్‌చార్జి",
+  "Budget and demands in-charge": "బడ్జెట్, డిమాండ్ల ఇన్‌చార్జి",
+  "District Traders' Head": "జిల్లా వ్యాపారుల విభాగం అధిపతి",
+  "Traders' Coordinator": "వ్యాపారుల విభాగం సమన్వయకర్త",
+  "Licences and loans in-charge": "లైసెన్సులు, రుణాల ఇన్‌చార్జి",
+  "Mandal Traders' Leader": "మండల వ్యాపారుల నాయకులు",
+  "Mandal Business Help Contact": "మండల వ్యాపార సహాయ ప్రతినిధి",
+  "Village Traders' Leader": "గ్రామ వ్యాపారుల నాయకులు",
+  "Papers and loans helper": "పత్రాలు, రుణాల సహాయకులు",
+  "Phone payments helper": "ఫోన్ చెల్లింపుల సహాయకులు",
+  "Woman owner": "మహిళా వ్యాపార ప్రతినిధి",
+  "Weekly market helper": "వారపు సంత సహాయకులు",
+  "Market Group Leader": "మార్కెట్ బృంద నాయకులు",
+  "Papers helper": "పత్రాల సహాయకులు",
+  "Loans helper": "రుణాల సహాయకులు",
+  "Shop safety helper": "దుకాణాల భద్రత సహాయకులు",
+  "Ward Traders' Leader": "వార్డు వ్యాపారుల నాయకులు",
 };
 
 /** A seat title in Telugu, or the English title when it is not known. */
@@ -631,6 +708,8 @@ export function seatTe(title: string): string {
     if (woman) return `${woman.te}, ${z.te}`;
     const worker = workersZoneJobs.find((j) => workersZoneSeat(z.name, j.title) === title.trim());
     if (worker) return `${worker.te}, ${z.te}`;
+    const trader = tradersZoneJobs.find((j) => tradersZoneSeat(z.name, j.title) === title.trim());
+    if (trader) return `${trader.te}, ${z.te}`;
   }
   const city = title.trim().match(/^City Coordinator, (.+)$/);
   if (city) return `నగర సమన్వయకర్త, ${city[1]}`;
@@ -656,7 +735,7 @@ const kindWords: Record<string, [string, string]> = {
 
 /** The heading lines of a wing, department or committee's own letterhead: its name, then what it is. */
 export function unitHead(c: Committee, unit?: OrgUnit): LetterHead {
-  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-youth" ? ["Youth Wing", committeeTe["wing-youth"]] : c.under === "wing-professionals" ? ["Professionals' Wing", committeeTe["wing-professionals"]] : c.under === "wing-women" ? ["Women's Wing", committeeTe["wing-women"]] : c.under === "wing-workers" ? ["Workers' Wing", committeeTe["wing-workers"]] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
+  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-youth" ? ["Youth Wing", committeeTe["wing-youth"]] : c.under === "wing-professionals" ? ["Professionals' Wing", committeeTe["wing-professionals"]] : c.under === "wing-women" ? ["Women's Wing", committeeTe["wing-women"]] : c.under === "wing-workers" ? ["Workers' Wing", committeeTe["wing-workers"]] : c.under === "wing-traders" ? ["Traders and Small Business Wing", committeeTe["wing-traders"]] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
   return { kind: "unit", committeeId: c.id, en: [c.name, en], te: [committeeNameTe(c, unit), te] };
 }
 

@@ -8,14 +8,14 @@ import { Stem } from "./OrgChart";
 import SocialTeams, { type WingData } from "./SocialTeams";
 import { Card, cx } from "./ui";
 
-/* The organisation map of a wing with zones: the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing, the Youth Wing, the Professionals' Wing, the Women's Wing and the Workers' Wing. */
+/* The organisation map of a wing with zones: the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing, the Youth Wing, the Professionals' Wing, the Women's Wing, the Workers' Wing and the Traders Wing. */
 
 export const num = (n: number) => n.toLocaleString("en-IN");
 const people = (n: number) => `${num(n)} ${n === 1 ? "person" : "people"}`;
 const levelPeople = (l: LegalLevel | ItLevel) => placeCount(l) * teamSize(l);
 
-/** Village, college, ward, circle and work group people are helpers and team members outside the count of the full plan. */
-const uncounted = (l: LegalLevel | ItLevel) => l.key === "village" || l.key === "college" || l.key === "ward" || l.key === "circle" || l.key === "group";
+/** Village, college, ward, circle, work group and market group people are helpers and team members outside the count of the full plan. */
+const uncounted = (l: LegalLevel | ItLevel) => l.key === "village" || l.key === "college" || l.key === "ward" || l.key === "circle" || l.key === "group" || l.key === "market";
 
 const planned = (match: (key: string, under?: string) => boolean) =>
   partyCommittees.filter((c) => match(c.key, c.under)).reduce((n, c) => n + expandSeats(c.seats).length, 0);

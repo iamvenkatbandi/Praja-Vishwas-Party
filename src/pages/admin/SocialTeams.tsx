@@ -9,13 +9,13 @@ import { placeCount, teamSize, type SocialLevel } from "@/lib/social-map";
 import AppointForm from "./AppointForm";
 import { btn, cx, input, primary, secondary } from "./ui";
 
-/** What the pages of the Social Media Wing, the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing, the Youth Wing, the Professionals' Wing, the Women's Wing and the Workers' Wing get. */
-export type WingData = ViewData<"admin.socialwing"> | ViewData<"admin.legalwing"> | ViewData<"admin.itwing"> | ViewData<"admin.farmerswing"> | ViewData<"admin.studentswing"> | ViewData<"admin.youthwing"> | ViewData<"admin.professionalswing"> | ViewData<"admin.womenswing"> | ViewData<"admin.workerswing">;
+/** What the pages of the Social Media Wing, the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing, the Youth Wing, the Professionals' Wing, the Women's Wing, the Workers' Wing and the Traders Wing get. */
+export type WingData = ViewData<"admin.socialwing"> | ViewData<"admin.legalwing"> | ViewData<"admin.itwing"> | ViewData<"admin.farmerswing"> | ViewData<"admin.studentswing"> | ViewData<"admin.youthwing"> | ViewData<"admin.professionalswing"> | ViewData<"admin.womenswing"> | ViewData<"admin.workerswing"> | ViewData<"admin.traderswing">;
 type Team = WingData["teams"][number];
 type Seat = Team["seats"][number];
 
 /** Where teams are listed: a level of the map, the wing itself, or the zones of a wing. */
-type Place = Pick<SocialLevel, "name" | "places" | "jobs"> & { key: SocialLevel["key"] | "wing" | "zone" | "college" | "ward" | "circle" | "group" };
+type Place = Pick<SocialLevel, "name" | "places" | "jobs"> & { key: SocialLevel["key"] | "wing" | "zone" | "college" | "ward" | "circle" | "group" | "market" };
 
 /** Teams shown before "Show more". */
 const PAGE = 20;
@@ -103,7 +103,7 @@ function PlaceFields({ level: l, data }: { level: Place; data: WingData }) {
     mandal: names([...inDistrict.filter((p) => p.type === "mandal" && p.parentId === seat?.id).map((p) => p.name), ...mandals.map((m) => m.en)]),
     village: names([...inDistrict.filter((p) => mandalUnit && p.type === "village" && p.parentId === mandalUnit.id).map((p) => p.name), ...(onMap?.villages ?? []).map((v) => v.en), ...(onMap?.places ?? []).map((v) => v.en)]),
   };
-  const typed = (["constituency", "mandal", "village"] as const).slice(0, { constituency: 1, college: 1, ward: 1, circle: 1, group: 1, mandal: 2, village: 3, main: 0, wing: 0, zone: 0, state: 0, district: 0 }[l.key]);
+  const typed = (["constituency", "mandal", "village"] as const).slice(0, { constituency: 1, college: 1, ward: 1, circle: 1, group: 1, market: 1, mandal: 2, village: 3, main: 0, wing: 0, zone: 0, state: 0, district: 0 }[l.key]);
   const set = { constituency: setConstituency, mandal: setMandal, village: undefined };
 
   return (
@@ -131,6 +131,7 @@ function PlaceFields({ level: l, data }: { level: Place; data: WingData }) {
       {l.key === "college" && <Field label="College"><input name="college" required maxLength={120} autoComplete="off" placeholder="Type the college's name" className={cx(input, "w-full")} /></Field>}
       {l.key === "ward" && <Field label="Town and ward"><input name="ward" required maxLength={120} autoComplete="off" placeholder="Like Nandigama, Ward 5" className={cx(input, "w-full")} /></Field>}
       {l.key === "group" && <Field label="Town and work group"><input name="group" required maxLength={120} autoComplete="off" placeholder="Like Nandigama, Gandhi Chowk labour adda" className={cx(input, "w-full")} /></Field>}
+      {l.key === "market" && <Field label="Town and market"><input name="market" required maxLength={120} autoComplete="off" placeholder="Like Nandigama, Main Bazaar" className={cx(input, "w-full")} /></Field>}
       {l.key === "circle" && <Field label="Town and circle"><input name="circle" required maxLength={120} autoComplete="off" placeholder="Like Nandigama Doctors' Circle" className={cx(input, "w-full")} /></Field>}
     </>
   );
@@ -233,7 +234,7 @@ export default function SocialTeams({ level: l, data }: { level: Place; data: Wi
       {match.length > shown && <button type="button" onClick={() => setShown(shown + PAGE * 5)} className={cx(btn, secondary, "mt-2")}>Show more</button>}
       {incharges.length > 0 && (
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-xs font-semibold text-muted">{incharges.length} {{ "wing-legal": "legal", "wing-it": "IT", "wing-farmers": "Farmers' Wing", "wing-students": "Students Wing", "wing-youth": "Youth Wing", "wing-professionals": "Professionals' Wing", "wing-women": "Women's Wing", "wing-workers": "Workers' Wing", "wing-social": "social media" }[data.wing]} {incharges.length === 1 ? "person" : "people"} on the {l.name.toLowerCase()} committees</summary>
+          <summary className="cursor-pointer text-xs font-semibold text-muted">{incharges.length} {{ "wing-legal": "legal", "wing-it": "IT", "wing-farmers": "Farmers' Wing", "wing-students": "Students Wing", "wing-youth": "Youth Wing", "wing-professionals": "Professionals' Wing", "wing-women": "Women's Wing", "wing-workers": "Workers' Wing", "wing-traders": "Traders Wing", "wing-social": "social media" }[data.wing]} {incharges.length === 1 ? "person" : "people"} on the {l.name.toLowerCase()} committees</summary>
           <ul className="mt-2 space-y-1 text-xs">
             {incharges.map((x) => (
               <li key={x.committeeId}><Link href={`/admin/organisation/committees/${x.committeeId}`} className="text-teal-700 hover:text-teal-900">{x.place}</Link>: <span className="font-semibold text-ink">{x.name}</span></li>

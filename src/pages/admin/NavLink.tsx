@@ -7,7 +7,7 @@ import { cx } from "./ui";
 export default function NavLink({ href, children, badge, icon: Icon, slim, also }: { href: string; children: ReactNode; badge?: number; icon: LucideIcon; slim?: boolean; /** One more page that belongs to this link. */ also?: string }) {
   const path = usePathname();
   // The IT Team and the wings with their own page open from the Party Chart, so that stays marked in the sidebar.
-  const at = [also, "/admin/it-team", "/admin/it-wing", "/admin/professionals-wing", "/admin/womens-wing", "/admin/workers-wing"].includes(path) ? "/admin/organisation" : path;
+  const at = [also, "/admin/it-team", "/admin/it-wing", "/admin/professionals-wing", "/admin/womens-wing", "/admin/workers-wing", "/admin/traders-wing"].includes(path) ? "/admin/organisation" : path;
   const active = href === "/admin" ? at === "/admin" : at === href || at.startsWith(`${href}/`);
   return (
     <Link

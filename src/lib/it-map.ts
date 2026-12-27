@@ -4,7 +4,7 @@ import type { UnitType } from "./types";
 
 /** The IT Wing's organisation map (Founder, 26 Dec 2026): tools, member data, cyber safety, phone help and training. Posts and videos belong to the Social Media Wing. */
 
-export type ItLevel = Omit<LegalLevel, "key"> & { key: LegalLevel["key"] | "village" | "college" | "ward" | "circle" | "group"; /** What the people at the village, college, ward, circle or work group level are called. */ holders?: string };
+export type ItLevel = Omit<LegalLevel, "key"> & { key: LegalLevel["key"] | "village" | "college" | "ward" | "circle" | "group" | "market"; /** What the people at the village, college, ward, circle, work group or market group level are called. */ holders?: string };
 
 /** Mandals and villages are counted from the party's maps, as in social-map.ts. */
 export const itLevels: ItLevel[] = [
