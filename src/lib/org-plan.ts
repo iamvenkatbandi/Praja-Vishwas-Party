@@ -134,7 +134,7 @@ export const partyCommittees: CommitteeTemplate[] = [
     seats: ["Chair", "Member x4"],
   },
   {
-    key: "appeals-tribunal", kind: "independent", name: "Appeals Tribunal", status: "suggested",
+    key: "appeals-tribunal", kind: "independent", name: "Appeals Tribunal", status: "active",
     purpose: "Hears appeals against the Ethics Committee and both election bodies.",
     seats: ["Presiding member", "Member x2"],
   },
@@ -144,7 +144,7 @@ export const partyCommittees: CommitteeTemplate[] = [
     seats: ["Chair", "Member x2"],
   },
   {
-    key: "integrity-officer", kind: "independent", name: "Integrity Officer", status: "suggested",
+    key: "integrity-officer", kind: "independent", name: "Integrity Officer", status: "active",
     purpose: "A confidential channel to report corruption or misuse of party funds, with identity protected.",
     seats: ["Integrity Officer"],
   },

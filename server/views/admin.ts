@@ -93,6 +93,7 @@ const WOMENS_MAP = "womens-map-2026-12-27";
 const WORKERS_MAP = "workers-map-2026-12-27";
 const TRADERS_MAP = "traders-map-2026-12-27";
 const ETHICS_MAP = "ethics-map-2026-12-31";
+const ETHICS_BODIES = "ethics-bodies-2026-12-31";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -113,7 +114,7 @@ function committeeCard(c: Committee) {
 
 /** The committees and areas, after adding anything the plan has and the live chart does not have yet. */
 async function readyChart(u: AdminUser) {
-  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN, LEGAL_MAP, LEGAL_ZONE_NAMES, IT_MAP, FARMERS_MAP, STUDENTS_MAP, YOUTH_MAP, PROFESSIONALS_MAP, WOMENS_MAP, WORKERS_MAP, TRADERS_MAP, ETHICS_MAP].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
+  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN, LEGAL_MAP, LEGAL_ZONE_NAMES, IT_MAP, FARMERS_MAP, STUDENTS_MAP, YOUTH_MAP, PROFESSIONALS_MAP, WOMENS_MAP, WORKERS_MAP, TRADERS_MAP, ETHICS_MAP, ETHICS_BODIES].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
   if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
     all = await tx((db) => {
       if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -335,6 +336,15 @@ async function readyChart(u: AdminUser) {
         useMapPosts(ETHICS, ethicsSeatTitles, [], "");
         db.settings.chartFixes = [...(db.settings.chartFixes || []), ETHICS_MAP];
         audit(db, { actor: u.email, action: "committee.seed", target: "Ethics and Discipline Committee", detail: "Posts from the organisation map" });
+      }
+      // Founder's yes, 31 Dec 2026: the Appeals Tribunal and the Integrity Officer are agreed now instead of only suggested.
+      if (!(db.settings.chartFixes || []).includes(ETHICS_BODIES)) {
+        for (const c of db.committees) {
+          if (c.unitId || (c.key !== "appeals-tribunal" && c.key !== "integrity-officer") || c.status !== "suggested") continue;
+          Object.assign(c, { status: "active", phase: undefined });
+          audit(db, { actor: u.email, action: "committee.update", target: c.name, detail: "Agreed by the Founder" });
+        }
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), ETHICS_BODIES];
       }
       db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
       return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
