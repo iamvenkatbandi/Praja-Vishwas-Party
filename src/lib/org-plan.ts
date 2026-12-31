@@ -3,6 +3,7 @@ import { farmersZoneSeats } from "./farmers-map";
 import { itZoneSeats } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
 import { professionalsZoneSeats } from "./professionals-map";
+import { researchZoneSeats } from "./research-map";
 import { studentsZoneSeats } from "./students-map";
 import { tradersZoneSeats } from "./traders-map";
 import { womenZoneSeats } from "./women-map";
@@ -67,6 +68,8 @@ const PROFESSIONALS_PURPOSE = "Doctors, teachers, engineers, IT staff, lawyers, 
 const WOMENS_PURPOSE = "Safety, rights, self-help groups, work, health and pensions for women, women ready to lead, and a women's team in every village and ward.";
 
 const WORKERS_PURPOSE = "Stands with building, transport, gig, market, factory, shop, home and cleaning workers: pay, government cards, safety at work and help after an accident. It is not a trade union.";
+
+const RESEARCH_PURPOSE = "Finds the facts first, so the party speaks with proof: issue papers, surveys, government records and the cost of each promise.";
 
 const TRADERS_PURPOSE = "Stands with every shop, street vendor, small hotel, service and small factory: licences, tax, loans, safety and fair rules. It never collects money from shops.";
 
@@ -154,7 +157,7 @@ export const partyCommittees: CommitteeTemplate[] = [
   { key: "organisation", kind: "department", name: "Organisation and Membership", status: "active", lead: "Organisation Coordinators", purpose: "Builds committees at every level, enrols and verifies members.", seats: ["Head, Andhra Pradesh", "Head, Telangana", "Member x2"] },
   { key: "election-management", kind: "department", name: "Election Management", status: "active", lead: "General Secretary", purpose: "Voter lists, booth mapping, polling agents, war room in election season.", seats: deptSeats },
   { key: "it-team", kind: "department", name: "Social Media and Technology (IT) Team", status: "active", lead: "Social Media and Technology Lead", purpose: "Website, membership system, member data and the party's pages.", seats: deptSeats },
-  { key: "research", kind: "department", name: "Research Team", status: "active", lead: "Farmers and Policy Lead", purpose: "Issue research, data on the top three issues, manifesto drafts.", seats: deptSeats },
+  { key: "research", kind: "department", name: "Research Team", status: "active", lead: "Farmers and Policy Lead", purpose: RESEARCH_PURPOSE, seats: ["Head", "Deputy head", "Quality Checker", "Library in-charge", "Requests in-charge", "Telugu papers writer", "Field Network in-charge", "Women's Voice in-charge", "Survey privacy in-charge"] },
   {
     key: "leaders-outreach", kind: "department", name: "Leaders Outreach Team", status: "active", lead: "Organisation Coordinators", added: "2026-12-24",
     purpose: "Finds and personally invites respected, capable people from every field to join. They join as members first; the leadership places them by their skills. No post is promised.",
@@ -215,6 +218,7 @@ export const teamOf = {
   "wing-workers": { kind: "wing", group: "Community", under: "wing-workers", lead: "Workers' Wing President" },
   "wing-traders": { kind: "wing", group: "Community", under: "wing-traders", lead: "Traders and Small Business Wing President" },
   ethics: { kind: "independent", group: undefined, under: "ethics", lead: "Ethics Committee Chair" },
+  research: { kind: "department", group: undefined, under: "research", lead: "Research Team Head" },
   [IT_TEAM]: { kind: "department", group: undefined, under: IT_TEAM, lead: "Social Media and Technology Lead" },
   [SOCIAL_WING]: { kind: "wing", group: "Functional", under: SOCIAL_WING, lead: "Social Media Wing President" },
 } as const;
@@ -241,6 +245,9 @@ export const TRADERS_ZONES = "traders-zones";
 /** An independent body, not a wing: only the Founder adds or changes its people, at every level. */
 export const ETHICS = "ethics";
 export const ETHICS_ZONES = "ethics-zones";
+/** A department with its own map from the main team to the mandal. */
+export const RESEARCH = "research";
+export const RESEARCH_ZONES = "research-zones";
 /** The page with the teams of the IT Team or of a wing that has its own map; undefined for every other committee. */
 export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
   c.under === NRI_WING || (!c.unitId && c.key === NRI_WING) ? { href: "/admin/nri-wing", name: "NRI Wing" }
@@ -255,6 +262,7 @@ export const socialPage = (c: { key?: string; under?: string; unitId?: string })
   : c.under === WORKERS_WING || c.key === WORKERS_WING ? { href: "/admin/workers-wing/map", name: "Workers' Wing" }
   : c.under === TRADERS_WING || c.key === TRADERS_WING ? { href: "/admin/traders-wing/map", name: "Traders and Small Business Wing" }
   : c.under === ETHICS || c.key === ETHICS ? { href: "/admin/ethics-committee", name: "Ethics and Discipline Committee" }
+  : c.under === RESEARCH || c.key === RESEARCH ? { href: "/admin/research-team", name: "Research Team" }
   : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing/map", name: "Social Media Wing" }
   : undefined;
 const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
@@ -503,6 +511,38 @@ export const ethicsTeams: CommitteeTemplate[] = [
   ethicsTeam(ETHICS_ZONES, "Zone Fact-Finders and Rules Trainers", "Each zone has two Fact-Finders, one woman and one man, who are sent only to cases in other zones. The Rules Trainer trains the leaders of the zone and checks that the complaint posters are up.", ethicsZoneSeats),
 ];
 partyCommittees.push(...ethicsTeams);
+
+/*
+ * The Research Team's teams (Founder's map, 31 Dec 2026), shown on the team's own page, not in the Party Chart.
+ * Each subject has one researcher for each state. The posts from state to mandal are in src/lib/research-map.ts.
+ */
+const researchTeam = (key: string, name: string, purpose: string, seats: string[]): CommitteeTemplate => ({
+  key, ...teamOf.research, name, purpose, seats, status: "active", added: "2026-12-31",
+});
+const subjectSeats = ["Head", "Researcher, Andhra Pradesh", "Researcher, Telangana"];
+export const researchTeams: CommitteeTemplate[] = [
+  researchTeam("research-advisers", "Research Advisers", "Senior people who guide the team and read its big papers.", ["Adviser (economist)", "Adviser (farm scientist)", "Adviser (doctor)", "Adviser (teacher)", "Adviser (retired officer)"]),
+  researchTeam("research-farming", "Farming and Water", "Crop prices, crop loss, canals and tanks.", subjectSeats),
+  researchTeam("research-jobs", "Jobs and Industry", "Vacant posts, factories and skills.", subjectSeats),
+  researchTeam("research-education", "Education", "Schools, colleges, fees and results.", subjectSeats),
+  researchTeam("research-health", "Health", "Hospitals, doctors and medicine costs.", subjectSeats),
+  researchTeam("research-women", "Women and Welfare", "Pensions, rations and safety of women.", subjectSeats),
+  researchTeam("research-roads", "Roads, Power and Towns", "Roads, bills, drains and drinking water.", subjectSeats),
+  researchTeam("research-budget", "Budget and Debt", "Where the money comes from and goes.", subjectSeats),
+  researchTeam("research-law", "Law and Clean Rule", "Police, courts, land and corruption.", subjectSeats),
+  researchTeam("research-tribal", "Tribal and Backward Areas", "Places and people that others forget.", subjectSeats),
+  researchTeam("research-weather", "Weather and Disasters", "Floods, cyclones, drought and heat.", subjectSeats),
+  researchTeam("research-data", "Data Team", "Government numbers, made into simple tables and maps.", ["Head", "Tables and maps in-charge", "District numbers in-charge"]),
+  researchTeam("research-survey", "Survey Team", "Asks people in a fair way, and keeps names out.", ["Head", "Survey questions in-charge", "Survey sample in-charge"]),
+  researchTeam("research-records", "Records and RTI Team", "Gets papers the government has not shown.", ["Head", "RTI in-charge, Andhra Pradesh", "RTI in-charge, Telangana"]),
+  researchTeam("research-manifesto", "Manifesto Team", "Turns facts into promises we can pay for.", ["Head", "Cost of promises in-charge", "People's ideas in-charge"]),
+  researchTeam("research-elections", "Elections Study Team", "Old results, and what other parties promised. Public papers only.", ["Head", "Past results in-charge", "Other parties' promises in-charge"]),
+  researchTeam("research-quick", "Quick Facts Desk", "Facts for press meets, speeches and TV debates.", ["Head", "Morning note in-charge", "Speech and debate in-charge"]),
+  researchTeam("research-bills", "Assembly and Bills Team", "Reads each new bill and tells us who gains or loses.", ["Head", "Bills in-charge, Andhra Pradesh", "Bills in-charge, Telangana"]),
+  researchTeam("research-young", "Young Researchers Team", "Students aged 18 and above learn research for 3 months.", ["Head", "Colleges in-charge", "Guides in-charge"]),
+  researchTeam(RESEARCH_ZONES, "Zone Research Heads, Survey Trainers and Survey Checkers", "Each head guides the districts of one zone and studies its own problems. The trainer teaches people how to ask fairly. The checker goes back to 1 in every 10 homes.", researchZoneSeats),
+];
+partyCommittees.push(...researchTeams);
 
 /*
  * The NRI Wing's teams and regions (Founder's plan, 25 Dec 2026). Shown on the NRI Wing page, not in the Party Chart.

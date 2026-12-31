@@ -9,8 +9,8 @@ import { placeCount, teamSize, type SocialLevel } from "@/lib/social-map";
 import AppointForm from "./AppointForm";
 import { btn, cx, input, primary, secondary } from "./ui";
 
-/** What the pages of the Social Media Wing, the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing, the Youth Wing, the Professionals' Wing, the Women's Wing, the Workers' Wing, the Traders Wing and the Ethics Committee get. */
-export type WingData = ViewData<"admin.socialwing"> | ViewData<"admin.legalwing"> | ViewData<"admin.itwing"> | ViewData<"admin.farmerswing"> | ViewData<"admin.studentswing"> | ViewData<"admin.youthwing"> | ViewData<"admin.professionalswing"> | ViewData<"admin.womenswing"> | ViewData<"admin.workerswing"> | ViewData<"admin.traderswing"> | ViewData<"admin.ethics">;
+/** What the pages of the Social Media Wing, the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing, the Youth Wing, the Professionals' Wing, the Women's Wing, the Workers' Wing, the Traders Wing, the Ethics Committee and the Research Team get. */
+export type WingData = ViewData<"admin.socialwing"> | ViewData<"admin.legalwing"> | ViewData<"admin.itwing"> | ViewData<"admin.farmerswing"> | ViewData<"admin.studentswing"> | ViewData<"admin.youthwing"> | ViewData<"admin.professionalswing"> | ViewData<"admin.womenswing"> | ViewData<"admin.workerswing"> | ViewData<"admin.traderswing"> | ViewData<"admin.ethics"> | ViewData<"admin.researchteam">;
 type Team = WingData["teams"][number];
 type Seat = Team["seats"][number];
 
@@ -234,7 +234,7 @@ export default function SocialTeams({ level: l, data }: { level: Place; data: Wi
       {match.length > shown && <button type="button" onClick={() => setShown(shown + PAGE * 5)} className={cx(btn, secondary, "mt-2")}>Show more</button>}
       {incharges.length > 0 && (
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-xs font-semibold text-muted">{incharges.length} {{ "wing-legal": "legal", "wing-it": "IT", "wing-farmers": "Farmers' Wing", "wing-students": "Students Wing", "wing-youth": "Youth Wing", "wing-professionals": "Professionals' Wing", "wing-women": "Women's Wing", "wing-workers": "Workers' Wing", "wing-traders": "Traders Wing", ethics: "Ethics Committee", "wing-social": "social media" }[data.wing]} {incharges.length === 1 ? "person" : "people"} on the {l.name.toLowerCase()} committees</summary>
+          <summary className="cursor-pointer text-xs font-semibold text-muted">{incharges.length} {{ "wing-legal": "legal", "wing-it": "IT", "wing-farmers": "Farmers' Wing", "wing-students": "Students Wing", "wing-youth": "Youth Wing", "wing-professionals": "Professionals' Wing", "wing-women": "Women's Wing", "wing-workers": "Workers' Wing", "wing-traders": "Traders Wing", ethics: "Ethics Committee", research: "research", "wing-social": "social media" }[data.wing]} {incharges.length === 1 ? "person" : "people"} on the {l.name.toLowerCase()} committees</summary>
           <ul className="mt-2 space-y-1 text-xs">
             {incharges.map((x) => (
               <li key={x.committeeId}><Link href={`/admin/organisation/committees/${x.committeeId}`} className="text-teal-700 hover:text-teal-900">{x.place}</Link>: <span className="font-semibold text-ink">{x.name}</span></li>

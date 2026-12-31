@@ -6,6 +6,7 @@ import { ethicsZoneJobs, ethicsZoneSeat } from "./ethics-map";
 import { cropSeat, farmersZoneSeat } from "./farmers-map";
 import { itZoneSeat } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
+import { researchZoneJobs, researchZoneSeat } from "./research-map";
 import { professionalsZoneJobs, professionalsZoneSeat } from "./professionals-map";
 import { courseSeat, courses, studentsZoneSeat, universitySeat } from "./students-map";
 import { tradersZoneJobs, tradersZoneSeat } from "./traders-map";
@@ -44,6 +45,26 @@ export const committeeTe: Record<string, string> = {
   "election-management": "ఎన్నికల నిర్వహణ విభాగం",
   "it-team": "సోషల్ మీడియా మరియు సాంకేతిక (ఐటీ) బృందం",
   research: "పరిశోధన బృందం",
+  "research-advisers": "పరిశోధన సలహాదారులు",
+  "research-farming": "వ్యవసాయం మరియు నీరు బృందం",
+  "research-jobs": "ఉద్యోగాలు మరియు పరిశ్రమల బృందం",
+  "research-education": "విద్య బృందం",
+  "research-health": "ఆరోగ్య బృందం",
+  "research-women": "మహిళలు మరియు సంక్షేమ బృందం",
+  "research-roads": "రోడ్లు, విద్యుత్ మరియు పట్టణాల బృందం",
+  "research-budget": "బడ్జెట్ మరియు అప్పుల బృందం",
+  "research-law": "చట్టం మరియు స్వచ్ఛ పాలన బృందం",
+  "research-tribal": "గిరిజన మరియు వెనుకబడిన ప్రాంతాల బృందం",
+  "research-weather": "వాతావరణం మరియు విపత్తుల బృందం",
+  "research-data": "డేటా బృందం",
+  "research-survey": "సర్వే బృందం",
+  "research-records": "రికార్డులు మరియు ఆర్టీఐ బృందం",
+  "research-manifesto": "మేనిఫెస్టో బృందం",
+  "research-elections": "ఎన్నికల అధ్యయన బృందం",
+  "research-quick": "త్వరిత వాస్తవాల డెస్క్",
+  "research-bills": "అసెంబ్లీ మరియు బిల్లుల బృందం",
+  "research-young": "యువ పరిశోధకుల బృందం",
+  "research-zones": "జోన్ల పరిశోధన అధిపతులు, సర్వే శిక్షకులు మరియు తనిఖీ అధికారులు",
   training: "శిక్షణ బృందం",
   "leaders-outreach": "నాయకుల ఆహ్వాన బృందం",
   programmes: "కార్యక్రమాలు మరియు సభల నిర్వహణ బృందం",
@@ -718,6 +739,59 @@ const seatWords: Record<string, string> = {
   "District Care Contact": "జిల్లా సంరక్షణ ప్రతినిధి",
   "Ethics Contact (woman)": "నైతికత కమిటీ ప్రతినిధి (మహిళ)",
   "Ethics Contact (man)": "నైతికత కమిటీ ప్రతినిధి (పురుషుడు)",
+  "Quality Checker": "నాణ్యత తనిఖీ అధికారి",
+  "Library in-charge": "సమాచార భాండాగారం ఇన్‌చార్జి",
+  "Requests in-charge": "అభ్యర్థనల ఇన్‌చార్జి",
+  "Telugu papers writer": "తెలుగు పత్రాల రచయిత",
+  "Field Network in-charge": "క్షేత్ర బృందాల ఇన్‌చార్జి",
+  "Women's Voice in-charge": "మహిళల గళం ఇన్‌చార్జి",
+  "Survey privacy in-charge": "సర్వే గోప్యత ఇన్‌చార్జి",
+  "Adviser (economist)": "సలహాదారు (ఆర్థికవేత్త)",
+  "Adviser (farm scientist)": "సలహాదారు (వ్యవసాయ శాస్త్రవేత్త)",
+  "Adviser (doctor)": "సలహాదారు (వైద్యులు)",
+  "Adviser (teacher)": "సలహాదారు (ఉపాధ్యాయులు)",
+  "Adviser (retired officer)": "సలహాదారు (విశ్రాంత అధికారి)",
+  "Researcher, Andhra Pradesh": "పరిశోధకులు, ఆంధ్రప్రదేశ్",
+  "Researcher, Telangana": "పరిశోధకులు, తెలంగాణ",
+  "Tables and maps in-charge": "పట్టికలు, మ్యాపుల ఇన్‌చార్జి",
+  "District numbers in-charge": "జిల్లా గణాంకాల ఇన్‌చార్జి",
+  "Survey questions in-charge": "సర్వే ప్రశ్నల ఇన్‌చార్జి",
+  "Survey sample in-charge": "సర్వే నమూనా ఇన్‌చార్జి",
+  "RTI in-charge, Andhra Pradesh": "ఆర్టీఐ ఇన్‌చార్జి, ఆంధ్రప్రదేశ్",
+  "RTI in-charge, Telangana": "ఆర్టీఐ ఇన్‌చార్జి, తెలంగాణ",
+  "Cost of promises in-charge": "హామీల ఖర్చు ఇన్‌చార్జి",
+  "People's ideas in-charge": "ప్రజల ఆలోచనల ఇన్‌చార్జి",
+  "Past results in-charge": "గత ఫలితాల ఇన్‌చార్జి",
+  "Other parties' promises in-charge": "ఇతర పార్టీల హామీల ఇన్‌చార్జి",
+  "Morning note in-charge": "ఉదయం నోట్ ఇన్‌చార్జి",
+  "Speech and debate in-charge": "ప్రసంగాలు, చర్చల ఇన్‌చార్జి",
+  "Bills in-charge, Andhra Pradesh": "బిల్లుల ఇన్‌చార్జి, ఆంధ్రప్రదేశ్",
+  "Bills in-charge, Telangana": "బిల్లుల ఇన్‌చార్జి, తెలంగాణ",
+  "Colleges in-charge": "కళాశాలల ఇన్‌చార్జి",
+  "Guides in-charge": "మార్గదర్శకుల ఇన్‌చార్జి",
+  "State Research Head": "రాష్ట్ర పరిశోధన అధిపతి",
+  "Farming and water researcher": "వ్యవసాయం, నీటి పరిశోధకులు",
+  "Jobs and education researcher": "ఉద్యోగాలు, విద్య పరిశోధకులు",
+  "Health and welfare researcher": "ఆరోగ్యం, సంక్షేమ పరిశోధకులు",
+  "Budget and records researcher": "బడ్జెట్, రికార్డుల పరిశోధకులు",
+  "Numbers in-charge": "గణాంకాల ఇన్‌చార్జి",
+  "Surveys in-charge": "సర్వేల ఇన్‌చార్జి",
+  "District teams in-charge": "జిల్లా బృందాల ఇన్‌చార్జి",
+  "Telugu notes writer": "తెలుగు నోట్స్ రచయిత",
+  "Assembly and bills researcher": "అసెంబ్లీ, బిల్లుల పరిశోధకులు",
+  "Young researchers in-charge": "యువ పరిశోధకుల ఇన్‌చార్జి",
+  "District Research Head": "జిల్లా పరిశోధన అధిపతి",
+  "Records and RTI in-charge": "రికార్డులు, ఆర్టీఐ ఇన్‌చార్జి",
+  "Data and maps in-charge": "డేటా, మ్యాపుల ఇన్‌చార్జి",
+  "District Survey Leader": "జిల్లా సర్వే నాయకులు",
+  "Local Problems Researcher": "స్థానిక సమస్యల పరిశోధకులు",
+  "Young Researchers Guide": "యువ పరిశోధకుల మార్గదర్శి",
+  "Constituency Research Coordinator": "నియోజకవర్గ పరిశోధన సమన్వయకర్త",
+  "Constituency Survey Leader": "నియోజకవర్గ సర్వే నాయకులు",
+  "News and Records Watcher": "వార్తలు, రికార్డుల పరిశీలకులు",
+  "Women's Voice Researcher": "మహిళల గళం పరిశోధకురాలు",
+  "Field Researcher (woman)": "క్షేత్ర పరిశోధకురాలు (మహిళ)",
+  "Field Researcher (man)": "క్షేత్ర పరిశోధకులు (పురుషుడు)",
 };
 
 /** A seat title in Telugu, or the English title when it is not known. */
@@ -747,6 +821,8 @@ export function seatTe(title: string): string {
     if (trader) return `${trader.te}, ${z.te}`;
     const ethics = ethicsZoneJobs.find((j) => ethicsZoneSeat(z.name, j.title) === title.trim());
     if (ethics) return `${ethics.te}, ${z.te}`;
+    const research = researchZoneJobs.find((j) => researchZoneSeat(z.name, j.title) === title.trim());
+    if (research) return `${research.te}, ${z.te}`;
   }
   const city = title.trim().match(/^City Coordinator, (.+)$/);
   if (city) return `నగర సమన్వయకర్త, ${city[1]}`;
@@ -772,7 +848,7 @@ const kindWords: Record<string, [string, string]> = {
 
 /** The heading lines of a wing, department or committee's own letterhead: its name, then what it is. */
 export function unitHead(c: Committee, unit?: OrgUnit): LetterHead {
-  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-youth" ? ["Youth Wing", committeeTe["wing-youth"]] : c.under === "wing-professionals" ? ["Professionals' Wing", committeeTe["wing-professionals"]] : c.under === "wing-women" ? ["Women's Wing", committeeTe["wing-women"]] : c.under === "wing-workers" ? ["Workers' Wing", committeeTe["wing-workers"]] : c.under === "wing-traders" ? ["Traders and Small Business Wing", committeeTe["wing-traders"]] : c.under === "ethics" ? ["Ethics and Discipline Committee", committeeTe.ethics] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
+  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-youth" ? ["Youth Wing", committeeTe["wing-youth"]] : c.under === "wing-professionals" ? ["Professionals' Wing", committeeTe["wing-professionals"]] : c.under === "wing-women" ? ["Women's Wing", committeeTe["wing-women"]] : c.under === "wing-workers" ? ["Workers' Wing", committeeTe["wing-workers"]] : c.under === "wing-traders" ? ["Traders and Small Business Wing", committeeTe["wing-traders"]] : c.under === "ethics" ? ["Ethics and Discipline Committee", committeeTe.ethics] : c.under === "research" ? ["Research Team", committeeTe.research] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
   return { kind: "unit", committeeId: c.id, en: [c.name, en], te: [committeeNameTe(c, unit), te] };
 }
 
