@@ -27,7 +27,8 @@ export function verifyPassword(pw: string, stored: string) {
   return crypto.timingSafeEqual(hash, Buffer.from(hashHex, "hex"));
 }
 
-function sign(payload: string) {
+/** Signs a cookie. Every kind of cookie signs different words, so that one can never stand in for another. */
+export function sign(payload: string) {
   return crypto.createHmac("sha256", secret()).update(payload).digest("base64url");
 }
 

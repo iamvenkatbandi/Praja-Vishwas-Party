@@ -7,6 +7,7 @@ export type { ErrorKey, FormResult, GrievanceLookup, ReferralLookup } from "@ser
 export type { MyWork } from "@server/actions/activity";
 export type { PhotoResult, StaffPhotoResult } from "@server/actions/photos";
 export type { SaveResult } from "@server/actions/research";
+export type { SignInError, Playing, TestResult } from "@server/actions/learn";
 export type { SaveLetterResult } from "@server/actions/letters";
 
 const a = <K extends keyof Actions>(name: K) => action<Actions[K]>(name);
@@ -384,3 +385,29 @@ export const setTradersElection = a("setTradersElection");
 // Between the wings
 export const passToWing = a("passToWing");
 export const askExpert = a("askExpert");
+
+// Courses: a member learning. While a lesson plays the page must not reload its data, so these leave it alone.
+const quiet = <K extends keyof Actions>(name: K, keepalive = false) => action<Actions[K]>(name, { refresh: false, keepalive });
+export const learnSignIn = a("learnSignIn");
+export const learnSignOut = a("learnSignOut");
+export const lessonStart = quiet("lessonStart");
+export const lessonBeat = quiet("lessonBeat", true);
+export const lessonQuestions = quiet("lessonQuestions");
+export const lessonAnswer = a("lessonAnswer");
+export const testStart = quiet("testStart");
+export const testAnswer = a("testAnswer");
+export const claimCertificate = a("claimCertificate");
+
+// Courses in the control room
+export const addCourse = a("addCourse");
+export const saveCourse = a("saveCourse");
+export const setCourseStatus = a("setCourseStatus");
+export const deleteCourse = a("deleteCourse");
+export const addLesson = a("addLesson");
+export const saveLesson = a("saveLesson");
+export const moveLesson = a("moveLesson");
+export const deleteLesson = a("deleteLesson");
+export const saveTestQuestions = a("saveTestQuestions");
+export const videoUpload = quiet("videoUpload");
+export const videoSent = a("videoSent");
+export const removeVideo = a("removeVideo");

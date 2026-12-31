@@ -2,11 +2,12 @@ import Link from "@/components/Link";
 import Image from "@/components/Image";
 import type { Dict } from "@/content/en";
 import { skillsText } from "@/content/skills";
+import { courseText } from "@/content/courses";
 import { workText } from "@/content/work";
 import { factText } from "@/content/factcheck";
 import type { Locale } from "@/lib/locales";
 
-export default function Footer({ lang, t }: { lang: Locale; t: Dict }) {
+export default function Footer({ lang, t, courses }: { lang: Locale; t: Dict; courses?: boolean }) {
   const col = (title: string, items: { href: string; label: string }[]) => (
     <div>
       <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-gold-400">{title}</h2>
@@ -48,6 +49,7 @@ export default function Footer({ lang, t }: { lang: Locale; t: Dict }) {
           { href: `/${lang}/join`, label: t.nav.join },
           { href: `/${lang}/volunteer`, label: t.nav.volunteer },
           { href: `/${lang}/invite`, label: t.invite.kicker },
+          ...(courses ? [{ href: `/${lang}/courses`, label: courseText[lang].kicker }] : []),
           { href: `/${lang}/my-work`, label: workText[lang].kicker },
           { href: `/${lang}/photo`, label: t.photo.kicker },
           { href: `/${lang}/skills`, label: skillsText[lang].kicker },

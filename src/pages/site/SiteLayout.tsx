@@ -33,7 +33,7 @@ export default function SiteLayout() {
           <Outlet />
         </Boundary>
       </main>
-      <Footer lang={l} t={t} />
+      <Footer lang={l} t={t} courses={settings.courses} />
     </div>
   );
 }

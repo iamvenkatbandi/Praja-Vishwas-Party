@@ -95,6 +95,9 @@ import { TradersMoney } from "./TradersMoney";
 import { TradersPapers } from "./TradersPapers";
 import { TradersGroups, TradersReport, TradersTeams } from "./TradersTeams";
 import { ProfessionalsReport, ProfessionalsTeams, ProfessionalsVoters } from "./ProfessionalsTeams";
+import { Courses } from "./Courses";
+import { CourseEdit } from "./CourseEdit";
+import { LessonEdit } from "./LessonEdit";
 import { PageHead } from "./ui";
 
 /** Frame for every control-room page. */
@@ -141,5 +144,6 @@ export const pages = {
   WorkersToday, WorkersCalls, WorkersAccidents, WorkerNew, WorkerCase, WorkersCamps, WorkersGroups, WorkersTeams, WorkersReport,
   TradersToday, TradersCalls, TradersLosses, TradersPapers, TraderNew, TraderCase, TradersGroups, TradersTeams, TradersReport, TradersMoney,
   ProfessionalsToday, ProfessionalsQuestions, ProfessionalsNew, ProfessionalsCase, ProfessionalsDays, ProfessionalsExperts, ProfessionalsVoters, ProfessionalsTeams, ProfessionalsReport,
+  Courses, CourseEdit, LessonEdit,
   AdminNotFound,
 };

@@ -101,6 +101,7 @@ export default function TeamForm({ constituencies }: { constituencies: { distric
         <option value="fact_checker">Fact checker</option>
         <option value="researcher">Researcher</option>
         <option value="script_writer">Script writer</option>
+        <option value="training_team">Training Team (courses)</option>
         <option value="legal_head">Legal head</option>
         <option value="lawyer">Lawyer</option>
         <option value="legal_helpline">Legal helpline</option>

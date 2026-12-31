@@ -5,7 +5,7 @@ import type { ViewData, ViewName } from "@server/views";
  * How the browser talks to the server (/api, see server/app.ts).
  *  - useView(name, params): page data, cached by React Query.
  *  - action(name): a function that runs a server action; usable as <form action={...}>.
- *    After any action, all page data is refreshed, like Next's revalidatePath did.
+ *    After any action, all page data is refreshed, like Next's revalidatePath did (not with `refresh: false`).
  */
 
 export class NotFoundError extends Error {
@@ -60,7 +60,7 @@ export function useView<N extends ViewName>(name: N, params: Params = {}) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function action<F extends (...args: any[]) => Promise<any>>(name: string): F {
+export function action<F extends (...args: any[]) => Promise<any>>(name: string, { refresh = true, keepalive = false } = {}): F {
   const run = async (...args: unknown[]) => {
     const body = new FormData();
     const encoded = args.map((a) => {
@@ -71,9 +71,9 @@ export function action<F extends (...args: any[]) => Promise<any>>(name: string)
       return a;
     });
     body.set("__args", JSON.stringify(encoded));
-    const res = await fetch(`/api/rpc/${name}`, { method: "POST", body, credentials: "same-origin" });
+    const res = await fetch(`/api/rpc/${name}`, { method: "POST", body, credentials: "same-origin", keepalive });
     const out = (await res.json().catch(() => ({}))) as { result?: unknown; redirect?: string; error?: string };
-    await queryClient.invalidateQueries();
+    if (refresh) await queryClient.invalidateQueries();
     if (out.redirect) {
       go(out.redirect);
       return undefined;

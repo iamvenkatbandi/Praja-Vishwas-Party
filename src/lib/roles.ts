@@ -16,6 +16,7 @@ export const roleLabels: Record<Role, string> = {
   fact_checker: "Fact checker",
   researcher: "Researcher",
   script_writer: "Script writer",
+  training_team: "Training Team (courses)",
   legal_head: "Legal head",
   lawyer: "Lawyer",
   legal_helpline: "Legal helpline",
@@ -86,9 +87,9 @@ export const workersRoles: Role[] = ["workers_president", "workers_state", "work
 /** The logins of the Traders' Wing. Mandal, village, ward and market group leaders have none. */
 export const tradersRoles: Role[] = ["traders_president", "traders_state", "traders_helpline", "traders_district", "traders_place"];
 /** The page that opens after signing in. */
-export const homeOf = (role: Role) => (socialRoles.includes(role) ? "/admin/social-media-wing" : farmersRoles.includes(role) ? "/admin/farmers-wing" : studentsRoles.includes(role) ? "/admin/students-wing" : youthRoles.includes(role) ? "/admin/youth-wing" : professionalsRoles.includes(role) ? "/admin/professionals-wing" : womenRoles.includes(role) ? "/admin/womens-wing" : workersRoles.includes(role) ? "/admin/workers-wing" : tradersRoles.includes(role) ? "/admin/traders-wing" : "/admin");
+export const homeOf = (role: Role) => (socialRoles.includes(role) ? "/admin/social-media-wing" : farmersRoles.includes(role) ? "/admin/farmers-wing" : studentsRoles.includes(role) ? "/admin/students-wing" : youthRoles.includes(role) ? "/admin/youth-wing" : professionalsRoles.includes(role) ? "/admin/professionals-wing" : womenRoles.includes(role) ? "/admin/womens-wing" : workersRoles.includes(role) ? "/admin/workers-wing" : tradersRoles.includes(role) ? "/admin/traders-wing" : role === "training_team" ? "/admin/courses" : "/admin");
 /** Roles for one kind of desk work. They never see members, the party chart or complaints. */
-const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", ...legalRoles, "legal_fund", ...socialRoles, ...farmersRoles, ...studentsRoles, ...youthRoles, ...professionalsRoles, ...womenRoles, ...workersRoles, ...tradersRoles];
+const deskOnly: Role[] = ["recruitment_panel", "fact_checker", "researcher", "script_writer", "training_team", ...legalRoles, "legal_fund", ...socialRoles, ...farmersRoles, ...studentsRoles, ...youthRoles, ...professionalsRoles, ...womenRoles, ...workersRoles, ...tradersRoles];
 const leaders: Role[] = ["founder", "state_coordinator"];
 
 export const can = {
@@ -130,6 +131,10 @@ export const can = {
   writeScripts: (u: U) => leaders.includes(u.role) || u.role === "script_writer",
   /** Approve research and scripts, and change them after that. */
   approveScripts: (u: U) => leaders.includes(u.role),
+  /** Write courses, send their videos and see who is learning. Nobody can give a certificate by hand. */
+  courses: (u: U) => u.role === "founder" || u.role === "training_team",
+  /** Open a course to members, show it as coming soon, or close it. */
+  openCourses: (u: U) => u.role === "founder",
   /** Delete a presentation somebody else made. Everybody in the control room may open, change and save them. */
   deletePresentations: (u: U) => leaders.includes(u.role),
   /** Delete a slide from the Presentation Maker, for everybody. */
