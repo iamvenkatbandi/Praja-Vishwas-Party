@@ -2,9 +2,10 @@ import { joinOrder } from "@/lib/join-boxes";
 import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee, type UnitType } from "../db";
-import { ETHICS, ETHICS_ZONES, FARMERS_WING, FARMERS_ZONES, IT_TEAM, IT_WING, IT_ZONES, LEGAL_WING, LEGAL_ZONES, NRI_GULF, NRI_WING, ON_HOLD, nriCityKey, PROFESSIONALS_WING, PROFESSIONALS_ZONES, RESEARCH, RESEARCH_ZONES, SOCIAL_WING, STUDENTS_WING, STUDENTS_ZONES, TRADERS_WING, TRADERS_ZONES, WOMENS_WING, WOMENS_ZONES, WORKERS_WING, WORKERS_ZONES, YOUTH_WING, YOUTH_ZONES, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
+import { ETHICS, ETHICS_ZONES, FARMERS_WING, FARMERS_ZONES, IT_TEAM, IT_WING, IT_ZONES, LEGAL_WING, LEGAL_ZONES, NRI_GULF, NRI_WING, ON_HOLD, nriCityKey, PROFESSIONALS_WING, PROFESSIONALS_ZONES, RESEARCH, RESEARCH_ZONES, SOCIAL_WING, STUDENTS_WING, STUDENTS_ZONES, TRADERS_WING, TRADERS_ZONES, TRAINING, TRAINING_ZONES, WOMENS_WING, WOMENS_ZONES, WORKERS_WING, WORKERS_ZONES, YOUTH_WING, YOUTH_ZONES, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
 import { ethicsSeatTitles } from "@/lib/ethics-map";
 import { researchSeatTitles } from "@/lib/research-map";
+import { trainingSeatTitles } from "@/lib/training-map";
 import { farmersSeatTitles } from "@/lib/farmers-map";
 import { professionalsSeatTitles } from "@/lib/professionals-map";
 import { studentsSeatTitles } from "@/lib/students-map";
@@ -96,6 +97,7 @@ const TRADERS_MAP = "traders-map-2026-12-27";
 const ETHICS_MAP = "ethics-map-2026-12-31";
 const ETHICS_BODIES = "ethics-bodies-2026-12-31";
 const RESEARCH_MAP = "research-map-2026-12-31";
+const TRAINING_MAP = "training-map-2026-12-31";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -116,7 +118,7 @@ function committeeCard(c: Committee) {
 
 /** The committees and areas, after adding anything the plan has and the live chart does not have yet. */
 async function readyChart(u: AdminUser) {
-  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN, LEGAL_MAP, LEGAL_ZONE_NAMES, IT_MAP, FARMERS_MAP, STUDENTS_MAP, YOUTH_MAP, PROFESSIONALS_MAP, WOMENS_MAP, WORKERS_MAP, TRADERS_MAP, ETHICS_MAP, ETHICS_BODIES, RESEARCH_MAP].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
+  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN, LEGAL_MAP, LEGAL_ZONE_NAMES, IT_MAP, FARMERS_MAP, STUDENTS_MAP, YOUTH_MAP, PROFESSIONALS_MAP, WOMENS_MAP, WORKERS_MAP, TRADERS_MAP, ETHICS_MAP, ETHICS_BODIES, RESEARCH_MAP, TRAINING_MAP].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
   if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
     all = await tx((db) => {
       if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -354,6 +356,12 @@ async function readyChart(u: AdminUser) {
         db.settings.chartFixes = [...(db.settings.chartFixes || []), RESEARCH_MAP];
         audit(db, { actor: u.email, action: "committee.seed", target: "Research Team", detail: "Posts from the organisation map" });
       }
+      // Founder's map, 31 Dec 2026: the Training Team gets its posts in the same way. Open "Member" seats go; a person in one stays.
+      if (!(db.settings.chartFixes || []).includes(TRAINING_MAP)) {
+        useMapPosts(TRAINING, trainingSeatTitles, ["Member"], "Party school: courses for new members, booth workers, spokespeople and wings.");
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), TRAINING_MAP];
+        audit(db, { actor: u.email, action: "committee.seed", target: "Training Team", detail: "Posts from the organisation map" });
+      }
       db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
       return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
     });
@@ -389,7 +397,7 @@ function teamsIn(u: AdminUser, committees: Committee[], key: string, level: Team
 }
 
 /** What a wing's organisation map shows: its own teams, the team of each area this person may see, and who may add teams. `person` finds the wing's seat on an area's own committee. */
-function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: typeof SOCIAL_WING | typeof LEGAL_WING | typeof IT_WING | typeof FARMERS_WING | typeof STUDENTS_WING | typeof YOUTH_WING | typeof PROFESSIONALS_WING | typeof WOMENS_WING | typeof WORKERS_WING | typeof TRADERS_WING | typeof ETHICS | typeof RESEARCH, person: RegExp) {
+function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: typeof SOCIAL_WING | typeof LEGAL_WING | typeof IT_WING | typeof FARMERS_WING | typeof STUDENTS_WING | typeof YOUTH_WING | typeof PROFESSIONALS_WING | typeof WOMENS_WING | typeof WORKERS_WING | typeof TRADERS_WING | typeof ETHICS | typeof RESEARCH | typeof TRAINING, person: RegExp) {
   const byId = new Map(units.map((x) => [x.id, x]));
   /** A place's parents, nearest first: "Kanchikacherla, Nandigama, NTR". */
   const above = (x: OrgUnit) => {
@@ -404,7 +412,7 @@ function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: 
   return {
     wing,
     teams: [
-      ...teamsIn(u, committees, wing, "wing", wing === ETHICS ? "Main committee" : wing === RESEARCH ? "Main team" : "Wing committee"),
+      ...teamsIn(u, committees, wing, "wing", wing === ETHICS ? "Main committee" : wing === RESEARCH || wing === TRAINING ? "Main team" : "Wing committee"),
       ...inMyArea
         // A college's, ward's, circle's, work group's or market group's team belongs to the constituency it is in.
         .filter(({ c }) => c.key === wing || c.under === wing)
@@ -428,7 +436,7 @@ function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: 
 }
 
 /** A wing's map with its zone heads listed at the zone level. */
-async function zonedWing(key: typeof LEGAL_WING | typeof IT_WING | typeof FARMERS_WING | typeof STUDENTS_WING | typeof YOUTH_WING | typeof PROFESSIONALS_WING | typeof WOMENS_WING | typeof WORKERS_WING | typeof TRADERS_WING | typeof ETHICS | typeof RESEARCH, zonesKey: string, person: RegExp) {
+async function zonedWing(key: typeof LEGAL_WING | typeof IT_WING | typeof FARMERS_WING | typeof STUDENTS_WING | typeof YOUTH_WING | typeof PROFESSIONALS_WING | typeof WOMENS_WING | typeof WORKERS_WING | typeof TRADERS_WING | typeof ETHICS | typeof RESEARCH | typeof TRAINING, zonesKey: string, person: RegExp) {
   const u = await requireAdmin();
   if (!can.seeOrg(u)) redirect("/admin");
   const { committees, units } = await readyChart(u);
@@ -934,6 +942,9 @@ export const adminViews = {
 
   /** The Research Team with its subject and work teams, zones and area posts. */
   "admin.researchteam": async () => zonedWing(RESEARCH, RESEARCH_ZONES, /research/i),
+
+  /** The Training Team with its ten teams, zones and area posts. */
+  "admin.trainingteam": async () => zonedWing(TRAINING, TRAINING_ZONES, /training/i),
 
   /** The NRI Wing: its own committee, its teams, and its regions with their countries. */
   "admin.nriwing": async () => {

@@ -10,6 +10,7 @@ import { researchZoneJobs, researchZoneSeat } from "./research-map";
 import { professionalsZoneJobs, professionalsZoneSeat } from "./professionals-map";
 import { courseSeat, courses, studentsZoneSeat, universitySeat } from "./students-map";
 import { tradersZoneJobs, tradersZoneSeat } from "./traders-map";
+import { trainingZoneJobs, trainingZoneSeat } from "./training-map";
 import { womenZoneJobs, womenZoneSeat } from "./women-map";
 import { workersZoneJobs, workersZoneSeat } from "./workers-map";
 import { youthZoneJobs, youthZoneSeat } from "./youth-map";
@@ -66,6 +67,18 @@ export const committeeTe: Record<string, string> = {
   "research-young": "యువ పరిశోధకుల బృందం",
   "research-zones": "జోన్ల పరిశోధన అధిపతులు, సర్వే శిక్షకులు మరియు తనిఖీ అధికారులు",
   training: "శిక్షణ బృందం",
+  "training-advisers": "శిక్షణ సలహాదారులు",
+  "training-members": "కొత్త సభ్యుల బృందం",
+  "training-booth": "బూత్ మరియు ఎన్నికల శిక్షణ బృందం",
+  "training-leaders": "స్థానిక నాయకుల శిక్షణ బృందం",
+  "training-candidates": "అభ్యర్థులు మరియు విజేతల శిక్షణ బృందం",
+  "training-speakers": "వక్తల బృందం",
+  "training-lessons": "పాఠాలు మరియు పుస్తకాల బృందం",
+  "training-video": "వీడియో మరియు ఫోన్ పాఠాల బృందం",
+  "training-trainers": "శిక్షకులు మరియు పరీక్షల బృందం",
+  "training-future": "భావి నాయకుల బృందం",
+  "training-access": "అందరికీ పాఠాల బృందం",
+  "training-zones": "జోన్ల శిక్షణ అధిపతులు మరియు శిక్షకులు",
   "leaders-outreach": "నాయకుల ఆహ్వాన బృందం",
   programmes: "కార్యక్రమాలు మరియు సభల నిర్వహణ బృందం",
   "wing-fact-check": "నిజ నిర్ధారణ విభాగం",
@@ -792,6 +805,59 @@ const seatWords: Record<string, string> = {
   "Women's Voice Researcher": "మహిళల గళం పరిశోధకురాలు",
   "Field Researcher (woman)": "క్షేత్ర పరిశోధకురాలు (మహిళ)",
   "Field Researcher (man)": "క్షేత్ర పరిశోధకులు (పురుషుడు)",
+  "Course Calendar in-charge": "కోర్సుల క్యాలెండర్ ఇన్‌చార్జి",
+  "Training records in-charge": "శిక్షణ రికార్డుల ఇన్‌చార్జి",
+  "Wing Trainers Link in-charge": "విభాగాల శిక్షకుల అనుసంధాన ఇన్‌చార్జి",
+  "Women leaders' training in-charge": "మహిళా నాయకుల శిక్షణ ఇన్‌చార్జి",
+  "New Posts in-charge": "కొత్త పదవుల ఇన్‌చార్జి",
+  "Class feedback in-charge": "తరగతుల అభిప్రాయాల ఇన్‌చార్జి",
+  "Adviser (retired teacher)": "సలహాదారు (విశ్రాంత ఉపాధ్యాయులు)",
+  "Adviser (retired election officer)": "సలహాదారు (విశ్రాంత ఎన్నికల అధికారి)",
+  "Adviser (lawyer)": "సలహాదారు (న్యాయవాది)",
+  "First lesson in-charge": "తొలి పాఠం ఇన్‌చార్జి",
+  "Values and history guide": "విలువలు, చరిత్ర మార్గదర్శి",
+  "Booth work trainer": "బూత్ పనుల శిక్షకులు",
+  "Voter list trainer": "ఓటర్ల జాబితా శిక్షకులు",
+  "Team work trainer": "బృంద పని శిక్షకులు",
+  "Meetings and accounts trainer": "సమావేశాలు, లెక్కల శిక్షకులు",
+  "Local bodies trainer": "స్థానిక సంస్థల శిక్షకులు",
+  "Assembly and budget trainer": "అసెంబ్లీ, బడ్జెట్ శిక్షకులు",
+  "Public speaking trainer": "ప్రసంగ శిక్షకులు",
+  "TV debate trainer": "టీవీ చర్చల శిక్షకులు",
+  "Telugu lesson writer": "తెలుగు పాఠాల రచయిత",
+  "Pictures and slides maker": "చిత్రాలు, స్లైడ్ల రూపకర్త",
+  "Video lessons in-charge": "వీడియో పాఠాల ఇన్‌చార్జి",
+  "Online classes in-charge": "ఆన్‌లైన్ తరగతుల ఇన్‌చార్జి",
+  "Trainers' trainer": "శిక్షకుల శిక్షకులు",
+  "Tests in-charge": "పరీక్షల ఇన్‌చార్జి",
+  "Future leaders' guides in-charge": "భావి నాయకుల మార్గదర్శకుల ఇన్‌చార్జి",
+  "Young leaders in-charge": "యువ నాయకుల ఇన్‌చార్జి",
+  "Urdu lesson writer": "ఉర్దూ పాఠాల రచయిత",
+  "Easy access in-charge": "సులభ ప్రవేశ ఇన్‌చార్జి",
+  "State Training Head": "రాష్ట్ర శిక్షణ అధిపతి",
+  "Deputy and course calendar in-charge": "ఉప అధిపతి, కోర్సుల క్యాలెండర్ ఇన్‌చార్జి",
+  "New members' lessons in-charge": "కొత్త సభ్యుల పాఠాల ఇన్‌చార్జి",
+  "Booth and election training in-charge": "బూత్, ఎన్నికల శిక్షణ ఇన్‌చార్జి",
+  "Local leaders' courses in-charge": "స్థానిక నాయకుల కోర్సుల ఇన్‌చార్జి",
+  "Speakers' practice in-charge": "వక్తల సాధన ఇన్‌చార్జి",
+  "Women leaders' courses in-charge": "మహిళా నాయకుల కోర్సుల ఇన్‌చార్జి",
+  "Lessons and languages in-charge": "పాఠాలు, భాషల ఇన్‌చార్జి",
+  "Tests and training records in-charge": "పరీక్షలు, శిక్షణ రికార్డుల ఇన్‌చార్జి",
+  "Future leaders in-charge": "భావి నాయకుల ఇన్‌చార్జి",
+  "Class visits in-charge": "తరగతుల సందర్శన ఇన్‌చార్జి",
+  "District Training in-charge": "జిల్లా శిక్షణ ఇన్‌చార్జి",
+  "District New Members Trainer": "జిల్లా కొత్త సభ్యుల శిక్షకులు",
+  "District Booth Trainer": "జిల్లా బూత్ శిక్షకులు",
+  "District Leaders and Speaking Trainer": "జిల్లా నాయకత్వ, ప్రసంగ శిక్షకులు",
+  "District Women Leaders' Trainer": "జిల్లా మహిళా నాయకుల శిక్షకురాలు",
+  "Phone lessons and records in-charge": "ఫోన్ పాఠాలు, రికార్డుల ఇన్‌చార్జి",
+  "Future Leaders Guide": "భావి నాయకుల మార్గదర్శి",
+  "Constituency Training Coordinator": "నియోజకవర్గ శిక్షణ సమన్వయకర్త",
+  "Constituency Booth Trainer": "నియోజకవర్గ బూత్ శిక్షకులు",
+  "Constituency Woman Trainer": "నియోజకవర్గ మహిళా శిక్షకురాలు",
+  "Town Trainer": "పట్టణ శిక్షకులు",
+  "Mandal Trainer": "మండల శిక్షకులు",
+  "Mandal Woman Trainer": "మండల మహిళా శిక్షకురాలు",
 };
 
 /** A seat title in Telugu, or the English title when it is not known. */
@@ -823,6 +889,8 @@ export function seatTe(title: string): string {
     if (ethics) return `${ethics.te}, ${z.te}`;
     const research = researchZoneJobs.find((j) => researchZoneSeat(z.name, j.title) === title.trim());
     if (research) return `${research.te}, ${z.te}`;
+    const training = trainingZoneJobs.find((j) => trainingZoneSeat(z.name, j.title) === title.trim());
+    if (training) return `${training.te}, ${z.te}`;
   }
   const city = title.trim().match(/^City Coordinator, (.+)$/);
   if (city) return `నగర సమన్వయకర్త, ${city[1]}`;
@@ -848,7 +916,7 @@ const kindWords: Record<string, [string, string]> = {
 
 /** The heading lines of a wing, department or committee's own letterhead: its name, then what it is. */
 export function unitHead(c: Committee, unit?: OrgUnit): LetterHead {
-  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-youth" ? ["Youth Wing", committeeTe["wing-youth"]] : c.under === "wing-professionals" ? ["Professionals' Wing", committeeTe["wing-professionals"]] : c.under === "wing-women" ? ["Women's Wing", committeeTe["wing-women"]] : c.under === "wing-workers" ? ["Workers' Wing", committeeTe["wing-workers"]] : c.under === "wing-traders" ? ["Traders and Small Business Wing", committeeTe["wing-traders"]] : c.under === "ethics" ? ["Ethics and Discipline Committee", committeeTe.ethics] : c.under === "research" ? ["Research Team", committeeTe.research] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
+  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-youth" ? ["Youth Wing", committeeTe["wing-youth"]] : c.under === "wing-professionals" ? ["Professionals' Wing", committeeTe["wing-professionals"]] : c.under === "wing-women" ? ["Women's Wing", committeeTe["wing-women"]] : c.under === "wing-workers" ? ["Workers' Wing", committeeTe["wing-workers"]] : c.under === "wing-traders" ? ["Traders and Small Business Wing", committeeTe["wing-traders"]] : c.under === "ethics" ? ["Ethics and Discipline Committee", committeeTe.ethics] : c.under === "research" ? ["Research Team", committeeTe.research] : c.under === "training" ? ["Training Team", committeeTe.training] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
   return { kind: "unit", committeeId: c.id, en: [c.name, en], te: [committeeNameTe(c, unit), te] };
 }
 
