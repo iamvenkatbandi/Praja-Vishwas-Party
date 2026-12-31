@@ -37,6 +37,7 @@ export const countsFor = (duty: DutyKey, kind: AnyWorkKind) => always.includes(k
 export function dutyOf(title: string, c: { kind: CommitteeKind; key?: string; under?: string }, unitType?: UnitType): DutyKey {
   if (c.kind === "independent" || c.kind === "general") return "oversight";
   if (c.under === "wing-legal") return "help";
+  if ((c.under === "research" || c.key === "research") && !/spokesperson/i.test(title)) return "knowledge";
   if ((c.under === "wing-it" || c.key === "wing-it") && !/spokesperson/i.test(title)) return "it";
   if ((["wing-farmers", "wing-students", "wing-youth", "wing-professionals", "wing-women", "wing-workers", "wing-traders"].includes(c.under ?? "") || ["wing-farmers", "wing-students", "wing-youth", "wing-professionals", "wing-women", "wing-workers", "wing-traders"].includes(c.key ?? "")) && !/spokesperson|presenter/i.test(title)) return "wing";
   if (c.under) return "voice"; // the teams inside the IT Team, the Social Media Wing and the NRI Wing
