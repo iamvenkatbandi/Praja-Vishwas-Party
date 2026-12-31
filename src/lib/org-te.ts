@@ -2,6 +2,7 @@
  * Telugu names for Party chart committees and seats, for Telugu letters and letterheads.
  * Drafted by Claude: a native Telugu speaker should check them. A name not listed stays in English.
  */
+import { ethicsZoneJobs, ethicsZoneSeat } from "./ethics-map";
 import { cropSeat, farmersZoneSeat } from "./farmers-map";
 import { itZoneSeat } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
@@ -22,6 +23,14 @@ export const committeeTe: Record<string, string> = {
   "founding-committee": "వ్యవస్థాపక కమిటీ",
   "political-affairs": "రాజకీయ వ్యవహారాల కమిటీ",
   ethics: "నైతికత మరియు క్రమశిక్షణ కమిటీ",
+  "ethics-office": "నైతికత కమిటీ కార్యాలయం",
+  "ethics-complaints": "ఫిర్యాదుల డెస్క్",
+  "ethics-facts": "వాస్తవాల సేకరణ బృందం",
+  "ethics-care": "సంరక్షణ మరియు భద్రత బృందం",
+  "ethics-rules": "నియమాలు మరియు శిక్షణ బృందం",
+  "ethics-settlement": "రాజీ బృందం",
+  "ethics-elections": "ఎన్నికల నిఘా బృందం",
+  "ethics-zones": "జోన్ల వాస్తవ సేకరణ అధికారులు మరియు నియమాల శిక్షకులు",
   "internal-election": "అంతర్గత ఎన్నికల ప్రాధికార సంస్థ",
   "party-election-commission": "పార్టీ ఎన్నికల సంఘం",
   "finance-audit": "ఆర్థిక మరియు ఆడిట్ కమిటీ",
@@ -683,6 +692,32 @@ const seatWords: Record<string, string> = {
   "Loans helper": "రుణాల సహాయకులు",
   "Shop safety helper": "దుకాణాల భద్రత సహాయకులు",
   "Ward Traders' Leader": "వార్డు వ్యాపారుల నాయకులు",
+  "Reserve member": "రిజర్వ్ సభ్యులు",
+  "Office Secretary": "కార్యాలయ కార్యదర్శి",
+  "Committee Lawyer": "కమిటీ న్యాయవాది",
+  "Complaints in-charge, Andhra Pradesh": "ఫిర్యాదుల ఇన్‌చార్జి, ఆంధ్రప్రదేశ్",
+  "Complaints in-charge, Telangana": "ఫిర్యాదుల ఇన్‌చార్జి, తెలంగాణ",
+  "Money cases fact-finder": "డబ్బు కేసుల వాస్తవ సేకరణ అధికారి",
+  "Women's cases fact-finder": "మహిళల కేసుల వాస్తవ సేకరణ అధికారి",
+  "Online proof expert": "ఆన్‌లైన్ ఆధారాల నిపుణులు",
+  "Witness safety in-charge": "సాక్షుల భద్రత ఇన్‌చార్జి",
+  "Records and reports in-charge": "రికార్డులు, నివేదికల ఇన్‌చార్జి",
+  "Settlement guide, Andhra Pradesh": "రాజీ మార్గదర్శి, ఆంధ్రప్రదేశ్",
+  "Settlement guide, Telangana": "రాజీ మార్గదర్శి, తెలంగాణ",
+  "Election watch in-charge, Andhra Pradesh": "ఎన్నికల నిఘా ఇన్‌చార్జి, ఆంధ్రప్రదేశ్",
+  "Election watch in-charge, Telangana": "ఎన్నికల నిఘా ఇన్‌చార్జి, తెలంగాణ",
+  "State Ethics Chair": "రాష్ట్ర నైతికత కమిటీ అధ్యక్షులు",
+  "State Ethics Member": "రాష్ట్ర నైతికత కమిటీ సభ్యులు",
+  "State Outside Citizen": "రాష్ట్ర కమిటీ బయటి పౌర సభ్యులు",
+  "State Ethics Secretary": "రాష్ట్ర నైతికత కమిటీ కార్యదర్శి",
+  "State Settlement Guide": "రాష్ట్ర రాజీ మార్గదర్శి",
+  "State Care Guide": "రాష్ట్ర సంరక్షణ మార్గదర్శి",
+  "Ethics Panel Chair": "జిల్లా నైతికత ప్యానెల్ అధ్యక్షులు",
+  "Ethics Panel Member": "జిల్లా నైతికత ప్యానెల్ సభ్యులు",
+  "Panel Outside Citizen": "జిల్లా ప్యానెల్ బయటి పౌర సభ్యులు",
+  "District Care Contact": "జిల్లా సంరక్షణ ప్రతినిధి",
+  "Ethics Contact (woman)": "నైతికత కమిటీ ప్రతినిధి (మహిళ)",
+  "Ethics Contact (man)": "నైతికత కమిటీ ప్రతినిధి (పురుషుడు)",
 };
 
 /** A seat title in Telugu, or the English title when it is not known. */
@@ -710,6 +745,8 @@ export function seatTe(title: string): string {
     if (worker) return `${worker.te}, ${z.te}`;
     const trader = tradersZoneJobs.find((j) => tradersZoneSeat(z.name, j.title) === title.trim());
     if (trader) return `${trader.te}, ${z.te}`;
+    const ethics = ethicsZoneJobs.find((j) => ethicsZoneSeat(z.name, j.title) === title.trim());
+    if (ethics) return `${ethics.te}, ${z.te}`;
   }
   const city = title.trim().match(/^City Coordinator, (.+)$/);
   if (city) return `నగర సమన్వయకర్త, ${city[1]}`;
@@ -735,7 +772,7 @@ const kindWords: Record<string, [string, string]> = {
 
 /** The heading lines of a wing, department or committee's own letterhead: its name, then what it is. */
 export function unitHead(c: Committee, unit?: OrgUnit): LetterHead {
-  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-youth" ? ["Youth Wing", committeeTe["wing-youth"]] : c.under === "wing-professionals" ? ["Professionals' Wing", committeeTe["wing-professionals"]] : c.under === "wing-women" ? ["Women's Wing", committeeTe["wing-women"]] : c.under === "wing-workers" ? ["Workers' Wing", committeeTe["wing-workers"]] : c.under === "wing-traders" ? ["Traders and Small Business Wing", committeeTe["wing-traders"]] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
+  const [en, te] = c.under === "wing-legal" ? ["Legal Wing", committeeTe["wing-legal"]] : c.under === "wing-it" ? ["IT Wing", committeeTe["wing-it"]] : c.under === "wing-farmers" ? ["Farmers' Wing (Rythu)", committeeTe["wing-farmers"]] : c.under === "wing-students" ? ["Students Wing", committeeTe["wing-students"]] : c.under === "wing-youth" ? ["Youth Wing", committeeTe["wing-youth"]] : c.under === "wing-professionals" ? ["Professionals' Wing", committeeTe["wing-professionals"]] : c.under === "wing-women" ? ["Women's Wing", committeeTe["wing-women"]] : c.under === "wing-workers" ? ["Workers' Wing", committeeTe["wing-workers"]] : c.under === "wing-traders" ? ["Traders and Small Business Wing", committeeTe["wing-traders"]] : c.under === "ethics" ? ["Ethics and Discipline Committee", committeeTe.ethics] : c.under === "wing-social" ? ["Social Media Wing", committeeTe["wing-social"]] : c.under === "it-team" ? ["Social Media and Technology (IT) Team", committeeTe["it-team"]] : kindWords[c.kind] ?? ["Committee", "కమిటీ"];
   return { kind: "unit", committeeId: c.id, en: [c.name, en], te: [committeeNameTe(c, unit), te] };
 }
 

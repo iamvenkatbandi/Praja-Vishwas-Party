@@ -3,6 +3,7 @@ import { requireAdmin, can, inScope } from "../auth";
 import { redirect } from "../http";
 import { makeAppointmentLetter } from "./letters";
 import { teamSeatTitles } from "@/lib/social-map";
+import { ethicsSeatTitles } from "@/lib/ethics-map";
 import { farmersSeatTitles } from "@/lib/farmers-map";
 import { professionalsSeatTitles } from "@/lib/professionals-map";
 import { studentsSeatTitles } from "@/lib/students-map";
@@ -13,7 +14,7 @@ import { youthSeatTitles } from "@/lib/youth-map";
 import { itSeatTitles } from "@/lib/it-map";
 import { legalSeatTitles } from "@/lib/legal-map";
 import { childTypes, unitLabels } from "@/lib/org-labels";
-import { FARMERS_WING, IT_TEAM, IT_WING, LEGAL_WING, NRI_WING, ON_HOLD, PROFESSIONALS_WING, SOCIAL_WING, STUDENTS_WING, TRADERS_WING, WOMENS_WING, WORKERS_WING, YOUTH_WING, areaCommitteeName, citySeats, countrySeats, nriCityKey, nriCountryKey, areaSeats, expandSeats, partyCommittees, socialPage, teamOf, type CommitteeTemplate } from "@/lib/org-plan";
+import { ETHICS, FARMERS_WING, IT_TEAM, IT_WING, LEGAL_WING, NRI_WING, ON_HOLD, PROFESSIONALS_WING, SOCIAL_WING, STUDENTS_WING, TRADERS_WING, WOMENS_WING, WORKERS_WING, YOUTH_WING, areaCommitteeName, citySeats, countrySeats, nriCityKey, nriCountryKey, areaSeats, expandSeats, partyCommittees, socialPage, teamOf, type CommitteeTemplate } from "@/lib/org-plan";
 
 /*
  * Forming committees: the party-wide chart (Founder only) and each area unit's committee
@@ -31,20 +32,20 @@ export function onHold(committees: Committee[], c: Committee) {
   return false;
 }
 
-/** May this person change this committee? */
-export function mayEdit(u: AdminUser, c: Pick<Committee, "unitId" | "state" | "district">) {
-  if (!c.unitId) return can.editChart(u);
+/** May this person change this committee? The Ethics Committee is independent, so a coordinator cannot change it even in their own area. */
+export function mayEdit(u: AdminUser, c: Pick<Committee, "unitId" | "state" | "district" | "key" | "under">) {
+  if (!c.unitId || c.key === ETHICS || c.under === ETHICS) return can.editChart(u);
   return can.editOrg(u) && inScope(u, { state: c.state || "", district: c.district });
 }
 
 const seatsFrom = (titles: string[]) => expandSeats(titles).map((title) => ({ id: newId(), title }));
 
-/** A local wing of an area. An area's Social Media, Legal, IT, Farmers', Students, Youth, Professionals', Women's, Workers' or Traders Wing gets the jobs of its level on that wing's organisation map. */
+/** A local wing of an area. An area's Social Media, Legal, IT, Farmers', Students, Youth, Professionals', Women's, Workers' or Traders Wing, or its Ethics Committee, gets the jobs of its level on that body's organisation map. */
 function localWing(unit: OrgUnit, wing: CommitteeTemplate, order: number): Committee {
   const t = now();
-  const jobs = wing.key === SOCIAL_WING ? teamSeatTitles(unit.type) : wing.key === LEGAL_WING ? legalSeatTitles(unit.type) : wing.key === IT_WING ? itSeatTitles(unit.type) : wing.key === FARMERS_WING ? farmersSeatTitles(unit.type) : wing.key === STUDENTS_WING ? studentsSeatTitles(unit.type) : wing.key === YOUTH_WING ? youthSeatTitles(unit.type) : wing.key === PROFESSIONALS_WING ? professionalsSeatTitles(unit.type) : wing.key === WOMENS_WING ? womenSeatTitles(unit.type) : wing.key === WORKERS_WING ? workersSeatTitles(unit.type) : wing.key === TRADERS_WING ? tradersSeatTitles(unit.type) : [];
+  const jobs = wing.key === SOCIAL_WING ? teamSeatTitles(unit.type) : wing.key === LEGAL_WING ? legalSeatTitles(unit.type) : wing.key === IT_WING ? itSeatTitles(unit.type) : wing.key === FARMERS_WING ? farmersSeatTitles(unit.type) : wing.key === STUDENTS_WING ? studentsSeatTitles(unit.type) : wing.key === YOUTH_WING ? youthSeatTitles(unit.type) : wing.key === PROFESSIONALS_WING ? professionalsSeatTitles(unit.type) : wing.key === WOMENS_WING ? womenSeatTitles(unit.type) : wing.key === WORKERS_WING ? workersSeatTitles(unit.type) : wing.key === TRADERS_WING ? tradersSeatTitles(unit.type) : wing.key === ETHICS ? ethicsSeatTitles(unit.type) : [];
   return {
-    id: newId(), kind: "wing", key: wing.key, group: wing.group, name: `${unit.name} ${wing.name}`, purpose: wing.purpose,
+    id: newId(), kind: wing.kind, key: wing.key, group: wing.group, name: `${unit.name} ${wing.name}`, purpose: wing.purpose,
     unitId: unit.id, state: unit.state, district: unit.district, status: "active",
     seats: seatsFrom(jobs.length ? jobs : wing.seats), order, createdAt: t, updatedAt: t,
   };
@@ -86,14 +87,14 @@ export type AddTeamResult = { id?: string; error?: string };
 const placeLevels = ["constituency", "mandal", "village"] as const;
 
 /**
- * Add a team at one level of the Social Media, Legal, IT, Farmers', Students, Youth, Professionals', Women's, Workers' or Traders Wing's organisation map. A team of the IT Team ("main") or of the wing itself
+ * Add a team at one level of the Social Media, Legal, IT, Farmers', Students, Youth, Professionals', Women's, Workers' or Traders Wing's organisation map, or the Ethics Committee's. A team of the IT Team ("main") or of the wing itself
  * ("wing") gets the name and seats typed in (Founder only). An area gets one team, with the jobs of its level; a constituency, mandal or village that is not in
  * the party chart yet is added to it. A college's, ward's, circle's, work group's or market group's team is kept under the constituency it is in; a constituency has many.
  */
 export async function addWingTeam(fd: FormData): Promise<AddTeamResult> {
   const u = await requireAdmin();
   const level = clean(fd.get("level"), 20);
-  const wingKey = ([LEGAL_WING, IT_WING, FARMERS_WING, STUDENTS_WING, YOUTH_WING, PROFESSIONALS_WING, WOMENS_WING, WORKERS_WING, TRADERS_WING] as const).find((k) => k === clean(fd.get("wing"), 40)) ?? SOCIAL_WING;
+  const wingKey = ([LEGAL_WING, IT_WING, FARMERS_WING, STUDENTS_WING, YOUTH_WING, PROFESSIONALS_WING, WOMENS_WING, WORKERS_WING, TRADERS_WING, ETHICS] as const).find((k) => k === clean(fd.get("wing"), 40)) ?? SOCIAL_WING;
   if (level === "main" || level === "wing") {
     if (!can.editChart(u)) return { error: "Only the Founder can add this team." };
     const body = teamOf[level === "main" ? IT_TEAM : wingKey];
@@ -115,12 +116,13 @@ export async function addWingTeam(fd: FormData): Promise<AddTeamResult> {
   }
 
   if (!can.editOrg(u)) return { error: "Your role cannot add teams." };
+  if (wingKey === ETHICS && !can.editChart(u)) return { error: "Only the Founder can add this team." };
   const wing = partyCommittees.find((t) => t.key === wingKey)!;
   // A place inside a constituency that is not an area of the party chart: a college of the Students Wing, a ward of the Youth or Women's Wing, a town circle of the Professionals' Wing, a work group of the Workers' Wing, or a market group of the Traders Wing.
   const inside = level === "college" && wingKey === STUDENTS_WING ? { key: STUDENTS_WING as typeof STUDENTS_WING, seats: studentsSeatTitles("college") } : level === "ward" && wingKey === YOUTH_WING ? { key: YOUTH_WING as typeof YOUTH_WING, seats: youthSeatTitles("ward") } : level === "ward" && wingKey === WOMENS_WING ? { key: WOMENS_WING as typeof WOMENS_WING, seats: womenSeatTitles("ward") } : level === "circle" && wingKey === PROFESSIONALS_WING ? { key: PROFESSIONALS_WING as typeof PROFESSIONALS_WING, seats: professionalsSeatTitles("circle") } : level === "group" && wingKey === WORKERS_WING ? { key: WORKERS_WING as typeof WORKERS_WING, seats: workersSeatTitles("group") } : level === "market" && wingKey === TRADERS_WING ? { key: TRADERS_WING as typeof TRADERS_WING, seats: tradersSeatTitles("market") } : undefined;
   const depth = inside ? 0 : placeLevels.indexOf(level as (typeof placeLevels)[number]);
   const insideName = clean(fd.get(level), 120).replace(/\s+/g, " ");
-  if ((depth < 0 && level !== "state" && level !== "district") || (wingKey === LEGAL_WING && level === "village")) return { error: "Choose a level." };
+  if ((depth < 0 && level !== "state" && level !== "district") || (wingKey === LEGAL_WING && level === "village") || (wingKey === ETHICS && (level === "mandal" || level === "village"))) return { error: "Choose a level." };
   const state = clean(fd.get("state"), 10);
   const district = level === "state" ? undefined : clean(fd.get("district"), 80);
   const names = placeLevels.slice(0, depth + 1).map((type) => ({ type: type as UnitType, name: clean(fd.get(type), 120).replace(/\s+/g, " ") }));

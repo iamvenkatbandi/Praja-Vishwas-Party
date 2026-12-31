@@ -2,7 +2,8 @@ import { joinOrder } from "@/lib/join-boxes";
 import { mergePosts, joinOptional } from "../content";
 import { requireAdmin, currentAdmin, can, inScope, mask, roleLabels } from "../auth";
 import { read, tx, audit, newId, now, type AdminUser, type Member, type VolunteerTask, type OrgUnit, type Committee, type UnitType } from "../db";
-import { FARMERS_WING, FARMERS_ZONES, IT_TEAM, IT_WING, IT_ZONES, LEGAL_WING, LEGAL_ZONES, NRI_GULF, NRI_WING, ON_HOLD, nriCityKey, PROFESSIONALS_WING, PROFESSIONALS_ZONES, SOCIAL_WING, STUDENTS_WING, STUDENTS_ZONES, TRADERS_WING, TRADERS_ZONES, WOMENS_WING, WOMENS_ZONES, WORKERS_WING, WORKERS_ZONES, YOUTH_WING, YOUTH_ZONES, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
+import { ETHICS, ETHICS_ZONES, FARMERS_WING, FARMERS_ZONES, IT_TEAM, IT_WING, IT_ZONES, LEGAL_WING, LEGAL_ZONES, NRI_GULF, NRI_WING, ON_HOLD, nriCityKey, PROFESSIONALS_WING, PROFESSIONALS_ZONES, SOCIAL_WING, STUDENTS_WING, STUDENTS_ZONES, TRADERS_WING, TRADERS_ZONES, WOMENS_WING, WOMENS_ZONES, WORKERS_WING, WORKERS_ZONES, YOUTH_WING, YOUTH_ZONES, areaCommitteeName, expandSeats, localWingKeys, mediaSeatsFor, partyCommittees, statusLabels, teamOf, teamSeatsFor } from "@/lib/org-plan";
+import { ethicsSeatTitles } from "@/lib/ethics-map";
 import { farmersSeatTitles } from "@/lib/farmers-map";
 import { professionalsSeatTitles } from "@/lib/professionals-map";
 import { studentsSeatTitles } from "@/lib/students-map";
@@ -91,6 +92,7 @@ const PROFESSIONALS_MAP = "professionals-map-2026-12-27";
 const WOMENS_MAP = "womens-map-2026-12-27";
 const WORKERS_MAP = "workers-map-2026-12-27";
 const TRADERS_MAP = "traders-map-2026-12-27";
+const ETHICS_MAP = "ethics-map-2026-12-31";
 
 /** Plan committees not yet added to the chart. A key once added is never added again, so a removed committee stays removed. */
 function chartToAdd(committees: Committee[], chartKeys?: string[]) {
@@ -111,7 +113,7 @@ function committeeCard(c: Committee) {
 
 /** The committees and areas, after adding anything the plan has and the live chart does not have yet. */
 async function readyChart(u: AdminUser) {
-  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN, LEGAL_MAP, LEGAL_ZONE_NAMES, IT_MAP, FARMERS_MAP, STUDENTS_MAP, YOUTH_MAP, PROFESSIONALS_MAP, WOMENS_MAP, WORKERS_MAP, TRADERS_MAP].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
+  let all = await read((db) => ({ committees: db.committees, units: db.units, toAdd: chartToAdd(db.committees, db.settings.chartKeys), fixes: [FOUNDER_SEAT, MEDIA_SEATS, TEAM_SEATS, MAIN_ACCOUNTS, SPLIT_NRI, NRI_ABROAD, NRI_COMMITTEES, GULF_OPEN, LEGAL_MAP, LEGAL_ZONE_NAMES, IT_MAP, FARMERS_MAP, STUDENTS_MAP, YOUTH_MAP, PROFESSIONALS_MAP, WOMENS_MAP, WORKERS_MAP, TRADERS_MAP, ETHICS_MAP].some((f) => !(db.settings.chartFixes || []).includes(f)) }));
   if (all.toAdd.length || all.fixes || !all.units.some((x) => x.type === "district")) {
     all = await tx((db) => {
       if (!db.units.some((x) => x.type === "district")) seedBaseUnits(db.units);
@@ -328,6 +330,12 @@ async function readyChart(u: AdminUser) {
         db.settings.chartFixes = [...(db.settings.chartFixes || []), TRADERS_MAP];
         audit(db, { actor: u.email, action: "committee.seed", target: "Traders and Small Business Wing", detail: "Posts from the organisation map" });
       }
+      // Founder's map, 31 Dec 2026: the Ethics and Discipline Committee gets its two reserve members. Its seats and the people in them stay.
+      if (!(db.settings.chartFixes || []).includes(ETHICS_MAP)) {
+        useMapPosts(ETHICS, ethicsSeatTitles, [], "");
+        db.settings.chartFixes = [...(db.settings.chartFixes || []), ETHICS_MAP];
+        audit(db, { actor: u.email, action: "committee.seed", target: "Ethics and Discipline Committee", detail: "Posts from the organisation map" });
+      }
       db.settings.chartKeys = [...new Set([...(db.settings.chartKeys || []), ...partyCommittees.map((p) => p.key)])];
       return { committees: db.committees, units: db.units, toAdd: [], fixes: false };
     });
@@ -363,7 +371,7 @@ function teamsIn(u: AdminUser, committees: Committee[], key: string, level: Team
 }
 
 /** What a wing's organisation map shows: its own teams, the team of each area this person may see, and who may add teams. `person` finds the wing's seat on an area's own committee. */
-function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: typeof SOCIAL_WING | typeof LEGAL_WING | typeof IT_WING | typeof FARMERS_WING | typeof STUDENTS_WING | typeof YOUTH_WING | typeof PROFESSIONALS_WING | typeof WOMENS_WING | typeof WORKERS_WING | typeof TRADERS_WING, person: RegExp) {
+function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: typeof SOCIAL_WING | typeof LEGAL_WING | typeof IT_WING | typeof FARMERS_WING | typeof STUDENTS_WING | typeof YOUTH_WING | typeof PROFESSIONALS_WING | typeof WOMENS_WING | typeof WORKERS_WING | typeof TRADERS_WING | typeof ETHICS, person: RegExp) {
   const byId = new Map(units.map((x) => [x.id, x]));
   /** A place's parents, nearest first: "Kanchikacherla, Nandigama, NTR". */
   const above = (x: OrgUnit) => {
@@ -378,7 +386,7 @@ function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: 
   return {
     wing,
     teams: [
-      ...teamsIn(u, committees, wing, "wing", "Wing committee"),
+      ...teamsIn(u, committees, wing, "wing", wing === ETHICS ? "Main committee" : "Wing committee"),
       ...inMyArea
         // A college's, ward's, circle's, work group's or market group's team belongs to the constituency it is in.
         .filter(({ c }) => c.key === wing || c.under === wing)
@@ -397,12 +405,12 @@ function wingMap(u: AdminUser, committees: Committee[], units: OrgUnit[], wing: 
     places: units.filter((x) => ["constituency", "mandal", "village"].includes(x.type) && inScope(u, x)).map((x) => ({ id: x.id, type: x.type, name: x.name, parentId: x.parentId, state: x.state, district: x.district })),
     scope: { state: u.role === "founder" ? undefined : u.scopeState, district: u.role === "founder" ? undefined : u.scopeDistrict },
     canAddMain: can.editChart(u),
-    canAddArea: can.editOrg(u),
+    canAddArea: wing === ETHICS ? can.editChart(u) : can.editOrg(u),
   };
 }
 
 /** A wing's map with its zone heads listed at the zone level. */
-async function zonedWing(key: typeof LEGAL_WING | typeof IT_WING | typeof FARMERS_WING | typeof STUDENTS_WING | typeof YOUTH_WING | typeof PROFESSIONALS_WING | typeof WOMENS_WING | typeof WORKERS_WING | typeof TRADERS_WING, zonesKey: string, person: RegExp) {
+async function zonedWing(key: typeof LEGAL_WING | typeof IT_WING | typeof FARMERS_WING | typeof STUDENTS_WING | typeof YOUTH_WING | typeof PROFESSIONALS_WING | typeof WOMENS_WING | typeof WORKERS_WING | typeof TRADERS_WING | typeof ETHICS, zonesKey: string, person: RegExp) {
   const u = await requireAdmin();
   if (!can.seeOrg(u)) redirect("/admin");
   const { committees, units } = await readyChart(u);
@@ -895,6 +903,16 @@ export const adminViews = {
 
   /** The Traders and Small Business Wing with its seats, like the Legal Wing, and its market groups. */
   "admin.traderswing": async () => zonedWing(TRADERS_WING, TRADERS_ZONES, /traders/i),
+
+  /** The Ethics and Discipline Committee with its office, zones and area posts, and the two bodies it works with. */
+  "admin.ethics": async () => {
+    const map = await zonedWing(ETHICS, ETHICS_ZONES, /ethics/i);
+    const bodies = await read((db) => ["appeals-tribunal", "integrity-officer"].flatMap((key) => {
+      const c = db.committees.find((x) => !x.unitId && x.key === key);
+      return c ? [{ id: c.id, name: c.name, purpose: c.purpose, seats: c.seats.length, status: c.status }] : [];
+    }));
+    return { ...map, bodies };
+  },
 
   /** The NRI Wing: its own committee, its teams, and its regions with their countries. */
   "admin.nriwing": async () => {

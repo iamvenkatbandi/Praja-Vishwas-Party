@@ -3,6 +3,7 @@ import { committeeNameTe, personHead, seatTe, unitHead } from "@/lib/org-te";
 import { roleLabels } from "../auth";
 import { states } from "@/lib/places";
 import { unitLabels } from "@/lib/org-labels";
+import { ETHICS } from "@/lib/org-plan";
 import { requireAdmin, can } from "../auth";
 
 /* Letters on the party letterhead. The text is kept; the PDF is drawn again in the browser on each download. */
@@ -44,6 +45,8 @@ export function makeAppointmentLetter(db: DB, u: AdminUser, c: Committee, seat: 
   const district = m?.district || c.district || "";
   const state = stateName(m?.state || c.state);
   const where = c.unitId && unit ? `${c.name} (${unitLabels[unit.type]}: ${unit.name})` : c.name;
+  // The Ethics Committee answers to the General Body, not to the leadership or to the person who signs the order.
+  const ethics = c.key === ETHICS || c.under === ETHICS;
   const l: Letter = {
     id: newId(),
     kind: "appointment",
@@ -52,7 +55,7 @@ export function makeAppointmentLetter(db: DB, u: AdminUser, c: Committee, seat: 
     date,
     to: [seat.name, m?.memberNo && `Membership no. ${m.memberNo}`, [district, state].filter(Boolean).join(", ")].filter(Boolean).join("\n"),
     subject: `Appointment as ${seat.title}, ${c.name}`,
-    body: `Praja Vishwas Party is pleased to appoint the member named below as ${seat.title} of ${where}, with immediate effect. They will work under the guidance of the party leadership and follow the party's code of conduct.`,
+    body: `Praja Vishwas Party is pleased to appoint the member named below as ${seat.title} of ${where}, with immediate effect. ${ethics ? "This committee is independent and answers to the General Body. They will be fair to both sides, keep every complaint private" : "They will work under the guidance of the party leadership"} and follow the party's code of conduct.`,
     table: {
       serial: false,
       columns: [
@@ -64,14 +67,15 @@ export function makeAppointmentLetter(db: DB, u: AdminUser, c: Committee, seat: 
       ],
       rows: [[seat.name || "", seat.memberNo || "Not a member yet", seat.title, where, district || state || "All"]],
     },
-    after: "The appointee is requested to take charge at the earliest and report to the undersigned.",
+    after: ethics ? "The appointee is requested to take charge at the earliest." : "The appointee is requested to take charge at the earliest and report to the undersigned.",
     closing: "Yours sincerely,",
     signName: u.name,
     signTitle: roleLabels[u.role],
     te: {
       to: [seat.name, m?.memberNo && `సభ్యత్వ నంబర్ ${m.memberNo}`, [district, stateTe(m?.state || c.state)].filter(Boolean).join(", ")].filter(Boolean).join("\n"),
       subject: `${committeeNameTe(c, unit)} ${seatTe(seat.title)} పదవికి నియామకం`,
-      body: `ప్రజా విశ్వాస్ పార్టీ క్రింద పేర్కొన్న సభ్యులను ${committeeNameTe(c, unit)} ${seatTe(seat.title)} పదవికి తక్షణమే నియమిస్తున్నది. వారు పార్టీ నాయకత్వ మార్గదర్శకత్వంలో పనిచేస్తూ, పార్టీ ప్రవర్తనా నియమావళిని పాటిస్తారు.`,
+      body: `ప్రజా విశ్వాస్ పార్టీ క్రింద పేర్కొన్న సభ్యులను ${committeeNameTe(c, unit)} ${seatTe(seat.title)} పదవికి తక్షణమే నియమిస్తున్నది. ${ethics ? "ఈ కమిటీ స్వతంత్రమైనది, జనరల్ బాడీకి మాత్రమే జవాబుదారీ. వారు ఇరుపక్షాలకు న్యాయంగా ఉంటూ, ప్రతి ఫిర్యాదును గోప్యంగా ఉంచి," : "వారు పార్టీ నాయకత్వ మార్గదర్శకత్వంలో పనిచేస్తూ,"} పార్టీ ప్రవర్తనా నియమావళిని పాటిస్తారు.`,
+      after: ethics ? "నియమితులైనవారు వీలైనంత త్వరగా బాధ్యతలు స్వీకరించవలసిందిగా కోరుతున్నాము." : undefined,
     },
     // A wing or department's appointments go out on its own letterhead.
     head: c.kind === "wing" || c.kind === "department" ? unitHead(c, unit) : undefined,

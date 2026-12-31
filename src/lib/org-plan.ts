@@ -1,3 +1,4 @@
+import { ethicsZoneSeats } from "./ethics-map";
 import { farmersZoneSeats } from "./farmers-map";
 import { itZoneSeats } from "./it-map";
 import { legalZones, zoneSeat } from "./legal-map";
@@ -110,7 +111,7 @@ export const partyCommittees: CommitteeTemplate[] = [
   {
     key: "ethics", kind: "independent", name: "Ethics and Discipline Committee", status: "active",
     purpose: "Hears complaints against any member or leader, including the President. Can suspend or expel.",
-    seats: ["Chair (retired judge or senior lawyer)", "Member x2", "Outside citizen x2"],
+    seats: ["Chair (retired judge or senior lawyer)", "Member x2", "Outside citizen x2", "Reserve member x2"],
   },
   {
     key: "internal-election", kind: "independent", name: "Internal Election Authority", status: "active",
@@ -213,6 +214,7 @@ export const teamOf = {
   "wing-women": { kind: "wing", group: "Community", under: "wing-women", lead: "Women's Wing President" },
   "wing-workers": { kind: "wing", group: "Community", under: "wing-workers", lead: "Workers' Wing President" },
   "wing-traders": { kind: "wing", group: "Community", under: "wing-traders", lead: "Traders and Small Business Wing President" },
+  ethics: { kind: "independent", group: undefined, under: "ethics", lead: "Ethics Committee Chair" },
   [IT_TEAM]: { kind: "department", group: undefined, under: IT_TEAM, lead: "Social Media and Technology Lead" },
   [SOCIAL_WING]: { kind: "wing", group: "Functional", under: SOCIAL_WING, lead: "Social Media Wing President" },
 } as const;
@@ -236,6 +238,9 @@ export const WORKERS_WING = "wing-workers";
 export const WORKERS_ZONES = "workers-zones";
 export const TRADERS_WING = "wing-traders";
 export const TRADERS_ZONES = "traders-zones";
+/** An independent body, not a wing: only the Founder adds or changes its people, at every level. */
+export const ETHICS = "ethics";
+export const ETHICS_ZONES = "ethics-zones";
 /** The page with the teams of the IT Team or of a wing that has its own map; undefined for every other committee. */
 export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
   c.under === NRI_WING || (!c.unitId && c.key === NRI_WING) ? { href: "/admin/nri-wing", name: "NRI Wing" }
@@ -249,6 +254,7 @@ export const socialPage = (c: { key?: string; under?: string; unitId?: string })
   : c.under === WOMENS_WING || c.key === WOMENS_WING ? { href: "/admin/womens-wing/map", name: "Women's Wing" }
   : c.under === WORKERS_WING || c.key === WORKERS_WING ? { href: "/admin/workers-wing/map", name: "Workers' Wing" }
   : c.under === TRADERS_WING || c.key === TRADERS_WING ? { href: "/admin/traders-wing/map", name: "Traders and Small Business Wing" }
+  : c.under === ETHICS || c.key === ETHICS ? { href: "/admin/ethics-committee", name: "Ethics and Discipline Committee" }
   : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing/map", name: "Social Media Wing" }
   : undefined;
 const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
@@ -478,6 +484,25 @@ export const tradersTeams: CommitteeTemplate[] = [
   tradersTeam(TRADERS_ZONES, "Zone Traders' Heads, Trainers, Tax Guides, Loan Guides and Women Leaders", "Each head guides the districts of one zone. The trainer trains the district and mandal leaders, the tax guide is an accountant for hard cases, the loan guide helps make a good loan file, and the woman leader guides women owners.", tradersZoneSeats),
 ];
 partyCommittees.push(...tradersTeams);
+
+/*
+ * The Ethics and Discipline Committee's office (Founder's map, 31 Dec 2026), shown on the committee's own page, not in the Party Chart.
+ * The office does the work but has no vote. The posts from state to constituency are in src/lib/ethics-map.ts.
+ */
+const ethicsTeam = (key: string, name: string, purpose: string, seats: string[]): CommitteeTemplate => ({
+  key, ...teamOf.ethics, name, purpose, seats, status: "active", added: "2026-12-31",
+});
+export const ethicsTeams: CommitteeTemplate[] = [
+  ethicsTeam("ethics-office", "Ethics Office", "Runs the office, dates and notices. The committee has its own lawyer, not from the Legal Wing.", ["Office Secretary", "Committee Lawyer"]),
+  ethicsTeam("ethics-complaints", "Complaints Desk", "Gives every complaint a number and keeps it private.", ["Head", "Complaints in-charge, Andhra Pradesh", "Complaints in-charge, Telangana"]),
+  ethicsTeam("ethics-facts", "Fact-Finding Team", "Collects proof from both sides. It never decides the case.", ["Head", "Money cases fact-finder", "Women's cases fact-finder", "Online proof expert"]),
+  ethicsTeam("ethics-care", "Care and Safety Team", "Protects the person who complains, and the witnesses.", ["Head", "Witness safety in-charge", "Counselling link"]),
+  ethicsTeam("ethics-rules", "Rules and Training Team", "Teaches the party's rules to every leader.", ["Head", "Trainer", "Records and reports in-charge"]),
+  ethicsTeam("ethics-settlement", "Settlement Team", "Ends small quarrels by talking, before they grow. Never for money, violence, threats, harassment or hate speech.", ["Head", "Settlement guide, Andhra Pradesh", "Settlement guide, Telangana"]),
+  ethicsTeam("ethics-elections", "Election Watch Team", "Acts fast on cash, liquor, threats and hate speech at election time.", ["Head", "Election watch in-charge, Andhra Pradesh", "Election watch in-charge, Telangana"]),
+  ethicsTeam(ETHICS_ZONES, "Zone Fact-Finders and Rules Trainers", "Each zone has two Fact-Finders, one woman and one man, who are sent only to cases in other zones. The Rules Trainer trains the leaders of the zone and checks that the complaint posters are up.", ethicsZoneSeats),
+];
+partyCommittees.push(...ethicsTeams);
 
 /*
  * The NRI Wing's teams and regions (Founder's plan, 25 Dec 2026). Shown on the NRI Wing page, not in the Party Chart.

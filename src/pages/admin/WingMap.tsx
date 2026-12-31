@@ -8,7 +8,7 @@ import { Stem } from "./OrgChart";
 import SocialTeams, { type WingData } from "./SocialTeams";
 import { Card, cx } from "./ui";
 
-/* The organisation map of a wing with zones: the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing, the Youth Wing, the Professionals' Wing, the Women's Wing, the Workers' Wing and the Traders Wing. */
+/* The organisation map of a wing with zones: the Legal Wing, the IT Wing, the Farmers' Wing, the Students Wing, the Youth Wing, the Professionals' Wing, the Women's Wing, the Workers' Wing and the Traders Wing, and of the Ethics Committee. */
 
 export const num = (n: number) => n.toLocaleString("en-IN");
 const people = (n: number) => `${num(n)} ${n === 1 ? "person" : "people"}`;
@@ -42,16 +42,16 @@ export function Level({ name, role, count, tone = "teal", children }: { name: st
   );
 }
 
-type MapProps = { data: WingData; main: ReactNode; mainPeople: number; zonePeople: number; levels: (LegalLevel | ItLevel)[]; zoneHead: string; zoneSeat: (zone: string) => string; zoneNote?: string; /** What is shown before a level. */ above?: Partial<Record<ItLevel["key"], ReactNode>> };
+type MapProps = { data: WingData; main: ReactNode; mainPeople: number; zonePeople: number; levels: (LegalLevel | ItLevel)[]; zoneHead: string; zoneSeat: (zone: string) => string; zoneNote?: string; /** For a body that is not a wing. */ mainName?: string; mainRole?: string; zoneRole?: string; /** What is shown before a level. */ above?: Partial<Record<ItLevel["key"], ReactNode>> };
 
 /** The main wing, then every level with its jobs, zones and teams. */
-export function WingLevels({ data, main, mainPeople, zonePeople, levels, zoneHead, zoneSeat, zoneNote, above }: MapProps) {
+export function WingLevels({ data, main, mainPeople, zonePeople, levels, zoneHead, zoneSeat, zoneNote, above, mainName = "Main wing", mainRole = "Leads both states", zoneRole = "Links the state and its districts" }: MapProps) {
   const seats = data.teams.flatMap((t) => t.seats);
   return (
     <>
-      <Level name="Main wing" role="Leads both states" count={people(mainPeople)}>
+      <Level name={mainName} role={mainRole} count={people(mainPeople)}>
         <p className="p-4 text-sm text-ink">{main}</p>
-        <SocialTeams level={{ key: "wing", name: "Main wing", places: null, jobs: [] }} data={data} />
+        <SocialTeams level={{ key: "wing", name: mainName, places: null, jobs: [] }} data={data} />
       </Level>
 
       {levels.map((l) => (
@@ -79,7 +79,7 @@ export function WingLevels({ data, main, mainPeople, zonePeople, levels, zoneHea
           {l.key === "state" && (
             <>
               <Stem />
-              <Level name="Zone" role="Links the state and its districts" count={people(zonePeople)}>
+              <Level name="Zone" role={zoneRole} count={people(zonePeople)}>
                 <div className="space-y-4 p-4">
                   {(["AP", "TG"] as const).map((s) => {
                     const zones = legalZones.filter((z) => z.state === s);
