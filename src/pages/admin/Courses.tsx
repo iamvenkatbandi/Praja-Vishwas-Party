@@ -18,7 +18,7 @@ export function Courses() {
       <AdminTitle title="Courses" />
       <PageHead title="Courses" sub="Video lessons for members. A lesson counts only when it was heard to the end, and the certificate comes only after the final test. Nobody can give one by hand." actions={<CertificateSample />} />
       {!on && <Notice title="One step is left before courses can be used">Run <code>supabase/migrations/014_pvp_courses.sql</code> once in the Supabase SQL editor. Until then members do not see the Courses page.</Notice>}
-      {!videos && <Notice title="The video store is not set up yet">Videos can be sent once these four settings are in Vercel: R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY. You can write lessons and questions before that.</Notice>}
+      {!videos && <Notice title="The video store is not set up yet">Videos can be sent once a private Blob store is connected to this project in Vercel, under Storage. You can write lessons and questions before that.</Notice>}
       {on && (
         <>
           <div className="mb-6 grid gap-3 sm:grid-cols-3">

@@ -4,13 +4,12 @@ import { isLocale, type Locale } from "@/lib/locales";
 import { can, requireAdmin } from "../auth";
 import { addCourses, changeCourse, coursesOn, listCourses, removeCourse } from "../courses";
 import { audit, newId, now, read, tx, type AdminUser } from "../db";
-import { removeFile, signed, sizeOf, videosOn } from "../r2";
+import { MAX_VIDEO, removeFile, sendLink, sizeOf, STORE_BYTES, videosOn } from "../videos";
 
 /* The Training Team's side of the party school: courses, lessons, questions and videos. */
 
 type Result = { error?: string; ok?: boolean };
 const OFF = "Your role cannot change courses.";
-const MAX_VIDEO = 1024 * 1024 * 1024;
 
 const bi = (max: number) => z.object({ en: z.string().trim().max(max), te: z.string().trim().max(max) });
 const question = z.object({
@@ -147,17 +146,22 @@ export async function saveTestQuestions(id: string, questions: unknown): Promise
 
 /* ---------- videos ---------- */
 
+const TOO_BIG = "This video is bigger than 100 MB. Save it at 480p and send it again.";
 const folder = (course: string, lesson: string, lang: Locale) => `courses/${course}/${lesson}/${lang}-`;
 
 /** A link that lets this browser send one film straight to the video store. */
-export async function videoUpload(id: string, lesson: string, lang: string): Promise<{ error: string } | { url: string; key: string }> {
+export async function videoUpload(id: string, lesson: string, lang: string, size: number): Promise<{ error: string } | { url: string; key: string }> {
   const u = await staff();
   if (!u) return { error: OFF };
   if (!videosOn()) return { error: "The video store is not set up yet." };
-  const c = (await listCourses()).find((x) => x.id === id);
+  if (!(size > 0 && size <= MAX_VIDEO)) return { error: TOO_BIG };
+  const all = await listCourses();
+  const c = all.find((x) => x.id === id);
   if (!c || !lessonOf(c, lesson) || !isLocale(lang)) return { error: GONE };
+  const used = all.flatMap((x) => x.lessons).reduce((n, l) => n + (l.video.te?.bytes ?? 0) + (l.video.en?.bytes ?? 0), 0);
+  if (used + size > STORE_BYTES) return { error: "The free video store is full (1 GB). Delete an old video first." };
   const key = `${folder(id, lesson, lang)}${newId()}.mp4`;
-  return { key, url: signed("PUT", key, 3600) };
+  return { key, url: await sendLink(key, 3600) };
 }
 
 /** The film has arrived: it becomes the lesson's film, and the old one is deleted. */
@@ -170,7 +174,7 @@ export async function videoSent(id: string, lesson: string, lang: string, key: s
   if (!bytes) return { error: "The video did not reach the video store. Please send it again." };
   if (bytes > MAX_VIDEO) {
     await removeFile(key);
-    return { error: "This video is bigger than 1 GB. Save it at 720p and send it again." };
+    return { error: TOO_BIG };
   }
   let old: string | undefined;
   const r = await change(u, id, "course.video", (c) => {

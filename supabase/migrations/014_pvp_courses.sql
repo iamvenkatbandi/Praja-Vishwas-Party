@@ -4,7 +4,7 @@
 -- Run once in the Supabase SQL editor (safe to run again). Until then the Courses pages stay hidden.
 create table if not exists pvp.courses (
   id         text primary key,
-  data       jsonb not null,                   -- title, lessons, questions (see src/lib/courses.ts). The videos are in Cloudflare R2.
+  data       jsonb not null,                   -- title, lessons, questions (see src/lib/courses.ts). The videos are in Vercel Blob.
   updated_at timestamptz not null default now()
 );
 create table if not exists pvp.course_progress (

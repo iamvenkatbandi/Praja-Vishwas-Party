@@ -3,7 +3,7 @@ import { can, requireAdmin } from "../auth";
 import { countLearners, coursesOn, coursesWithFirst, getCourse, learnersOf } from "../courses";
 import { read } from "../db";
 import { notFound, redirect } from "../http";
-import { signed, videosOn } from "../r2";
+import { videosOn, watchLink } from "../videos";
 
 /* Courses in the control room, for the Training Team and the founder. */
 
@@ -50,6 +50,6 @@ export const courseViews = {
     const c = await getCourse(q.get("id") || "");
     const v = c?.lessons.find((l) => l.id === q.get("lesson"))?.video[q.get("lang") === "en" ? "en" : "te"];
     if (!v || !videosOn()) notFound();
-    return { url: signed("GET", v.key, 3600) };
+    return { url: await watchLink(v.key, 3600) };
   },
 };

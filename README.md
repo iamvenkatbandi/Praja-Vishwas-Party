@@ -124,7 +124,7 @@ Everything is made in the browser of the person using it; the server only keeps 
 - [ ] Domain bought and pointed to the host
 - [ ] `SESSION_SECRET`, `OTP_PEPPER`, strong `ADMIN_PASSWORD` set
 - [ ] MSG91 account with a DLT-registered SMS template (demo mode off)
-- [ ] Courses: run `supabase/migrations/014_pvp_courses.sql`; make a private Cloudflare R2 bucket, allow PUT and GET from the website's address in its CORS rules (allowed header `Content-Type`), and set `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` in Vercel
+- [ ] Courses: run `supabase/migrations/014_pvp_courses.sql`; make a private Blob store in Vercel (Storage) and connect it to this project; no keys to paste. Free plan: 1 GB stored, 10 GB watched a month; past that the store closes for 30 days, with no bill
 - [ ] Supabase (Mumbai) set up with `supabase/migrations/001_pvp_store.sql` and `DATABASE_URL` set
 - [ ] Telugu text checked by a native editor
 - [ ] Privacy notice and Terms checked by a lawyer (DPDP Act 2023)

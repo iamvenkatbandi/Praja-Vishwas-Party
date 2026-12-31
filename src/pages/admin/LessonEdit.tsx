@@ -26,7 +26,7 @@ export function LessonEdit() {
       <Card title="Videos" className="mb-5" bodyClassName="space-y-4">
         {!videos && <p className="text-sm text-muted">The video store is not set up yet, so no video can be sent.</p>}
         <div className="grid gap-4 md:grid-cols-2">{(["te", "en"] as const).map((k) => <VideoBox key={k} course={c.id} lesson={l} lang={k} on={videos} />)}</div>
-        <p className="text-[13px] text-muted">MP4, best at 720p. One language is enough to open the lesson. With a new video, members who had not finished the old one start it again.</p>
+        <p className="text-[13px] text-muted">MP4, best at 480p, at most 100 MB. The free store holds 1 GB in all, about 40 lessons of 25 MB. One language is enough to open the lesson. With a new video, members who had not finished the old one start it again.</p>
       </Card>
       <Words key={l.id} course={c.id} lesson={l} />
     </div>
@@ -80,9 +80,9 @@ function VideoBox({ course, lesson: l, lang, on }: { course: string; lesson: Les
     }
     setShare(0);
     try {
-      const to = await videoUpload(course, l.id, lang);
+      const to = await videoUpload(course, l.id, lang, file.size);
       if ("error" in to) throw new Error(to.error);
-      await send(to.url, file, setShare).catch(() => { throw new Error("The video could not be sent. Check the internet, and that the video store allows this website (CORS)."); });
+      await send(to.url, file, setShare).catch(() => { throw new Error("The video could not be sent. Check the internet and try again."); });
       const r = await videoSent(course, l.id, lang, to.key, seconds);
       if (r.error) throw new Error(r.error);
     } catch (e) {
