@@ -17,9 +17,11 @@ import { professionalsViews } from "./professionals";
 import { womenViews } from "./women";
 import { tradersViews } from "./traders";
 import { workersViews } from "./workers";
+import { learnViews } from "./learn";
+import { courseViews } from "./courses";
 
-export const views = { ...siteViews, ...adminViews, ...skillsViews, ...factViews, ...scriptViews, ...activityViews, ...presentationViews, ...legalViews, ...legalElectionViews, ...socialViews, ...socialMoreViews, ...socialLocalViews, ...farmersViews, ...studentsViews, ...youthViews, ...professionalsViews, ...womenViews, ...workersViews, ...tradersViews } as Record<string, (q: URLSearchParams) => Promise<unknown>>;
+export const views = { ...siteViews, ...adminViews, ...skillsViews, ...factViews, ...scriptViews, ...activityViews, ...presentationViews, ...legalViews, ...legalElectionViews, ...socialViews, ...socialMoreViews, ...socialLocalViews, ...farmersViews, ...studentsViews, ...youthViews, ...professionalsViews, ...womenViews, ...workersViews, ...tradersViews, ...learnViews, ...courseViews } as Record<string, (q: URLSearchParams) => Promise<unknown>>;
 
-type All = typeof siteViews & typeof adminViews & typeof skillsViews & typeof factViews & typeof scriptViews & typeof activityViews & typeof presentationViews & typeof legalViews & typeof legalElectionViews & typeof socialViews & typeof socialMoreViews & typeof socialLocalViews & typeof farmersViews & typeof studentsViews & typeof youthViews & typeof professionalsViews & typeof womenViews & typeof workersViews & typeof tradersViews;
+type All = typeof siteViews & typeof adminViews & typeof skillsViews & typeof factViews & typeof scriptViews & typeof activityViews & typeof presentationViews & typeof legalViews & typeof legalElectionViews & typeof socialViews & typeof socialMoreViews & typeof socialLocalViews & typeof farmersViews & typeof studentsViews & typeof youthViews & typeof professionalsViews & typeof womenViews & typeof workersViews & typeof tradersViews & typeof learnViews & typeof courseViews;
 export type ViewName = keyof All;
 export type ViewData<N extends ViewName> = Awaited<ReturnType<All[N]>>;

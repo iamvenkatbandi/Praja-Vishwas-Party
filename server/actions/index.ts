@@ -29,6 +29,8 @@ import * as women from "./women";
 import * as traders from "./traders";
 import * as workers from "./workers";
 import * as wingPass from "./wing-pass";
+import * as learn from "./learn";
+import * as courses from "./courses";
 
 /** Every action the browser may call by name through /api/rpc/:name. Each checks its own permissions. */
 export const actions = {
@@ -113,6 +115,16 @@ export const actions = {
   ...workers,
   ...traders,
   ...wingPass,
+  learnSignIn: learn.learnSignIn,
+  learnSignOut: learn.learnSignOut,
+  lessonStart: learn.lessonStart,
+  lessonBeat: learn.lessonBeat,
+  lessonQuestions: learn.lessonQuestions,
+  lessonAnswer: learn.lessonAnswer,
+  testStart: learn.testStart,
+  testAnswer: learn.testAnswer,
+  claimCertificate: learn.claimCertificate,
+  ...courses,
 };
 
 export type Actions = typeof actions;

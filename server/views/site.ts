@@ -1,6 +1,7 @@
 import { smsOn } from "../otp";
 import { joinOrder } from "@/lib/join-boxes";
 import { photosOn } from "../photos";
+import { coursesOn, listCourses } from "../courses";
 import { isLocale, type Locale } from "@/lib/locales";
 import { allPosts, getSettings, joinOptional, publishedEvents } from "../content";
 import { publicStats } from "../stats";
@@ -18,7 +19,7 @@ function lang(q: URLSearchParams): Locale {
 }
 
 /** "Ravi Kumar" → "R••• K•••": enough to match a card, not enough to list members. */
-const maskName = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => `${w[0]}•••`).join(" ");
+export const maskName = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => `${w[0]}•••`).join(" ");
 
 export const siteViews = {
   /** Membership check behind the QR code on the card. Says only whether the number is real and verified. */
@@ -56,6 +57,8 @@ export const siteViews = {
     return {
       noticeTe: s.noticeTe || "",
       noticeEn: s.noticeEn || "",
+      // The footer names the Courses page once there is a course to see.
+      courses: (await coursesOn()) && (await listCourses().catch(() => [])).some((c) => c.status === "open" || c.status === "soon"),
     };
   },
 

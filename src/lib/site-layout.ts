@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-export type SiteLayoutData = { noticeTe: string; noticeEn: string };
+export type SiteLayoutData = { noticeTe: string; noticeEn: string; courses?: boolean };
 
 /**
  * Notice bar text set in the control room. Until it loads (or if it fails) the built-in text shows.
@@ -15,5 +15,6 @@ export function useSiteLayout(enabled = true) {
   return {
     noticeTe: data?.noticeTe || "",
     noticeEn: data?.noticeEn || "",
+    courses: !!data?.courses,
   };
 }

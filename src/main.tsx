@@ -13,6 +13,10 @@ import SiteLayout from "@/pages/site/SiteLayout";
 import Home from "@/pages/site/Home";
 import About from "@/pages/site/About";
 import Contact from "@/pages/site/Contact";
+import CertificateCheck from "@/pages/site/CertificateCheck";
+import Course from "@/pages/site/Course";
+import Courses from "@/pages/site/Courses";
+import CourseTest from "@/pages/site/CourseTest";
 import ApplyForm from "@/pages/site/ApplyForm";
 import Events from "@/pages/site/Events";
 import FactChecks, { FactCheckPage } from "@/pages/site/FactChecks";
@@ -20,6 +24,7 @@ import Grievance from "@/pages/site/Grievance";
 import Ideas from "@/pages/site/Ideas";
 import Invite from "@/pages/site/Invite";
 import Join from "@/pages/site/Join";
+import Lesson from "@/pages/site/Lesson";
 import MyWork from "@/pages/site/MyWork";
 import News from "@/pages/site/News";
 import Photo from "@/pages/site/Photo";
@@ -183,6 +188,7 @@ const router = createBrowserRouter(
           <Route path="workers-wing/report" lazy={admin("WorkersReport")} />
           <Route path="workers-wing/map" lazy={admin("WorkersWing")} />
           <Route path="research-team" lazy={admin("ResearchTeam")} />
+          <Route path="training-team" lazy={admin("TrainingTeam")} />
           <Route path="ethics-committee" lazy={admin("EthicsCommittee")} />
           <Route path="traders-wing" lazy={admin("TradersToday")} />
           <Route path="traders-wing/new" lazy={admin("TraderNew")} />
@@ -234,6 +240,9 @@ const router = createBrowserRouter(
           <Route path="fact-checks/:id" lazy={admin("FactCheckEdit")} />
           <Route path="research" lazy={admin("ResearchDesk")} />
           <Route path="research/:id" lazy={admin("ResearchEdit")} />
+          <Route path="courses" lazy={admin("Courses")} />
+          <Route path="courses/:id" lazy={admin("CourseEdit")} />
+          <Route path="courses/:id/:lesson" lazy={admin("LessonEdit")} />
           <Route path="scripts" lazy={admin("Scripts")} />
           <Route path="scripts/:id" lazy={admin("ScriptEdit")} />
           <Route path="presentations" lazy={admin("PresentationMaker")} />
@@ -261,6 +270,12 @@ const router = createBrowserRouter(
         <Route path="about" element={<About />} />
         <Route path="contact" element={<Contact />} />
         <Route path="apply/:slug" element={<ApplyForm />} />
+        <Route path="courses" element={<Courses />} />
+        <Route path="courses/:id" element={<Course />} />
+        <Route path="courses/:id/test" element={<CourseTest />} />
+        <Route path="courses/:id/:n" element={<Lesson />} />
+        <Route path="certificate" element={<CertificateCheck />} />
+        <Route path="certificate/:no" element={<CertificateCheck />} />
         <Route path="events" element={<Events />} />
         <Route path="fact-check" element={<FactChecks />} />
         <Route path="fact-check/:ref" element={<FactCheckPage />} />

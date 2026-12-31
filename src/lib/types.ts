@@ -141,7 +141,7 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: "founder" | "state_coordinator" | "district_coordinator" | "verification_officer" | "recruitment_panel" | "fact_checker" | "researcher" | "script_writer" | "legal_head" | "lawyer" | "legal_helpline" | "legal_fund"
+  role: "founder" | "state_coordinator" | "district_coordinator" | "verification_officer" | "recruitment_panel" | "fact_checker" | "researcher" | "script_writer" | "training_team" | "legal_head" | "lawyer" | "legal_helpline" | "legal_fund"
     | "main_social_lead" | "main_social_team" | "social_lead" | "social_team" | "social_district" | "social_place"
     | "farmers_president" | "farmers_state" | "farmers_helpline" | "farmers_district" | "farmers_place" | "farmers_family"
     | "students_president" | "students_state" | "students_helpline" | "students_district" | "students_place" | "students_care"

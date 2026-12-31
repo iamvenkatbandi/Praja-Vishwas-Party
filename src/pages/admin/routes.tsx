@@ -50,6 +50,7 @@ import WomensWing from "./WomensWing";
 import TradersWing from "./TradersWing";
 import EthicsCommittee from "./EthicsCommittee";
 import ResearchTeam from "./ResearchTeam";
+import TrainingTeam from "./TrainingTeam";
 import WorkersWing from "./WorkersWing";
 import LegalWing from "./LegalWing";
 import { LegalToday, LegalCalls, LegalCases, LegalFilings } from "./LegalDesk";
@@ -94,6 +95,9 @@ import { TradersMoney } from "./TradersMoney";
 import { TradersPapers } from "./TradersPapers";
 import { TradersGroups, TradersReport, TradersTeams } from "./TradersTeams";
 import { ProfessionalsReport, ProfessionalsTeams, ProfessionalsVoters } from "./ProfessionalsTeams";
+import { Courses } from "./Courses";
+import { CourseEdit } from "./CourseEdit";
+import { LessonEdit } from "./LessonEdit";
 import { PageHead } from "./ui";
 
 /** Frame for every control-room page. */
@@ -132,7 +136,7 @@ export function AdminNotFound() {
 /** The pages, by name, for the router in src/main.tsx. This whole module loads only when someone opens /admin. */
 export const pages = {
   Dashboard, Members, Member, Activity, Referrals, Verification, Audit, Messages, Team,
-  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, VolunteerApplications, VolunteerApplication, SkillsDirectory, SkillsProfilePage, Organisation, OrgChart, SocialWing, SocialToday, SocialCalendar, SocialPosts, SocialNewPost, SocialPostPage, SocialAccounts, SocialNewsPage, SocialReplies, SocialReport, SocialLocals, SocialElections, LegalWing, LegalToday, LegalCalls, LegalNewCall, LegalCases, LegalCasePage, LegalElections, LegalCandidatePage, LegalFilings, LegalCosts, LegalPapers, LegalPaperPage, LegalLawyers, LegalReport, ItWing, ProfessionalsWing, WomensWing, WorkersWing, TradersWing, EthicsCommittee, ResearchTeam, FarmersWing, StudentsWing, YouthWing, ItTeam, NriWing, NriCountry, Committee, News, WebsiteContent, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio, FactChecks, FactCheckEdit, ResearchDesk, ResearchEdit, Scripts, ScriptEdit, PresentationMaker, BirthdayWishes,
+  TeamRoomPage, Grievances, GrievanceDetail, Events, EventDetail, Volunteers, VolunteerApplications, VolunteerApplication, SkillsDirectory, SkillsProfilePage, Organisation, OrgChart, SocialWing, SocialToday, SocialCalendar, SocialPosts, SocialNewPost, SocialPostPage, SocialAccounts, SocialNewsPage, SocialReplies, SocialReport, SocialLocals, SocialElections, LegalWing, LegalToday, LegalCalls, LegalNewCall, LegalCases, LegalCasePage, LegalElections, LegalCandidatePage, LegalFilings, LegalCosts, LegalPapers, LegalPaperPage, LegalLawyers, LegalReport, ItWing, ProfessionalsWing, WomensWing, WorkersWing, TradersWing, EthicsCommittee, ResearchTeam, TrainingTeam, FarmersWing, StudentsWing, YouthWing, ItTeam, NriWing, NriCountry, Committee, News, WebsiteContent, EditPost, Forms, FormEdit, FormSubmission, MemberCards, Letters, VideoStudio, FactChecks, FactCheckEdit, ResearchDesk, ResearchEdit, Scripts, ScriptEdit, PresentationMaker, BirthdayWishes,
   FarmersToday, FarmersCalls, FarmersDamage, FarmersFamily, FarmersNew, FarmersCase, FarmersCentres, FarmersMeetings, FarmersTeams, FarmersReport,
   StudentsToday, StudentsCalls, StudentsPrivate, StudentsNew, StudentsCase, StudentsDates, StudentsColleges, StudentsVoters, StudentsReport,
   YouthToday, YouthCalls, YouthNew, YouthCase, YouthJobs, YouthAgents, YouthHelpers, YouthTeams, YouthReport,
@@ -140,5 +144,6 @@ export const pages = {
   WorkersToday, WorkersCalls, WorkersAccidents, WorkerNew, WorkerCase, WorkersCamps, WorkersGroups, WorkersTeams, WorkersReport,
   TradersToday, TradersCalls, TradersLosses, TradersPapers, TraderNew, TraderCase, TradersGroups, TradersTeams, TradersReport, TradersMoney,
   ProfessionalsToday, ProfessionalsQuestions, ProfessionalsNew, ProfessionalsCase, ProfessionalsDays, ProfessionalsExperts, ProfessionalsVoters, ProfessionalsTeams, ProfessionalsReport,
+  Courses, CourseEdit, LessonEdit,
   AdminNotFound,
 };

@@ -6,6 +6,7 @@ import { professionalsZoneSeats } from "./professionals-map";
 import { researchZoneSeats } from "./research-map";
 import { studentsZoneSeats } from "./students-map";
 import { tradersZoneSeats } from "./traders-map";
+import { trainingZoneSeats } from "./training-map";
 import { womenZoneSeats } from "./women-map";
 import { workersZoneSeats } from "./workers-map";
 import { youthZoneSeats } from "./youth-map";
@@ -70,6 +71,8 @@ const WOMENS_PURPOSE = "Safety, rights, self-help groups, work, health and pensi
 const WORKERS_PURPOSE = "Stands with building, transport, gig, market, factory, shop, home and cleaning workers: pay, government cards, safety at work and help after an accident. It is not a trade union.";
 
 const RESEARCH_PURPOSE = "Finds the facts first, so the party speaks with proof: issue papers, surveys, government records and the cost of each promise.";
+
+const TRAINING_PURPOSE = "The party school: teaches every member and leader the work of their post, from the first lesson to the booth course and the speakers' course.";
 
 const TRADERS_PURPOSE = "Stands with every shop, street vendor, small hotel, service and small factory: licences, tax, loans, safety and fair rules. It never collects money from shops.";
 
@@ -168,7 +171,7 @@ export const partyCommittees: CommitteeTemplate[] = [
     purpose: "Plans and runs meetings, public meetings, padayatras and programmes: venue, police permission, stage, sound, volunteers, safety and travel.",
     seats: ["Head", "Deputy head", "Venue and permissions", "Stage, sound and screens", "Volunteers and crowd safety", "Travel and hospitality", "Stage anchor x2"],
   },
-  { key: "training", kind: "department", name: "Training Team", status: "active", lead: "Vice-President", purpose: "Party school: courses for new members, booth workers, spokespeople and wings.", seats: deptSeats },
+  { key: "training", kind: "department", name: "Training Team", status: "active", lead: "Vice-President", purpose: TRAINING_PURPOSE, seats: ["Head", "Deputy head", "Course Calendar in-charge", "Training records in-charge", "Wing Trainers Link in-charge", "Women leaders' training in-charge", "New Posts in-charge", "Class feedback in-charge"] },
   // Frontal wings: functional
   { key: "wing-media", kind: "wing", group: "Functional", name: "Media and Communications Wing", status: "active", lead: "Media Head and Spokesperson", purpose: "Spokesperson panel, press statements, TV debates.", seats: ["President", "Chief Spokesperson", "Spokesperson x3"] },
   { key: "wing-social", kind: "wing", group: "Functional", name: "Social Media Wing", status: "active", lead: "Social Media and Technology Lead", purpose: "Volunteers who post and share in every district, and spread the Fact Check Wing's answers to fake news.", seats: wingSeats },
@@ -219,6 +222,7 @@ export const teamOf = {
   "wing-traders": { kind: "wing", group: "Community", under: "wing-traders", lead: "Traders and Small Business Wing President" },
   ethics: { kind: "independent", group: undefined, under: "ethics", lead: "Ethics Committee Chair" },
   research: { kind: "department", group: undefined, under: "research", lead: "Research Team Head" },
+  training: { kind: "department", group: undefined, under: "training", lead: "Training Team Head" },
   [IT_TEAM]: { kind: "department", group: undefined, under: IT_TEAM, lead: "Social Media and Technology Lead" },
   [SOCIAL_WING]: { kind: "wing", group: "Functional", under: SOCIAL_WING, lead: "Social Media Wing President" },
 } as const;
@@ -245,9 +249,11 @@ export const TRADERS_ZONES = "traders-zones";
 /** An independent body, not a wing: only the Founder adds or changes its people, at every level. */
 export const ETHICS = "ethics";
 export const ETHICS_ZONES = "ethics-zones";
-/** A department with its own map from the main team to the mandal. */
+/** Two departments with their own maps from the main team to the mandal. */
 export const RESEARCH = "research";
 export const RESEARCH_ZONES = "research-zones";
+export const TRAINING = "training";
+export const TRAINING_ZONES = "training-zones";
 /** The page with the teams of the IT Team or of a wing that has its own map; undefined for every other committee. */
 export const socialPage = (c: { key?: string; under?: string; unitId?: string }) =>
   c.under === NRI_WING || (!c.unitId && c.key === NRI_WING) ? { href: "/admin/nri-wing", name: "NRI Wing" }
@@ -263,6 +269,7 @@ export const socialPage = (c: { key?: string; under?: string; unitId?: string })
   : c.under === TRADERS_WING || c.key === TRADERS_WING ? { href: "/admin/traders-wing/map", name: "Traders and Small Business Wing" }
   : c.under === ETHICS || c.key === ETHICS ? { href: "/admin/ethics-committee", name: "Ethics and Discipline Committee" }
   : c.under === RESEARCH || c.key === RESEARCH ? { href: "/admin/research-team", name: "Research Team" }
+  : c.under === TRAINING || c.key === TRAINING ? { href: "/admin/training-team", name: "Training Team" }
   : c.under === SOCIAL_WING || c.key === SOCIAL_WING ? { href: "/admin/social-media-wing/map", name: "Social Media Wing" }
   : undefined;
 const socialTeam = (key: string, name: string, purpose: string, seats: string[], phase?: string, body: keyof typeof teamOf = IT_TEAM): CommitteeTemplate => ({
@@ -543,6 +550,29 @@ export const researchTeams: CommitteeTemplate[] = [
   researchTeam(RESEARCH_ZONES, "Zone Research Heads, Survey Trainers and Survey Checkers", "Each head guides the districts of one zone and studies its own problems. The trainer teaches people how to ask fairly. The checker goes back to 1 in every 10 homes.", researchZoneSeats),
 ];
 partyCommittees.push(...researchTeams);
+
+/*
+ * The Training Team's teams (Founder's map, 31 Dec 2026), shown on the team's own page, not in the Party Chart.
+ * The posts from state to mandal are in src/lib/training-map.ts.
+ */
+const trainingTeam = (key: string, name: string, purpose: string, seats: string[]): CommitteeTemplate => ({
+  key, ...teamOf.training, name, purpose, seats, status: "active", added: "2026-12-31",
+});
+export const trainingTeams: CommitteeTemplate[] = [
+  trainingTeam("training-advisers", "Training Advisers", "Senior people who guide the team and read its new lessons.", ["Adviser (retired teacher)", "Adviser (retired election officer)", "Adviser (lawyer)"]),
+  trainingTeam("training-members", "New Members Team", "The first lesson: who we are and what we stand for.", ["Head", "First lesson in-charge", "Values and history guide"]),
+  trainingTeam("training-booth", "Booth and Election Team", "Every booth team knows its work before voting day.", ["Head", "Booth work trainer", "Voter list trainer"]),
+  trainingTeam("training-leaders", "Local Leaders Team", "Village to district leaders learn to run a team.", ["Head", "Team work trainer", "Meetings and accounts trainer"]),
+  trainingTeam("training-candidates", "Candidates and Winners Team", "Prepares people for local bodies and the Assembly. The Candidate Screening Committee still decides who contests.", ["Head", "Local bodies trainer", "Assembly and budget trainer"]),
+  trainingTeam("training-speakers", "Speakers Team", "Clear, polite and true words, on stage and on TV.", ["Head", "Public speaking trainer", "TV debate trainer"]),
+  trainingTeam("training-lessons", "Lessons and Books Team", "Short lessons in simple Telugu and English.", ["Head", "Telugu lesson writer", "Pictures and slides maker"]),
+  trainingTeam("training-video", "Video and Phone Lessons Team", "5-minute lessons that open on any phone.", ["Head", "Video lessons in-charge", "Online classes in-charge"]),
+  trainingTeam("training-trainers", "Trainers and Tests Team", "Makes good trainers and checks what people learnt.", ["Head", "Trainers' trainer", "Tests in-charge"]),
+  trainingTeam("training-future", "Future Leaders Team", "Finds hard workers and gives each one a guide. No post is promised.", ["Head", "Future leaders' guides in-charge", "Young leaders in-charge"]),
+  trainingTeam("training-access", "Lessons for All Team", "Urdu lessons, and help for those who cannot read or see.", ["Head", "Urdu lesson writer", "Easy access in-charge"]),
+  trainingTeam(TRAINING_ZONES, "Zone Training Heads and Trainers", "Each head guides the districts of one zone and finds a free or low-cost hall. The Trainers' Trainer teaches the trainers and watches them teach. The other two prepare the booth trainers and the women trainers.", trainingZoneSeats),
+];
+partyCommittees.push(...trainingTeams);
 
 /*
  * The NRI Wing's teams and regions (Founder's plan, 25 Dec 2026). Shown on the NRI Wing page, not in the Party Chart.
