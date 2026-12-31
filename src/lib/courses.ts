@@ -9,7 +9,7 @@ import type { Locale } from "./locales";
 export interface Bi { en: string; te: string }
 export interface Question { id: string; q: Bi; options: Bi[]; answer: number }
 export type AskedQuestion = Omit<Question, "answer">;
-/** A film in the video store (Cloudflare R2), and its length as the browser measured it when it was sent. */
+/** A film in the video store (Vercel Blob), and its length as the browser measured it when it was sent. */
 export interface LessonVideo { key: string; seconds: number; bytes: number; at: string; by: string }
 export interface Lesson {
   id: string;

@@ -5,7 +5,7 @@ import { mobileSchema } from "@/lib/validation";
 import { changeProgress, coursesOn, getCourse, issueCertificate, type Play, type Progress } from "../courses";
 import { read, type Member } from "../db";
 import { currentLearner, learnerId, startLearning, stopLearning } from "../learner";
-import { signed, videosOn } from "../r2";
+import { videosOn, watchLink } from "../videos";
 import { limited } from "./public";
 
 /*
@@ -85,7 +85,7 @@ export async function lessonStart(courseId: string, lessonId: string, lang: stri
     return { play: p.play.id, at, seconds: v.seconds, free: false, check: p.play.checks[0] ?? null };
   }, true);
   if (!r || "error" in r) return r ?? { error: "closed" };
-  return { ...r, url: signed("GET", v.key, 3 * 3600) };
+  return { ...r, url: await watchLink(v.key, 3 * 3600) };
 }
 
 export type Beat = { at: number; check: number | null; listened: boolean };
